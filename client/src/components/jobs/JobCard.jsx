@@ -68,10 +68,11 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
 
   if (variant === 'list') {
     return (
-      <Link
-        to={detailHref}
-        className="group flex items-start gap-4 rounded-xl border border-slate-200 bg-white p-5 transition-all hover:border-primary-300 hover:shadow-lg dark:border-slate-700 dark:bg-slate-800 dark:hover:border-primary-600"
-      >
+      <div className="group relative rounded-xl border border-slate-200 bg-white transition-all hover:border-primary-300 hover:shadow-lg dark:border-slate-700 dark:bg-slate-800 dark:hover:border-primary-600">
+        <Link
+          to={detailHref}
+          className={`flex items-start gap-4 p-5 ${showSaveButton ? 'pr-14' : ''}`}
+        >
         {/* Company logo */}
         {company?.companyLogo ? (
           <img
@@ -172,44 +173,43 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
             )}
           </div>
         </div>
+        </Link>
 
-        {/* Right actions */}
-        <div className="flex shrink-0 flex-col items-center gap-2">
-          {saveButton}
-        </div>
-      </Link>
+        {/* Right actions (sibling to Link for valid HTML & a11y) */}
+        {saveButton && (
+          <div className="absolute top-4 right-4 z-10">
+            {saveButton}
+          </div>
+        )}
+      </div>
     );
   }
 
   // Grid variant (default)
   return (
-    <Link
-      to={detailHref}
-      className="group flex flex-col rounded-xl border border-slate-200 bg-white p-5 transition-all hover:border-primary-300 hover:shadow-lg dark:border-slate-700 dark:bg-slate-800 dark:hover:border-primary-600"
-    >
-      {/* Header */}
-      <div className="mb-3 flex items-start gap-3">
-        {company?.companyLogo ? (
-          <img
-            src={company.companyLogo}
-            alt={companyName}
-            className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
-          />
-        ) : (
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-primary-700 dark:bg-primary-950 dark:text-primary-400">
-            <Building2 className="h-5 w-5" />
+    <div className="group relative flex flex-col rounded-xl border border-slate-200 bg-white transition-all hover:border-primary-300 hover:shadow-lg dark:border-slate-700 dark:bg-slate-800 dark:hover:border-primary-600">
+      <Link to={detailHref} className="flex flex-1 flex-col p-5">
+        {/* Header */}
+        <div className={`mb-3 flex items-start gap-3 ${showSaveButton ? 'pr-10' : ''}`}>
+          {company?.companyLogo ? (
+            <img
+              src={company.companyLogo}
+              alt={companyName}
+              className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
+            />
+          ) : (
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-primary-700 dark:bg-primary-950 dark:text-primary-400">
+              <Building2 className="h-5 w-5" />
+            </div>
+          )}
+
+          <div className="min-w-0 flex-1">
+            <h3 className="line-clamp-2 text-base font-semibold text-slate-900 group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-400">
+              {title}
+            </h3>
+            <p className="truncate text-sm text-slate-500 dark:text-slate-400">{companyName}</p>
           </div>
-        )}
-
-        <div className="min-w-0 flex-1">
-          <h3 className="line-clamp-2 text-base font-semibold text-slate-900 group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-400">
-            {title}
-          </h3>
-          <p className="truncate text-sm text-slate-500 dark:text-slate-400">{companyName}</p>
         </div>
-
-        {saveButton}
-      </div>
 
       {/* Badges */}
       <div className="mb-3 flex flex-wrap gap-2">
@@ -279,8 +279,14 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
                 : `Due ${formatDate(deadline)}`}
           </span>
         )}
-      </div>
-    </Link>
+        </div>
+      </Link>
+      {saveButton && (
+        <div className="absolute top-4 right-4 z-10">
+          {saveButton}
+        </div>
+      )}
+    </div>
   );
 };
 

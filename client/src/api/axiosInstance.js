@@ -67,6 +67,7 @@ axiosInstance.interceptors.response.use(
         const { data } = await axios.post(
           `${axiosInstance.defaults.baseURL}/auth/refresh-token`,
           { refreshToken },
+          { timeout: 15000 },
         );
 
         const { accessToken, refreshToken: newRefreshToken } = data.data;
@@ -130,6 +131,8 @@ const clearTokensAndRedirect = (message) => {
   // Avoid an immediate reload loop if we're already on /login
   if (window.location.pathname !== '/login') {
     window.location.assign('/login');
+  } else {
+    isRedirecting = false;
   }
 };
 

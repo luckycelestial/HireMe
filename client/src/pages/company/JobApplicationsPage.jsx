@@ -14,10 +14,12 @@ import {
   XCircle,
   FileText,
   SortAsc,
+  Briefcase,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import * as applicationService from '../../api/applicationService';
-import { getMyJobs } from '../../api/jobService';
+import { getJobBySlug } from '../../api/jobService';
+import { openSignedCv } from '../../api/uploadService';
 import { APPLICATION_STATUSES, STATUS_TRANSITIONS } from '../../utils/constants';
 import { getInitials } from '../../utils/helpers';
 import { formatRelativeDate } from '../../utils/formatDate';
@@ -239,14 +241,13 @@ const ApplicationCard = ({ application, isSelected, onSelect, onViewDetails, onS
               <Eye className="h-3.5 w-3.5" /> View Details
             </button>
             {application.cvUrl && (
-              <a
-                href={application.cvUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                type="button"
+                onClick={() => openSignedCv(application.cvUrl)}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-400 dark:hover:bg-slate-600"
               >
                 <Download className="h-3.5 w-3.5" /> Download CV
-              </a>
+              </button>
             )}
             <QuickStatusDropdown application={application} onUpdate={onStatusUpdate} />
           </div>
@@ -314,6 +315,7 @@ const JobApplicationsPage = () => {
   const location = useLocation();
 
   const [jobTitle, setJobTitle] = useState(location.state?.jobTitle || '');
+  const [jobError, setJobError] = useState(false);
   const [applications, setApplications] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -326,14 +328,29 @@ const JobApplicationsPage = () => {
   const [bulkLoading, setBulkLoading] = useState(false);
   const [detailApp, setDetailApp] = useState(null);
 
-  /* ── Fetch job title if not from location state ── */
+  /* ── Fetch job title directly by ID (supports direct URL & refresh) ── */
   useEffect(() => {
     if (jobTitle) return;
-    getMyJobs({}).then((res) => {
-      const jobs = res.jobs || res.data || [];
-      const found = jobs.find((j) => j._id === jobId);
-      if (found) setJobTitle(found.title);
-    }).catch(() => {});
+    let cancelled = false;
+
+    getJobBySlug(jobId)
+      .then((res) => {
+        const found = res?.data?.job || res?.job;
+        if (!cancelled) {
+          if (found?.title) {
+            setJobTitle(found.title);
+          } else {
+            setJobError(true);
+          }
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setJobError(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [jobId, jobTitle]);
 
   /* ── Fetch stats ── */
@@ -360,7 +377,11 @@ const JobApplicationsPage = () => {
       setTotalPages(res.pagination?.totalPages || 1);
       setTotalItems(res.pagination?.total || 0);
     } catch (error) {
-      toast.error(error.message || 'Failed to load applications');
+      if (error.response?.status === 404 || error.response?.status === 403) {
+        setJobError(true);
+      } else {
+        toast.error(error.message || 'Failed to load applications');
+      }
     } finally {
       setLoading(false);
     }
@@ -446,6 +467,18 @@ const JobApplicationsPage = () => {
 
   if (loading && !applications.length) return <PageSkeleton />;
 
+  if (jobError && !applications.length) {
+    return (
+      <EmptyState
+        icon={Briefcase}
+        title="Job not found or inaccessible"
+        description="This job may have been deleted or you do not have permission to view its applications."
+        actionLabel="Back to My Jobs"
+        actionHref="/company/jobs"
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* 1. Header */}
@@ -458,7 +491,7 @@ const JobApplicationsPage = () => {
           Back to My Jobs
         </Link>
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-          Applications for: {jobTitle || 'Loading...'}
+          Applications for: {jobTitle || 'Job'}
         </h1>
       </div>
 

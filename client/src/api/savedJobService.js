@@ -7,4 +7,8 @@ export const getMySavedJobs = (params) =>
   axiosInstance.get('/saved-jobs', { params }).then((res) => res.data);
 
 export const checkSavedStatus = (jobIds) =>
-  axiosInstance.get('/saved-jobs/check', { params: { jobIds } }).then((res) => res.data);
+  axiosInstance
+    .get('/saved-jobs/check', {
+      params: { jobIds: Array.isArray(jobIds) ? jobIds.join(',') : jobIds },
+    })
+    .then((res) => res.data);

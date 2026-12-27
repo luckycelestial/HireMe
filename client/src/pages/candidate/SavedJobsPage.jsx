@@ -75,11 +75,10 @@ const SavedJobsPage = () => {
     const removedItem = savedJobs.find((s) => (s.job?._id || s.job) === jobId);
     setSavedJobs((prev) => prev.filter((s) => (s.job?._id || s.job) !== jobId));
     setPagination((prev) => ({ ...prev, total: Math.max(0, prev.total - 1) }));
-    setUnsaveTarget(null);
-    setUnsaveLoading(false);
 
     try {
       await toggleSaveJob(jobId);
+      setUnsaveTarget(null);
 
       const toastId = toast.success(
         (t) => (
@@ -107,7 +106,10 @@ const SavedJobsPage = () => {
         setSavedJobs((prev) => [...prev, removedItem]);
         setPagination((prev) => ({ ...prev, total: prev.total + 1 }));
       }
+      setUnsaveTarget(null);
       toast.error('Failed to remove job');
+    } finally {
+      setUnsaveLoading(false);
     }
   }, [unsaveTarget, savedJobs, handleUndoUnsave]);
 

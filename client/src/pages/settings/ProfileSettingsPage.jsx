@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Camera, Upload, FileText, Trash2, Loader2 } from 'lucide-react';
+import { Camera, Upload, FileText, Trash2, Loader2, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
 import * as authService from '../../api/authService';
 import * as uploadService from '../../api/uploadService';
+import * as userService from '../../api/userService';
 import TagInput from '../../components/common/TagInput';
 import CharacterCounter from '../../components/common/CharacterCounter';
 import {
@@ -145,12 +146,12 @@ const ProfileSettingsPage = () => {
 
     setAvatarUploading(true);
     try {
-      const res = await uploadService.uploadImage(file);
+      const res = await uploadService.uploadImage(file, formData.avatar);
       const url = res?.data?.url || res?.url;
       setFormData((prev) => ({ ...prev, avatar: url }));
       toast.success('Photo uploaded!');
-    } catch {
-      toast.error('Failed to upload photo.');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to upload photo.');
     } finally {
       setAvatarUploading(false);
       if (avatarInputRef.current) avatarInputRef.current.value = '';
@@ -163,12 +164,12 @@ const ProfileSettingsPage = () => {
 
     setLogoUploading(true);
     try {
-      const res = await uploadService.uploadImage(file);
+      const res = await uploadService.uploadImage(file, formData.companyLogo);
       const url = res?.data?.url || res?.url;
       setFormData((prev) => ({ ...prev, companyLogo: url }));
       toast.success('Logo uploaded!');
-    } catch {
-      toast.error('Failed to upload logo.');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to upload logo.');
     } finally {
       setLogoUploading(false);
       if (logoInputRef.current) logoInputRef.current.value = '';
@@ -181,12 +182,12 @@ const ProfileSettingsPage = () => {
 
     setCvUploading(true);
     try {
-      const res = await uploadService.uploadCV(file);
+      const res = await uploadService.uploadCV(file, formData.cvUrl);
       const url = res?.data?.url || res?.url;
       setFormData((prev) => ({ ...prev, cvUrl: url }));
       toast.success('CV uploaded!');
-    } catch {
-      toast.error('Failed to upload CV.');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to upload CV.');
     } finally {
       setCvUploading(false);
       if (cvInputRef.current) cvInputRef.current.value = '';
@@ -295,6 +296,7 @@ const ProfileSettingsPage = () => {
   };
 
   return (
+    <>
     <form onSubmit={handleSubmit} className="space-y-8">
       {/* Unsaved changes bar */}
       {hasChanges && (
@@ -486,14 +488,13 @@ const ProfileSettingsPage = () => {
               {formData.cvUrl ? (
                 <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-600 dark:bg-slate-700/50">
                   <FileText className="h-5 w-5 text-primary-600 dark:text-primary-400" />
-                  <a
-                    href={formData.cvUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex-1 truncate text-sm font-medium text-primary-600 hover:underline dark:text-primary-400"
+                  <button
+                    type="button"
+                    onClick={() => uploadService.openSignedCv(formData.cvUrl)}
+                    className="flex-1 truncate text-left text-sm font-medium text-primary-600 hover:underline dark:text-primary-400"
                   >
                     {getCvFilename(formData.cvUrl)}
-                  </a>
+                  </button>
                   <button
                     type="button"
                     onClick={() => cvInputRef.current?.click()}
@@ -850,6 +851,97 @@ const ProfileSettingsPage = () => {
         </button>
       </div>
     </form>
+
+    {isCompany && <CompanyVerificationCard user={user} updateUser={updateUser} />}
+    </>
+  );
+};
+
+const CompanyVerificationCard = ({ user, updateUser }) => {
+  const [gstNumber, setGstNumber] = useState(user?.verificationDetails?.gstNumber || '');
+  const [registrationNumber, setRegistrationNumber] = useState(user?.verificationDetails?.registrationNumber || '');
+  const [documentUrl, setDocumentUrl] = useState(user?.verificationDetails?.documentUrl || '');
+  const [submitting, setSubmitting] = useState(false);
+
+  const status = user?.verificationStatus || 'unverified';
+
+  const handleVerifySubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      const res = await userService.submitCompanyVerification({
+        gstNumber,
+        registrationNumber,
+        documentUrl,
+      });
+      const data = res?.data || res;
+      updateUser({
+        ...user,
+        verificationStatus: data.verificationStatus || 'pending',
+        verificationDetails: data.verificationDetails,
+      });
+      toast.success('Verification details submitted for admin review!');
+    } catch (err) {
+      toast.error(err.response?.data?.message || err.message || 'Submission failed');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="h-5 w-5 text-primary-600 dark:text-primary-400" />
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+            Employer Verification
+          </h2>
+        </div>
+        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold capitalize text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+          {status}
+        </span>
+      </div>
+      {status === 'verified' ? (
+        <p className="text-sm text-emerald-600 dark:text-emerald-400">
+          Your company account is verified. A verified badge appears on your job listings.
+        </p>
+      ) : (
+        <form onSubmit={handleVerifySubmit} className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input
+              type="text"
+              value={gstNumber}
+              onChange={(e) => setGstNumber(e.target.value)}
+              placeholder="GST Number (optional)"
+              className={inputClass}
+            />
+            <input
+              type="text"
+              value={registrationNumber}
+              onChange={(e) => setRegistrationNumber(e.target.value)}
+              placeholder="Business Registration # (optional)"
+              className={inputClass}
+            />
+          </div>
+          <input
+            type="url"
+            value={documentUrl}
+            onChange={(e) => setDocumentUrl(e.target.value)}
+            placeholder="Verification Document URL (https://...)"
+            className={inputClass}
+          />
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-primary-600 dark:hover:bg-primary-700"
+            >
+              {submitting ? 'Submitting...' : status === 'pending' ? 'Update Verification' : 'Request Verification'}
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
   );
 };
 

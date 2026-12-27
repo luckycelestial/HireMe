@@ -1,0 +1,57 @@
+import { api } from '../lib/api';
+import type { CategoryItem, DistrictItem, Job, PaginationMeta } from '../types';
+
+export interface JobQueryParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  district?: string;
+  city?: string;
+  category?: string;
+  qualification?: string;
+  fresher?: string;
+  type?: string;
+  featured?: string;
+  sort?: string;
+}
+
+export const jobService = {
+  getJobs: async (params: JobQueryParams) => {
+    const res = await api.get('/jobs', { params });
+    return {
+      jobs: (res.data.data || []) as Job[],
+      pagination: res.data.pagination as PaginationMeta,
+    };
+  },
+
+  getJobBySlug: async (slugOrId: string) => {
+    const res = await api.get(`/jobs/${slugOrId}`);
+    return res.data.data.job as Job;
+  },
+
+  getLocations: async () => {
+    const res = await api.get('/meta/locations');
+    return res.data.data.districts as DistrictItem[];
+  },
+
+  getCategories: async () => {
+    const res = await api.get('/meta/categories');
+    return res.data.data as {
+      categories: CategoryItem[];
+      qualifications: CategoryItem[];
+    };
+  },
+
+  toggleSaveJob: async (jobId: string) => {
+    const res = await api.post(`/saved-jobs/${jobId}`);
+    return res.data.data as { saved: boolean };
+  },
+
+  checkSavedStatus: async (jobIds: string[]) => {
+    if (jobIds.length === 0) return {} as Record<string, boolean>;
+    const res = await api.get('/saved-jobs/check', {
+      params: { jobIds: jobIds.join(',') },
+    });
+    return (res.data.data || {}) as Record<string, boolean>;
+  },
+};

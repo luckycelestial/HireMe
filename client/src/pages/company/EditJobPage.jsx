@@ -16,41 +16,43 @@ const EditJobPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+
     const fetchJob = async () => {
       try {
-        let found = null;
-        let page = 1;
-        const limit = 50;
+        const response = await jobService.getJobBySlug(id);
+        const found = response?.data?.job || response?.job || null;
+        const companyId = found?.company?._id || found?.company;
 
-        while (!found) {
-          const data = await jobService.getMyJobs({ page, limit });
-          const jobs = data.jobs || data.data || [];
-
-          found = jobs.find((j) => j._id === id);
-          if (found) break;
-
-          const pagination = data.pagination;
-          if (!pagination || page >= pagination.totalPages || jobs.length === 0) break;
-          page++;
-        }
-
-        if (!found) {
-          toast.error('Job not found or you do not have permission to edit it');
-          navigate('/company/dashboard');
+        if (!found || (user?._id && companyId && companyId !== user._id)) {
+          if (!cancelled) {
+            toast.error('Job not found or you do not have permission to edit it');
+            navigate('/company/jobs', { replace: true });
+          }
           return;
         }
 
-        setJob(found);
+        if (!cancelled) {
+          setJob(found);
+        }
       } catch (error) {
-        toast.error(error.message || 'Failed to load job');
-        navigate('/company/dashboard');
+        if (!cancelled) {
+          toast.error(error.message || 'Failed to load job');
+          navigate('/company/jobs', { replace: true });
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
 
     fetchJob();
-  }, [id, navigate, user]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id, navigate, user?._id]);
 
   const handleUpdate = async (data) => {
     setIsSubmitting(true);

@@ -1,8 +1,10 @@
+import mongoose from 'mongoose';
 import User from '../models/User.js';
 import Job from '../models/Job.js';
 import Application from '../models/Application.js';
 import SavedJob from '../models/SavedJob.js';
 import Notification from '../models/Notification.js';
+import JobReport from '../models/JobReport.js';
 import { sendSuccess, sendError, sendPaginated } from '../utils/apiResponse.js';
 import escapeRegex from '../utils/escapeRegex.js';
 import createNotification from '../utils/createNotification.js';
@@ -356,11 +358,33 @@ export const deleteUser = async (req, res, next) => {
     }
 
     if (user.role === 'candidate') {
+      const candidateApps = await Application.find({
+        candidate: user._id,
+        status: { $ne: 'withdrawn' },
+      }).select('job');
+
+      if (candidateApps.length > 0) {
+        const jobDecrementMap = new Map();
+        for (const app of candidateApps) {
+          const jId = app.job.toString();
+          jobDecrementMap.set(jId, (jobDecrementMap.get(jId) || 0) + 1);
+        }
+        await Promise.all(
+          Array.from(jobDecrementMap.entries()).map(([jId, dec]) =>
+            Job.findByIdAndUpdate(
+              jId,
+              [{ $set: { applicationCount: { $max: [0, { $add: ['$applicationCount', -dec] }] } } }]
+            )
+          )
+        );
+      }
+
       await Application.deleteMany({ candidate: user._id });
       await SavedJob.deleteMany({ candidate: user._id });
     }
 
-    await Notification.deleteMany({ recipient: user._id });
+    await JobReport.deleteMany({ reportedBy: user._id });
+    await Notification.deleteMany({ $or: [{ recipient: user._id }, { sender: user._id }] });
     await User.findByIdAndDelete(user._id);
 
     sendSuccess(res, 200, null, 'User and all related data deleted successfully');
@@ -588,16 +612,16 @@ export const getAllApplicationsAdmin = async (req, res, next) => {
 
     const filter = {};
 
-    if (req.query.status) {
+    if (typeof req.query.status === 'string' && req.query.status) {
       filter.status = req.query.status;
     }
 
-    if (req.query.jobId) {
-      filter.job = req.query.jobId;
+    if (typeof req.query.jobId === 'string' && mongoose.isValidObjectId(req.query.jobId)) {
+      filter.job = new mongoose.Types.ObjectId(req.query.jobId);
     }
 
-    if (req.query.candidateId) {
-      filter.candidate = req.query.candidateId;
+    if (typeof req.query.candidateId === 'string' && mongoose.isValidObjectId(req.query.candidateId)) {
+      filter.candidate = new mongoose.Types.ObjectId(req.query.candidateId);
     }
 
     const searchTerm = req.query.search?.trim();
@@ -836,6 +860,220 @@ export const getPlatformAnalytics = async (req, res, next) => {
         count,
       })),
     }, 'Platform analytics retrieved successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Get companies for verification queue
+ * @route   GET /api/admin/verifications
+ * @access  Admin only
+ */
+export const getCompanyVerifications = async (req, res, next) => {
+  try {
+    const status = typeof req.query.status === 'string' && req.query.status
+      ? req.query.status
+      : 'pending';
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const skip = (page - 1) * limit;
+
+    const filter = { role: 'company' };
+    if (status !== 'all') {
+      filter.verificationStatus = status;
+    }
+
+    const [companies, total] = await Promise.all([
+      User.find(filter)
+        .select('companyName companyLogo companyLocation companyIndustry email phone verificationStatus verificationDetails createdAt')
+        .sort({ 'verificationDetails.submittedAt': -1, createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      User.countDocuments(filter),
+    ]);
+
+    sendPaginated(res, companies, {
+      page,
+      totalPages: Math.ceil(total / limit),
+      total,
+      limit,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Verify or reject an employer
+ * @route   PATCH /api/admin/verifications/:companyId
+ * @access  Admin only
+ */
+export const reviewCompanyVerification = async (req, res, next) => {
+  try {
+    const { companyId } = req.params;
+    const { status, rejectionReason } = req.body;
+
+    if (!['verified', 'rejected'].includes(status)) {
+      return sendError(res, 400, "Status must be 'verified' or 'rejected'.");
+    }
+
+    const company = await User.findOne({ _id: companyId, role: 'company' });
+    if (!company) {
+      return sendError(res, 404, 'Company not found.');
+    }
+
+    company.verificationStatus = status;
+    company.verificationDetails = {
+      ...(company.verificationDetails || {}),
+      reviewedAt: new Date(),
+      reviewedBy: req.user._id,
+      rejectionReason: status === 'rejected' ? (rejectionReason || 'Verification rejected') : undefined,
+    };
+    await company.save();
+
+    createNotification({
+      recipient: company._id,
+      sender: req.user._id,
+      type: 'account_update',
+      title: status === 'verified' ? 'Company Verified' : 'Verification Rejected',
+      message:
+        status === 'verified'
+          ? 'Your company account has been verified by an administrator.'
+          : `Your verification was rejected: ${company.verificationDetails.rejectionReason}`,
+      link: '/settings/profile',
+    });
+
+    sendSuccess(res, 200, { company }, `Company ${status} successfully`);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Approve or reject a job listing
+ * @route   PATCH /api/admin/jobs/:id/approval
+ * @access  Admin only
+ */
+export const reviewJobApproval = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { approvalStatus, rejectionReason } = req.body;
+
+    if (!['approved', 'rejected'].includes(approvalStatus)) {
+      return sendError(res, 400, "approvalStatus must be 'approved' or 'rejected'.");
+    }
+
+    const job = await Job.findById(id);
+    if (!job) {
+      return sendError(res, 404, 'Job not found.');
+    }
+
+    job.approvalStatus = approvalStatus;
+    job.reviewedBy = req.user._id;
+    job.reviewedAt = new Date();
+    job.rejectionReason = approvalStatus === 'rejected' ? (rejectionReason || 'Rejected by moderator') : undefined;
+    if (approvalStatus === 'rejected') {
+      job.isActive = false;
+    }
+    await job.save();
+
+    createNotification({
+      recipient: job.company,
+      sender: req.user._id,
+      type: 'account_update',
+      title: approvalStatus === 'approved' ? 'Job Approved' : 'Job Rejected',
+      message:
+        approvalStatus === 'approved'
+          ? `Your job listing "${job.title}" has been approved and is live.`
+          : `Your job listing "${job.title}" was rejected: ${job.rejectionReason}`,
+      link: '/company/jobs',
+      relatedJob: job._id,
+    });
+
+    sendSuccess(res, 200, { job }, `Job ${approvalStatus} successfully`);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Get job reports for moderation
+ * @route   GET /api/admin/reports
+ * @access  Admin only
+ */
+export const getJobReports = async (req, res, next) => {
+  try {
+    const status = typeof req.query.status === 'string' && req.query.status
+      ? req.query.status
+      : 'open';
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const skip = (page - 1) * limit;
+
+    const filter = status === 'all' ? {} : { status };
+
+    const [reports, total] = await Promise.all([
+      JobReport.find(filter)
+        .populate('job', 'title slug isActive approvalStatus company reportCount')
+        .populate('reportedBy', 'firstName lastName email')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      JobReport.countDocuments(filter),
+    ]);
+
+    sendPaginated(res, reports, {
+      page,
+      totalPages: Math.ceil(total / limit),
+      total,
+      limit,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Resolve or dismiss a job report
+ * @route   PATCH /api/admin/reports/:id
+ * @access  Admin only
+ */
+export const resolveJobReport = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { status, adminNote, deactivateJob } = req.body;
+
+    if (!['reviewing', 'resolved', 'dismissed'].includes(status)) {
+      return sendError(res, 400, "Status must be 'reviewing', 'resolved', or 'dismissed'.");
+    }
+
+    const report = await JobReport.findById(id);
+    if (!report) {
+      return sendError(res, 404, 'Report not found.');
+    }
+
+    report.status = status;
+    if (typeof adminNote === 'string') {
+      report.adminNote = adminNote.trim().slice(0, 1000);
+    }
+    if (status === 'resolved' || status === 'dismissed') {
+      report.resolvedBy = req.user._id;
+      report.resolvedAt = new Date();
+    }
+    await report.save();
+
+    if (deactivateJob === true && report.job) {
+      await Job.findByIdAndUpdate(report.job, {
+        isActive: false,
+        approvalStatus: 'rejected',
+        rejectionReason: report.adminNote || 'Deactivated due to user report',
+        reviewedBy: req.user._id,
+        reviewedAt: new Date(),
+      });
+    }
+
+    sendSuccess(res, 200, { report }, 'Report updated successfully');
   } catch (error) {
     next(error);
   }

@@ -7,7 +7,10 @@ import {
   EDUCATION_LEVELS,
   SALARY_CURRENCIES,
   SALARY_PERIODS,
+  TN_JOB_CATEGORIES,
+  TN_QUALIFICATIONS,
 } from '../../utils/constants';
+import * as metaService from '../../api/metaService';
 import TagInput from '../common/TagInput';
 import CharacterCounter from '../common/CharacterCounter';
 import Spinner from '../common/Spinner';
@@ -31,11 +34,26 @@ const INITIAL_STATE = {
   benefits: '',
   type: '',
   location: '',
+  district: '',
+  city: '',
+  category: 'other',
+  qualification: 'any',
+  isFresherFriendly: false,
+  requireCv: true,
+  contactOptions: {
+    allowPhone: false,
+    phone: '',
+    allowWhatsapp: false,
+    whatsapp: '',
+    isWalkIn: false,
+    walkInAddress: '',
+    walkInTiming: '',
+  },
   experienceLevel: '',
   educationLevel: '',
   department: '',
   positions: 1,
-  salary: { min: '', max: '', currency: 'USD', period: 'monthly' },
+  salary: { min: '', max: '', currency: 'INR', period: 'monthly' },
   skills: [],
   deadline: '',
 };
@@ -50,14 +68,29 @@ const buildInitialState = (data) => {
     benefits: data.benefits || '',
     type: data.type || '',
     location: data.location || '',
-    experienceLevel: data.experienceLevel || '',
-    educationLevel: data.educationLevel || '',
+    district: data.district || '',
+    city: data.city || '',
+    category: data.category || 'other',
+    qualification: data.qualification || 'any',
+    isFresherFriendly: Boolean(data.isFresherFriendly),
+    requireCv: data.requireCv !== false,
+    contactOptions: {
+      allowPhone: Boolean(data.contactOptions?.allowPhone),
+      phone: data.contactOptions?.phone || '',
+      allowWhatsapp: Boolean(data.contactOptions?.allowWhatsapp),
+      whatsapp: data.contactOptions?.whatsapp || '',
+      isWalkIn: Boolean(data.contactOptions?.isWalkIn),
+      walkInAddress: data.contactOptions?.walkInAddress || '',
+      walkInTiming: data.contactOptions?.walkInTiming || '',
+    },
+    experienceLevel: data.experienceLevel || data.experience || '',
+    educationLevel: data.educationLevel || data.education || '',
     department: data.department || '',
     positions: data.positions || 1,
     salary: {
       min: data.salary?.min || '',
       max: data.salary?.max || '',
-      currency: data.salary?.currency || 'USD',
+      currency: data.salary?.currency || 'INR',
       period: data.salary?.period || 'monthly',
     },
     skills: data.skills || [],
@@ -76,8 +109,6 @@ const validate = (form) => {
 
   if (!form.type) errors.type = 'Job type is required';
   if (!form.location.trim()) errors.location = 'Location is required';
-
-  if (form.skills.length < 1) errors.skills = 'At least 1 skill is required';
 
   if (form.deadline) {
     const deadlineDate = new Date(form.deadline);
@@ -112,6 +143,16 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
     }
   });
   const autoSaveRef = useRef(null);
+  const [districts, setDistricts] = useState([]);
+
+  useEffect(() => {
+    metaService
+      .getLocations()
+      .then((res) => {
+        setDistricts(res?.data?.districts || res?.districts || []);
+      })
+      .catch(() => {});
+  }, []);
 
   const restoreDraft = () => {
     try {
@@ -393,7 +434,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
               {/* Location */}
               <div className="mb-4">
                 <label htmlFor="location" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Location <span className="text-danger-500">*</span>
+                  Location / Area <span className="text-danger-500">*</span>
                 </label>
                 <input
                   id="location"
@@ -401,11 +442,100 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                   value={form.location}
                   onChange={(e) => handleChange('location', e.target.value)}
                   onBlur={() => handleBlur('location')}
-                  placeholder="e.g. Istanbul, Turkey"
+                  placeholder="e.g. Guindy, Chennai"
                   className={getInputClass('location')}
                   {...ariaProps('location', true)}
                 />
                 {fieldError('location')}
+              </div>
+
+              {/* TN District & City */}
+              <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="district" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    District (Tamil Nadu)
+                  </label>
+                  <select
+                    id="district"
+                    value={form.district}
+                    onChange={(e) => handleChange('district', e.target.value)}
+                    className={`${inputBase} ${inputNormal}`}
+                  >
+                    <option value="">Select district</option>
+                    {districts.map((d) => (
+                      <option key={d.name} value={d.name}>{d.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="city" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    City / Town
+                  </label>
+                  <input
+                    id="city"
+                    type="text"
+                    value={form.city}
+                    onChange={(e) => handleChange('city', e.target.value)}
+                    placeholder="e.g. Tambaram"
+                    className={`${inputBase} ${inputNormal}`}
+                  />
+                </div>
+              </div>
+
+              {/* Category & Qualification */}
+              <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="category" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Category
+                  </label>
+                  <select
+                    id="category"
+                    value={form.category}
+                    onChange={(e) => handleChange('category', e.target.value)}
+                    className={`${inputBase} ${inputNormal}`}
+                  >
+                    {TN_JOB_CATEGORIES.map((c) => (
+                      <option key={c.value} value={c.value}>{c.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="qualification" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Qualification
+                  </label>
+                  <select
+                    id="qualification"
+                    value={form.qualification}
+                    onChange={(e) => handleChange('qualification', e.target.value)}
+                    className={`${inputBase} ${inputNormal}`}
+                  >
+                    {TN_QUALIFICATIONS.map((q) => (
+                      <option key={q.value} value={q.value}>{q.label}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Fresher & CV Toggles */}
+              <div className="mb-4 space-y-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-700/40">
+                <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700 dark:text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={form.isFresherFriendly}
+                    onChange={(e) => handleChange('isFresherFriendly', e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                  />
+                  <span>Fresher Friendly Job</span>
+                </label>
+                <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700 dark:text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={form.requireCv}
+                    onChange={(e) => handleChange('requireCv', e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                  />
+                  <span>Require Resume / CV on Apply</span>
+                </label>
               </div>
 
               {/* Experience Level */}
@@ -529,7 +659,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
               {/* Skills */}
               <div className="mb-4">
                 <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Required Skills <span className="text-danger-500">*</span>
+                  Skills (Optional)
                 </label>
                 <TagInput
                   tags={form.skills}
@@ -544,7 +674,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
               </div>
 
               {/* Deadline */}
-              <div>
+              <div className="mb-4">
                 <label htmlFor="deadline" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
                   Application Deadline
                 </label>
@@ -558,6 +688,92 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                   className={getInputClass('deadline')}
                 />
                 {fieldError('deadline')}
+              </div>
+
+              {/* Employer Contact Options */}
+              <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-700">
+                <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                  Candidate Contact Options
+                </h3>
+                <div className="space-y-2">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={form.contactOptions.allowPhone}
+                      onChange={(e) =>
+                        handleChange('contactOptions', { ...form.contactOptions, allowPhone: e.target.checked })
+                      }
+                      className="h-4 w-4 rounded border-slate-300 text-primary-600"
+                    />
+                    Allow Phone Call
+                  </label>
+                  {form.contactOptions.allowPhone && (
+                    <input
+                      type="tel"
+                      value={form.contactOptions.phone}
+                      onChange={(e) =>
+                        handleChange('contactOptions', { ...form.contactOptions, phone: e.target.value })
+                      }
+                      placeholder="Phone number (e.g. +91 98765 43210)"
+                      className={`${inputBase} ${inputNormal}`}
+                    />
+                  )}
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={form.contactOptions.allowWhatsapp}
+                      onChange={(e) =>
+                        handleChange('contactOptions', { ...form.contactOptions, allowWhatsapp: e.target.checked })
+                      }
+                      className="h-4 w-4 rounded border-slate-300 text-primary-600"
+                    />
+                    Allow WhatsApp
+                  </label>
+                  {form.contactOptions.allowWhatsapp && (
+                    <input
+                      type="tel"
+                      value={form.contactOptions.whatsapp}
+                      onChange={(e) =>
+                        handleChange('contactOptions', { ...form.contactOptions, whatsapp: e.target.value })
+                      }
+                      placeholder="WhatsApp number (with country code, e.g. 919876543210)"
+                      className={`${inputBase} ${inputNormal}`}
+                    />
+                  )}
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={form.contactOptions.isWalkIn}
+                      onChange={(e) =>
+                        handleChange('contactOptions', { ...form.contactOptions, isWalkIn: e.target.checked })
+                      }
+                      className="h-4 w-4 rounded border-slate-300 text-primary-600"
+                    />
+                    Walk-In Interview Available
+                  </label>
+                  {form.contactOptions.isWalkIn && (
+                    <div className="space-y-2">
+                      <input
+                        type="text"
+                        value={form.contactOptions.walkInAddress}
+                        onChange={(e) =>
+                          handleChange('contactOptions', { ...form.contactOptions, walkInAddress: e.target.value })
+                        }
+                        placeholder="Walk-in venue address"
+                        className={`${inputBase} ${inputNormal}`}
+                      />
+                      <input
+                        type="text"
+                        value={form.contactOptions.walkInTiming}
+                        onChange={(e) =>
+                          handleChange('contactOptions', { ...form.contactOptions, walkInTiming: e.target.value })
+                        }
+                        placeholder="Timing (e.g. Mon-Sat, 10 AM - 4 PM)"
+                        className={`${inputBase} ${inputNormal}`}
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>

@@ -27,7 +27,7 @@ const DASHBOARD_ROUTES = {
 };
 
 const Navbar = () => {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, isCompany, isAdmin, logout } = useAuth();
   const { theme, setTheme } = usePreferences();
   const { unreadCount } = useNotifications();
   const { openSidebar } = useSidebar();
@@ -97,11 +97,18 @@ const Navbar = () => {
   };
 
   const dashboardLink = user ? DASHBOARD_ROUTES[user.role] || '/' : '/';
+  const hasSidebar = Boolean(openSidebar);
+  const sidebarOffsetClass = hasSidebar ? (isAdmin ? 'lg:left-70' : 'lg:left-64') : '';
 
   return (
     <>
-      <header className="fixed top-0 right-0 left-0 z-40 border-b border-slate-200 bg-white/80 backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/80">
-        <nav aria-label="Main navigation" className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <header className={`fixed top-0 right-0 left-0 z-40 border-b border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 ${sidebarOffsetClass}`}>
+        <nav
+          aria-label="Main navigation"
+          className={`flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8 ${
+            hasSidebar ? 'w-full' : 'mx-auto max-w-7xl'
+          }`}
+        >
         {/* Left — Sidebar trigger (dashboards only, mobile only) + Logo */}
         <div className="flex items-center gap-2">
           {openSidebar && (
@@ -113,7 +120,7 @@ const Navbar = () => {
               <Menu className="h-5 w-5" />
             </button>
           )}
-          <Link to="/" className="flex items-center gap-2">
+          <Link to="/" className={`flex items-center gap-2 ${hasSidebar ? 'lg:hidden' : ''}`}>
             <Briefcase className="h-6 w-6 text-primary-600" />
             <span className="text-lg font-bold text-slate-900 dark:text-white">
               JobBoard
@@ -121,15 +128,17 @@ const Navbar = () => {
           </Link>
         </div>
 
-        {/* Center — Desktop nav */}
-        <div className="hidden md:flex md:items-center md:gap-6">
-          <Link
-            to="/jobs"
-            className="text-sm font-medium text-slate-600 transition-colors hover:text-primary-600 dark:text-slate-300 dark:hover:text-primary-400"
-          >
-            Find Jobs
-          </Link>
-        </div>
+        {/* Center — Desktop nav (guests only; authenticated users have the sidebar) */}
+        {!hasSidebar && !isCompany && (
+          <div className="hidden md:flex md:items-center md:gap-6">
+            <Link
+              to="/jobs"
+              className="text-sm font-medium text-slate-600 transition-colors hover:text-primary-600 dark:text-slate-300 dark:hover:text-primary-400"
+            >
+              Find Jobs
+            </Link>
+          </div>
+        )}
 
         {/* Right */}
         <div className="flex items-center gap-2">
@@ -282,13 +291,32 @@ const Navbar = () => {
           />
           <div id="mobile-menu" className="animate-slide-in-right fixed top-16 right-0 bottom-0 z-50 w-72 overflow-y-auto border-l border-slate-200 bg-white p-4 shadow-lg md:hidden dark:border-slate-700 dark:bg-slate-900">
             <div className="flex flex-col gap-1">
-              <Link
-                to="/jobs"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-              >
-                Find Jobs
-              </Link>
+              {isCompany ? (
+                <>
+                  <Link
+                    to="/company/jobs"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    My Jobs
+                  </Link>
+                  <Link
+                    to="/company/jobs/create"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    Post a Job
+                  </Link>
+                </>
+              ) : (
+                <Link
+                  to="/jobs"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  Find Jobs
+                </Link>
+              )}
 
               {isAuthenticated ? (
                 <>

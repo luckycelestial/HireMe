@@ -1,11 +1,14 @@
 import { Router } from 'express';
 import { protect, requireRole } from '../middlewares/auth.js';
+import validate from '../middlewares/validate.js';
+import { verificationValidator } from '../validators/userValidator.js';
 import {
   getCompanyPublicProfile,
   getCandidateProfile,
   getCandidateDashboardStats,
   getCompanyDashboardStats,
   getCompanyAnalytics,
+  submitCompanyVerification,
 } from '../controllers/userController.js';
 
 const router = Router();
@@ -30,6 +33,15 @@ router.get(
   protect,
   requireRole('company'),
   getCompanyAnalytics
+);
+
+router.post(
+  '/company/verification',
+  protect,
+  requireRole('company'),
+  verificationValidator,
+  validate,
+  submitCompanyVerification
 );
 
 // Param-based routes

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { TN_CATEGORY_VALUES, TN_QUALIFICATION_VALUES } from '../utils/tnData.js';
 
 const jobSchema = new mongoose.Schema(
   {
@@ -70,17 +71,87 @@ const jobSchema = new mongoose.Schema(
     },
     skills: {
       type: [String],
-      required: [true, 'At least one skill is required'],
+      default: [],
       validate: [
-        {
-          validator: (val) => val.length >= 1,
-          message: 'At least one skill is required',
-        },
         {
           validator: (val) => val.length <= 15,
           message: 'Cannot have more than 15 skills',
         },
       ],
+    },
+    district: {
+      type: String,
+      trim: true,
+      maxlength: [80, 'District cannot exceed 80 characters'],
+    },
+    city: {
+      type: String,
+      trim: true,
+      maxlength: [80, 'City cannot exceed 80 characters'],
+    },
+    state: {
+      type: String,
+      trim: true,
+      default: 'Tamil Nadu',
+    },
+    category: {
+      type: String,
+      enum: {
+        values: TN_CATEGORY_VALUES,
+        message: '{VALUE} is not a valid job category',
+      },
+      default: 'other',
+    },
+    qualification: {
+      type: String,
+      enum: {
+        values: TN_QUALIFICATION_VALUES,
+        message: '{VALUE} is not a valid qualification',
+      },
+      default: 'any',
+    },
+    isFresherFriendly: {
+      type: Boolean,
+      default: false,
+    },
+    requireCv: {
+      type: Boolean,
+      default: true,
+    },
+    contactOptions: {
+      allowPhone: { type: Boolean, default: false },
+      phone: { type: String, trim: true, maxlength: 20 },
+      allowWhatsapp: { type: Boolean, default: false },
+      whatsapp: { type: String, trim: true, maxlength: 20 },
+      allowEmail: { type: Boolean, default: false },
+      email: { type: String, trim: true, maxlength: 120 },
+      isWalkIn: { type: Boolean, default: false },
+      walkInAddress: { type: String, trim: true, maxlength: 300 },
+      walkInTiming: { type: String, trim: true, maxlength: 120 },
+    },
+    approvalStatus: {
+      type: String,
+      enum: {
+        values: ['pending', 'approved', 'rejected'],
+        message: '{VALUE} is not a valid approval status',
+      },
+      default: 'approved',
+    },
+    rejectionReason: {
+      type: String,
+      trim: true,
+      maxlength: [500, 'Rejection reason cannot exceed 500 characters'],
+    },
+    reviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+    reviewedAt: {
+      type: Date,
+    },
+    reportCount: {
+      type: Number,
+      default: 0,
     },
     experience: {
       type: String,
@@ -150,6 +221,8 @@ jobSchema.index({ location: 1 });
 jobSchema.index({ isActive: 1, createdAt: -1 });
 jobSchema.index({ skills: 1 });
 jobSchema.index({ isFeatured: -1, createdAt: -1 });
+jobSchema.index({ approvalStatus: 1, isActive: 1, district: 1, category: 1, createdAt: -1 });
+jobSchema.index({ qualification: 1, isFresherFriendly: 1 });
 jobSchema.index({ title: 'text', description: 'text', skills: 'text' });
 
 // Pre-save hook — generate slug from title (Mongoose 9 compatible)

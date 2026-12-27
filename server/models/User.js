@@ -159,6 +159,39 @@ const userSchema = new mongoose.Schema(
       twitter: String,
       facebook: String,
     },
+    district: {
+      type: String,
+      trim: true,
+      maxlength: [80, 'District cannot exceed 80 characters'],
+    },
+    city: {
+      type: String,
+      trim: true,
+      maxlength: [80, 'City cannot exceed 80 characters'],
+    },
+    qualification: {
+      type: String,
+      trim: true,
+    },
+    preferredLanguage: {
+      type: String,
+      enum: ['en', 'ta'],
+      default: 'en',
+    },
+    verificationStatus: {
+      type: String,
+      enum: ['unverified', 'pending', 'verified', 'rejected'],
+      default: 'unverified',
+    },
+    verificationDetails: {
+      gstNumber: { type: String, trim: true, maxlength: 30 },
+      registrationNumber: { type: String, trim: true, maxlength: 50 },
+      documentUrl: { type: String, trim: true },
+      submittedAt: Date,
+      reviewedAt: Date,
+      reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      rejectionReason: { type: String, trim: true, maxlength: 500 },
+    },
 
     // Notification preferences
     notificationPrefs: {
@@ -178,6 +211,8 @@ const userSchema = new mongoose.Schema(
 // Indexes (email index is already created by `unique: true` in schema definition)
 userSchema.index({ role: 1 });
 userSchema.index({ isActive: 1 });
+userSchema.index({ verificationStatus: 1 });
+userSchema.index({ district: 1 });
 userSchema.index({ skills: 1 });
 userSchema.index({ createdAt: -1 });
 userSchema.index({ lockUntil: 1 });

@@ -168,10 +168,10 @@ const HomePage = () => {
     return '/admin/dashboard';
   };
 
-  /* ─── Fallback stat values ─── */
-  const totalJobs = stats?.totalJobs || 150;
-  const totalCompanies = stats?.topLocations?.length ? stats.topLocations.length * 12 : 50;
-  const totalCandidates = totalJobs * 8;
+  /* ─── Live stat values from /api/jobs/stats ─── */
+  const totalJobs = stats?.totalJobs ?? 0;
+  const totalCompanies = stats?.totalCompanies ?? 0;
+  const totalCandidates = stats?.totalCandidates ?? 0;
 
   return (
     <div className="min-h-screen">
@@ -386,9 +386,7 @@ const HomePage = () => {
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
             {COMPANY_INDUSTRIES.map(({ value, label }) => {
               const Icon = INDUSTRY_ICONS[value] || MoreHorizontal;
-              const jobCount = stats?.byType
-                ? Object.values(stats.byType).reduce((s, v) => s + v, 0)
-                : null;
+              const jobCount = stats?.byCategory?.[value] || null;
 
               return (
                 <Link

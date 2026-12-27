@@ -189,6 +189,7 @@ const ApplyModal = ({ isOpen, onClose, job, userCvUrl, onSuccess }) => {
   };
 
   const canProceedStep1 = () => {
+    if (job?.requireCv === false) return true;
     if (cvSource === 'profile' && userCvUrl) return true;
     if (cvSource === 'upload' && uploadStatus === 'uploaded') return true;
     return false;
@@ -196,7 +197,7 @@ const ApplyModal = ({ isOpen, onClose, job, userCvUrl, onSuccess }) => {
 
   const handleSubmit = async () => {
     const cvUrl = getCvUrl();
-    if (!cvUrl) {
+    if (job?.requireCv !== false && !cvUrl) {
       toast.error('Please provide a CV.');
       return;
     }
@@ -204,7 +205,7 @@ const ApplyModal = ({ isOpen, onClose, job, userCvUrl, onSuccess }) => {
     setSubmitting(true);
 
     try {
-      const applicationData = { cvUrl };
+      const applicationData = { ...(cvUrl && { cvUrl }) };
 
       if (coverLetter.trim()) applicationData.coverLetter = coverLetter.trim();
 

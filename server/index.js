@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import mongoose from 'mongoose';
 import { createRequire } from 'module';
 import env from './config/env.js';
 import connectDB from './config/db.js';
@@ -19,6 +20,7 @@ import userRoutes from './routes/userRoutes.js';
 import savedJobRoutes from './routes/savedJobRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import metaRoutes from './routes/metaRoutes.js';
 import { verifyConnection } from './config/email.js';
 
 const require = createRequire(import.meta.url);
@@ -26,8 +28,9 @@ const { version } = require('./package.json');
 
 const app = express();
 
-// 1. Disable x-powered-by header
+// 1. Disable x-powered-by header & trust Cloud Run / reverse proxy
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 
 // 2. Request ID tracking
 app.use(requestId);
@@ -64,14 +67,19 @@ app.use(
 // 4. Custom security headers
 app.use(securityHeaders);
 
-// 5. CORS — strict origin with callback validator
+// 5. CORS — strict origin(s) with callback validator
+const allowedOrigins = env.CORS_ORIGIN.split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 const corsOptions = {
   origin: (origin, callback) => {
-    const allowedOrigins = [env.CORS_ORIGIN];
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
-      callback(new Error('Not allowed by CORS'));
+      const err = new Error('Not allowed by CORS');
+      err.statusCode = 403;
+      callback(err);
     }
   },
   credentials: true,
@@ -91,6 +99,18 @@ app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
 // 8. Mongo-sanitize (body & params only — Express 5 safe)
 app.use(sanitizeInputs);
+
+// 8b. Health check (mounted before globalLimiter so probes never consume quota)
+app.get('/api/health', (_req, res) => {
+  const dbConnected = mongoose.connection.readyState === 1;
+  res.status(dbConnected ? 200 : 503).json({
+    success: dbConnected,
+    message: dbConnected ? 'JobBoard API is running' : 'Database unavailable',
+    dbState: dbConnected ? 'connected' : 'disconnected',
+    timestamp: new Date().toISOString(),
+    environment: env.NODE_ENV,
+  });
+});
 
 // 9. Global rate limiter for all /api routes
 app.use('/api', globalLimiter);
@@ -304,27 +324,25 @@ app.get('/', (_req, res) => {
 </html>`);
 });
 
-// 13. API Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/jobs', jobRoutes);
-app.use('/api', applicationRoutes);
-app.use('/api/upload', uploadRoutes);
-app.use('/api/users', userRoutes);
-app.use('/api/saved-jobs', savedJobRoutes);
-app.use('/api/notifications', notificationRoutes);
-app.use('/api/admin', adminRoutes);
+// 13. API Routes (mounted on /api and /api/v1 for mobile/future versioning)
+const apiRouters = [
+  ['/auth', authRoutes],
+  ['/jobs', jobRoutes],
+  ['', applicationRoutes],
+  ['/upload', uploadRoutes],
+  ['/users', userRoutes],
+  ['/saved-jobs', savedJobRoutes],
+  ['/notifications', notificationRoutes],
+  ['/admin', adminRoutes],
+  ['/meta', metaRoutes],
+];
 
-// 14. Health check
-app.get('/api/health', (_req, res) => {
-  res.status(200).json({
-    success: true,
-    message: 'JobBoard API is running',
-    timestamp: new Date().toISOString(),
-    environment: env.NODE_ENV,
-  });
-});
+for (const [subPath, router] of apiRouters) {
+  app.use(`/api${subPath}`, router);
+  app.use(`/api/v1${subPath}`, router);
+}
 
-// 15. 404 handler for undefined API routes
+// 14. 404 handler for undefined API routes
 app.all('/api/{*path}', (_req, res) => {
   res.status(404).json({
     success: false,
@@ -332,18 +350,36 @@ app.all('/api/{*path}', (_req, res) => {
   });
 });
 
-// 16. Global error handler (must be last)
+// 15. Global error handler (must be last)
 app.use(errorHandler);
 
-// Start server
+// Start server & register graceful shutdown for Cloud Run / containers
 const startServer = async () => {
   await connectDB();
   await verifyConnection();
-  app.listen(env.PORT, () => {
+  const server = app.listen(env.PORT, () => {
     console.log(
       `🚀 Server running on http://localhost:${env.PORT} [${env.NODE_ENV}]`
     );
   });
+
+  const shutdown = (signal) => {
+    console.log(`\n${signal} received. Closing HTTP server and MongoDB connection...`);
+    server.close(async () => {
+      try {
+        await mongoose.connection.close();
+        process.exit(0);
+      } catch (err) {
+        console.error('Error during graceful shutdown:', err);
+        process.exit(1);
+      }
+    });
+    // Force exit if connections hang past 10s
+    setTimeout(() => process.exit(1), 10000).unref();
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 };
 
 startServer().catch((error) => {

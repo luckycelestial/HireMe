@@ -222,13 +222,19 @@ const RecentApplications = ({ applications }) => {
         {applications.map((app) => (
           <button
             key={app._id}
-            onClick={() => navigate(`/company/jobs/${app.job?._id}/applications`)}
-            className="flex w-full items-center gap-3 rounded-lg border border-slate-100 p-3 text-left transition-colors hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-750"
+            disabled={!app.job?._id}
+            onClick={() =>
+              app.job?._id &&
+              navigate(`/company/jobs/${app.job._id}/applications`, {
+                state: { jobTitle: app.job?.title },
+              })
+            }
+            className="flex w-full items-center gap-3 rounded-lg border border-slate-100 p-3 text-left transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:hover:bg-slate-750"
           >
             {/* Candidate avatar */}
-            {app.candidate?.profileImage ? (
+            {app.candidate?.avatar ? (
               <img
-                src={app.candidate.profileImage}
+                src={app.candidate.avatar}
                 alt={`${app.candidate.firstName} ${app.candidate.lastName}`}
                 className="h-9 w-9 rounded-full object-cover"
               />
@@ -279,14 +285,15 @@ const ApplicationsByMonth = ({ monthlyData }) => {
       </h2>
 
       <div className="flex items-end gap-3">
-        {monthlyData.map((month) => {
-          const heightPercent = Math.max((month.count / maxCount) * 100, 4);
+        {monthlyData.map((item, idx) => {
+          const heightPercent = Math.max((item.count / maxCount) * 100, 4);
+          const label = item.month || item.label || `#${idx + 1}`;
 
           return (
-            <div key={month.label} className="flex flex-1 flex-col items-center gap-2">
+            <div key={label} className="flex flex-1 flex-col items-center gap-2">
               {/* Count label */}
               <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                {month.count}
+                {item.count}
               </span>
 
               {/* Bar */}
@@ -299,7 +306,7 @@ const ApplicationsByMonth = ({ monthlyData }) => {
 
               {/* Month label */}
               <span className="text-xs text-slate-500 dark:text-slate-400">
-                {month.label}
+                {label}
               </span>
             </div>
           );
@@ -327,9 +334,9 @@ const QUICK_ACTIONS = [
     color: 'bg-success-50 text-success-600 dark:bg-green-950/30 dark:text-green-400',
   },
   {
-    label: 'Pending Applications',
-    description: 'Review applications awaiting your response',
-    to: '/company/jobs',
+    label: 'Active Job Listings',
+    description: 'View active jobs and review their applicants',
+    to: '/company/jobs?status=active',
     icon: Clock,
     color: 'bg-warning-50 text-warning-600 dark:bg-amber-950/30 dark:text-amber-400',
   },

@@ -26,3 +26,6 @@ export const toggleJobStatus = (id) =>
 
 export const getSimilarJobs = (slug) =>
   axiosInstance.get(`/jobs/${slug}/similar`).then((res) => res.data);
+
+export const reportJob = (id, data) =>
+  axiosInstance.post(`/jobs/${id}/report`, data).then((res) => res.data);

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import * as adminService from '../../api/adminService';
+import { openSignedCv } from '../../api/uploadService';
 import useDebounce from '../../hooks/useDebounce';
 import useLockBodyScroll from '../../hooks/useLockBodyScroll';
 import { APPLICATION_STATUSES } from '../../utils/constants';
@@ -122,15 +123,14 @@ const ApplicationDetailModal = ({ application, onClose }) => {
               <div className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 CV / Resume
               </div>
-              <a
-                href={application.cvUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                type="button"
+                onClick={() => openSignedCv(application.cvUrl)}
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 View CV
-              </a>
+              </button>
             </div>
           )}
 

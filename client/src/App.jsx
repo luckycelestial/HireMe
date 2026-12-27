@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 
@@ -6,6 +7,7 @@ import MainLayout from './components/layout/MainLayout';
 import CompanyLayout from './components/layout/CompanyLayout';
 import CandidateLayout from './components/layout/CandidateLayout';
 import AdminLayout from './components/layout/AdminLayout';
+import SettingsLayout from './components/layout/SettingsLayout';
 
 /* Route Guards */
 import ProtectedRoute from './components/guards/ProtectedRoute';
@@ -16,54 +18,56 @@ import AdminRoute from './components/guards/AdminRoute';
 
 /* Common */
 import ScrollToTop from './components/common/ScrollToTop';
+import Spinner from './components/common/Spinner';
 
 /* Auth Pages */
-import LoginPage from './pages/auth/LoginPage';
-import RegisterPage from './pages/auth/RegisterPage';
-import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
-import ResetPasswordPage from './pages/auth/ResetPasswordPage';
+const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
 
 /* Public Pages */
-import HomePage from './pages/public/HomePage';
-import JobListPage from './pages/public/JobListPage';
-import JobDetailPage from './pages/public/JobDetailPage';
-import CompanyProfilePage from './pages/public/CompanyProfilePage';
-import AboutPage from './pages/public/AboutPage';
-import ContactPage from './pages/public/ContactPage';
-import PrivacyPolicyPage from './pages/public/PrivacyPolicyPage';
+const HomePage = lazy(() => import('./pages/public/HomePage'));
+const JobListPage = lazy(() => import('./pages/public/JobListPage'));
+const JobDetailPage = lazy(() => import('./pages/public/JobDetailPage'));
+const CompanyProfilePage = lazy(() => import('./pages/public/CompanyProfilePage'));
+const AboutPage = lazy(() => import('./pages/public/AboutPage'));
+const ContactPage = lazy(() => import('./pages/public/ContactPage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/public/PrivacyPolicyPage'));
+const NotFoundPage = lazy(() => import('./pages/public/NotFoundPage'));
 
 /* Company Pages */
-import CompanyDashboard from './pages/company/CompanyDashboard';
-import MyJobsPage from './pages/company/MyJobsPage';
-import CreateJobPage from './pages/company/CreateJobPage';
-import EditJobPage from './pages/company/EditJobPage';
-import JobApplicationsPage from './pages/company/JobApplicationsPage';
-import CompanyAnalyticsPage from './pages/company/CompanyAnalyticsPage';
+const CompanyDashboard = lazy(() => import('./pages/company/CompanyDashboard'));
+const MyJobsPage = lazy(() => import('./pages/company/MyJobsPage'));
+const CreateJobPage = lazy(() => import('./pages/company/CreateJobPage'));
+const EditJobPage = lazy(() => import('./pages/company/EditJobPage'));
+const JobApplicationsPage = lazy(() => import('./pages/company/JobApplicationsPage'));
+const CompanyAnalyticsPage = lazy(() => import('./pages/company/CompanyAnalyticsPage'));
 
 /* Candidate Pages */
-import CandidateDashboard from './pages/candidate/CandidateDashboard';
-import MyApplicationsPage from './pages/candidate/MyApplicationsPage';
-import SavedJobsPage from './pages/candidate/SavedJobsPage';
+const CandidateDashboard = lazy(() => import('./pages/candidate/CandidateDashboard'));
+const MyApplicationsPage = lazy(() => import('./pages/candidate/MyApplicationsPage'));
+const SavedJobsPage = lazy(() => import('./pages/candidate/SavedJobsPage'));
+const CandidateProfilePage = lazy(() => import('./pages/candidate/CandidateProfilePage'));
 
 /* Settings Pages */
-import SettingsLayout from './components/layout/SettingsLayout';
-import ProfileSettingsPage from './pages/settings/ProfileSettingsPage';
-import AccountSettingsPage from './pages/settings/AccountSettingsPage';
-import NotificationSettingsPage from './pages/settings/NotificationSettingsPage';
+const ProfileSettingsPage = lazy(() => import('./pages/settings/ProfileSettingsPage'));
+const AccountSettingsPage = lazy(() => import('./pages/settings/AccountSettingsPage'));
+const NotificationSettingsPage = lazy(() => import('./pages/settings/NotificationSettingsPage'));
 
 /* Admin Pages */
-import AdminDashboard from './pages/admin/AdminDashboard';
-import ManageUsersPage from './pages/admin/ManageUsersPage';
-import ManageJobsPage from './pages/admin/ManageJobsPage';
-import ManageApplicationsPage from './pages/admin/ManageApplicationsPage';
-import AdminAnalyticsPage from './pages/admin/AdminAnalyticsPage';
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const ManageUsersPage = lazy(() => import('./pages/admin/ManageUsersPage'));
+const ManageJobsPage = lazy(() => import('./pages/admin/ManageJobsPage'));
+const ManageApplicationsPage = lazy(() => import('./pages/admin/ManageApplicationsPage'));
+const ManageReportsPage = lazy(() => import('./pages/admin/ManageReportsPage'));
+const AdminAnalyticsPage = lazy(() => import('./pages/admin/AdminAnalyticsPage'));
 
-/* Public Pages — 404 */
-import NotFoundPage from './pages/public/NotFoundPage';
-
-/* Placeholder — will be replaced with real page components */
-import Placeholder from './pages/Placeholder';
-const CandidateProfilePage = () => <Placeholder title="Candidate Profile" />;
+const PageFallback = () => (
+  <div className="flex min-h-[50vh] items-center justify-center">
+    <Spinner size="lg" />
+  </div>
+);
 
 const App = () => {
   return (
@@ -88,7 +92,8 @@ const App = () => {
         gutter={8}
       />
 
-      <Routes>
+      <Suspense fallback={<PageFallback />}>
+        <Routes>
         {/* Public routes */}
         <Route element={<MainLayout />}>
           <Route path="/" element={<HomePage />} />
@@ -146,6 +151,8 @@ const App = () => {
               <Route path="/admin/users" element={<ManageUsersPage />} />
               <Route path="/admin/jobs" element={<ManageJobsPage />} />
               <Route path="/admin/applications" element={<ManageApplicationsPage />} />
+              <Route path="/admin/moderation" element={<ManageReportsPage />} />
+              <Route path="/admin/reports" element={<ManageReportsPage />} />
               <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
             </Route>
           </Route>
@@ -167,6 +174,7 @@ const App = () => {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
+      </Suspense>
     </>
   );
 };

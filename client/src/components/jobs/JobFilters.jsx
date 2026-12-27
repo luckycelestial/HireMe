@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ChevronDown, X, SlidersHorizontal } from 'lucide-react';
 import TagInput from '../common/TagInput';
 import ModalPortal from '../common/ModalPortal';
+import * as metaService from '../../api/metaService';
 import {
   JOB_TYPES,
   EXPERIENCE_LEVELS,
   EDUCATION_LEVELS,
   COMPANY_INDUSTRIES,
   POSTED_WITHIN_OPTIONS,
+  TN_JOB_CATEGORIES,
+  TN_QUALIFICATIONS,
 } from '../../utils/constants';
 
 const FilterAccordion = ({ title, count, defaultOpen = false, children }) => {
@@ -96,11 +99,36 @@ const RadioGroup = ({ options, selected, onChange }) => (
 );
 
 const JobFilters = ({ filters, onFilterChange, onClearAll, stats = {}, isOpen, onClose }) => {
+  const [districts, setDistricts] = useState([]);
+
+  useEffect(() => {
+    metaService
+      .getLocations()
+      .then((res) => {
+        const list = res?.data?.districts || res?.districts || [];
+        setDistricts(list.map((d) => ({ value: d.name, label: d.name })));
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   const activeFilterCount = [
     filters.type?.length,
     filters.experience?.length,
     filters.education?.length,
     filters.industry?.length,
+    filters.district?.length,
+    filters.category?.length,
+    filters.qualification?.length,
+    filters.fresher === 'true' ? 1 : 0,
     filters.location ? 1 : 0,
     filters.salaryMin ? 1 : 0,
     filters.salaryMax ? 1 : 0,
@@ -131,6 +159,62 @@ const JobFilters = ({ filters, onFilterChange, onClearAll, stats = {}, isOpen, o
         )}
       </div>
 
+      {/* Fresher Friendly */}
+      <div className="border-b border-slate-200 py-3 dark:border-slate-700">
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700 dark:text-slate-300">
+          <input
+            type="checkbox"
+            checked={filters.fresher === 'true'}
+            onChange={(e) => onFilterChange('fresher', e.target.checked ? 'true' : '')}
+            className="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-700"
+          />
+          <span>Fresher Friendly Only</span>
+        </label>
+      </div>
+
+      {/* Tamil Nadu District */}
+      {districts.length > 0 && (
+        <FilterAccordion
+          title="District (Tamil Nadu)"
+          count={filters.district?.length || 0}
+        >
+          <div className="max-h-48 space-y-1 overflow-y-auto pr-1">
+            <CheckboxGroup
+              options={districts}
+              selected={filters.district || []}
+              onChange={(val) => onFilterChange('district', val)}
+            />
+          </div>
+        </FilterAccordion>
+      )}
+
+      {/* Job Category */}
+      <FilterAccordion
+        title="Category"
+        count={filters.category?.length || 0}
+      >
+        <div className="max-h-48 space-y-1 overflow-y-auto pr-1">
+          <CheckboxGroup
+            options={TN_JOB_CATEGORIES}
+            selected={filters.category || []}
+            onChange={(val) => onFilterChange('category', val)}
+            stats={stats.byCategory || {}}
+          />
+        </div>
+      </FilterAccordion>
+
+      {/* Qualification */}
+      <FilterAccordion
+        title="Qualification"
+        count={filters.qualification?.length || 0}
+      >
+        <CheckboxGroup
+          options={TN_QUALIFICATIONS}
+          selected={filters.qualification || []}
+          onChange={(val) => onFilterChange('qualification', val)}
+        />
+      </FilterAccordion>
+
       {/* Job Type */}
       <FilterAccordion
         title="Job Type"
@@ -141,7 +225,7 @@ const JobFilters = ({ filters, onFilterChange, onClearAll, stats = {}, isOpen, o
           options={JOB_TYPES}
           selected={filters.type || []}
           onChange={(val) => onFilterChange('type', val)}
-          stats={stats.types || {}}
+          stats={stats.byType || stats.types || {}}
         />
       </FilterAccordion>
 
@@ -213,23 +297,29 @@ const JobFilters = ({ filters, onFilterChange, onClearAll, stats = {}, isOpen, o
           placeholder="Add a skill..."
           maxTags={10}
         />
-        {stats.popularSkills?.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {stats.popularSkills
-              .filter((s) => !(filters.skills || []).includes(s))
-              .slice(0, 8)
-              .map((skill) => (
-                <button
-                  key={skill}
-                  type="button"
-                  onClick={() => onFilterChange('skills', [...(filters.skills || []), skill])}
-                  className="rounded-full border border-slate-200 px-2.5 py-1 text-xs text-slate-500 transition-colors hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600 dark:border-slate-600 dark:text-slate-400 dark:hover:border-primary-700 dark:hover:bg-primary-950/30 dark:hover:text-primary-400"
-                >
-                  + {skill}
-                </button>
-              ))}
-          </div>
-        )}
+        {(() => {
+          const popularSkills = (stats.topSkills || stats.popularSkills || [])
+            .map((item) => (typeof item === 'string' ? item : item?.skill))
+            .filter(Boolean);
+          if (popularSkills.length === 0) return null;
+          return (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {popularSkills
+                .filter((s) => !(filters.skills || []).includes(s))
+                .slice(0, 8)
+                .map((skill) => (
+                  <button
+                    key={skill}
+                    type="button"
+                    onClick={() => onFilterChange('skills', [...(filters.skills || []), skill])}
+                    className="rounded-full border border-slate-200 px-2.5 py-1 text-xs text-slate-500 transition-colors hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600 dark:border-slate-600 dark:text-slate-400 dark:hover:border-primary-700 dark:hover:bg-primary-950/30 dark:hover:text-primary-400"
+                  >
+                    + {skill}
+                  </button>
+                ))}
+            </div>
+          );
+        })()}
       </FilterAccordion>
 
       {/* Education */}

@@ -1,6 +1,12 @@
 import multer from 'multer';
 import path from 'path';
 
+const createUploadError = (message) => {
+  const err = new Error(message);
+  err.statusCode = 400;
+  return err;
+};
+
 /**
  * CV Upload — PDF only, max 5MB.
  * Layer 1: MIME header check | Layer 2: Extension check
@@ -11,12 +17,12 @@ export const uploadCV = multer({
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     if (file.mimetype !== 'application/pdf') {
-      return cb(new Error('Only PDF files are allowed for CV upload.'), false);
+      return cb(createUploadError('Only PDF files are allowed for CV upload.'), false);
     }
 
     const ext = path.extname(file.originalname).toLowerCase();
     if (ext !== '.pdf') {
-      return cb(new Error('Only PDF files are allowed for CV upload.'), false);
+      return cb(createUploadError('Only PDF files are allowed for CV upload.'), false);
     }
 
     cb(null, true);
@@ -36,12 +42,12 @@ export const uploadImage = multer({
   limits: { fileSize: 2 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     if (!ALLOWED_IMAGE_MIMES.includes(file.mimetype)) {
-      return cb(new Error('Only JPEG, PNG, and WebP images are allowed.'), false);
+      return cb(createUploadError('Only JPEG, PNG, and WebP images are allowed.'), false);
     }
 
     const ext = path.extname(file.originalname).toLowerCase();
     if (!ALLOWED_IMAGE_EXTS.includes(ext)) {
-      return cb(new Error('Only JPEG, PNG, and WebP images are allowed.'), false);
+      return cb(createUploadError('Only JPEG, PNG, and WebP images are allowed.'), false);
     }
 
     cb(null, true);

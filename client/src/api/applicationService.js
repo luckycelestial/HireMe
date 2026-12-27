@@ -6,6 +6,9 @@ export const applyToJob = (jobId, data) =>
 export const getMyApplications = (params) =>
   axiosInstance.get('/applications/mine', { params }).then((res) => res.data);
 
+export const getMyApplicationStats = () =>
+  axiosInstance.get('/applications/mine/stats').then((res) => res.data);
+
 export const getJobApplications = (jobId, params) =>
   axiosInstance
     .get(`/jobs/${jobId}/applications`, { params })

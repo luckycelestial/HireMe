@@ -19,7 +19,7 @@ const applicationSchema = new mongoose.Schema(
     },
     cvUrl: {
       type: String,
-      required: [true, 'CV URL is required'],
+      default: '',
     },
     coverLetter: {
       type: String,

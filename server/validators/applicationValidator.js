@@ -1,14 +1,37 @@
-import { body } from 'express-validator';
+import { body, query } from 'express-validator';
 
 const APPLICATION_STATUSES = [
   'pending', 'reviewed', 'shortlisted', 'interviewed',
   'offered', 'hired', 'rejected', 'withdrawn',
 ];
-const CURRENCIES = ['USD', 'EUR', 'GBP', 'TRY'];
+const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'TRY'];
+
+export const applicationQueryValidator = [
+  query('status')
+    .optional()
+    .isIn(APPLICATION_STATUSES).withMessage(`Status must be one of: ${APPLICATION_STATUSES.join(', ')}`),
+  query('rating')
+    .optional()
+    .isInt({ min: 1, max: 5 }).withMessage('Rating must be between 1 and 5'),
+  query('page')
+    .optional()
+    .isInt({ min: 1 }).withMessage('Page must be a positive integer'),
+  query('limit')
+    .optional()
+    .isInt({ min: 1, max: 50 }).withMessage('Limit must be between 1 and 50'),
+  query('search')
+    .optional()
+    .isString().withMessage('Search must be a string')
+    .trim()
+    .isLength({ max: 100 }).withMessage('Search query cannot exceed 100 characters'),
+  query('sort')
+    .optional()
+    .isIn(['createdAt', '-createdAt', '-rating']).withMessage('Invalid sort option'),
+];
 
 export const applyValidator = [
   body('cvUrl')
-    .notEmpty().withMessage('CV is required')
+    .optional({ values: 'falsy' })
     .isURL().withMessage('Invalid CV URL'),
   body('coverLetter')
     .optional()

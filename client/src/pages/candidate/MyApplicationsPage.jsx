@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import * as applicationService from '../../api/applicationService';
+import { openSignedCv } from '../../api/uploadService';
 import { APPLICATION_STATUSES, JOB_TYPES } from '../../utils/constants';
 import { formatSalary, getJobTypeColor } from '../../utils/helpers';
 import { formatRelativeDate, formatDateTime, isExpired, daysUntil } from '../../utils/formatDate';
@@ -160,16 +161,15 @@ const ExpandedDetail = ({ application, onWithdraw }) => {
 
           {/* CV Link */}
           {application.cvUrl && (
-            <a
-              href={application.cvUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={() => openSignedCv(application.cvUrl)}
               className="inline-flex items-center gap-1.5 rounded-lg bg-primary-50 px-3 py-1.5 text-xs font-medium text-primary-700 transition-colors hover:bg-primary-100 dark:bg-primary-900/30 dark:text-primary-400 dark:hover:bg-primary-900/50"
             >
               <FileText className="h-3.5 w-3.5" />
               View your submitted CV
               <ExternalLink className="h-3 w-3" />
-            </a>
+            </button>
           )}
         </div>
 
@@ -295,23 +295,12 @@ const MyApplicationsPage = () => {
 
   const activeTab = searchParams.get('status') || 'all';
 
-  /* ── Fetch all status counts for tab badges ── */
+  /* ── Fetch all status counts in a single request ── */
   const fetchStatusCounts = useCallback(async () => {
     try {
-      const res = await applicationService.getMyApplications({ limit: 1 });
-      const total = res.pagination?.total || 0;
-
-      const countPromises = APPLICATION_STATUSES.map(async (s) => {
-        const statusRes = await applicationService.getMyApplications({
-          status: s.value,
-          limit: 1,
-        });
-        return [s.value, statusRes.pagination?.total || 0];
-      });
-
-      const counts = await Promise.all(countPromises);
-      const countMap = Object.fromEntries(counts);
-      countMap.all = total;
+      const res = await applicationService.getMyApplicationStats();
+      const stats = res?.data?.stats || res?.stats || {};
+      const countMap = { ...stats, all: stats.total || 0 };
       setStatusCounts(countMap);
     } catch {
       /* non-critical */

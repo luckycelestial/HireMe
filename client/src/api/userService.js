@@ -14,3 +14,6 @@ export const getCompanyDashboardStats = () =>
 
 export const getCompanyAnalytics = () =>
   axiosInstance.get('/users/company/analytics').then((res) => res.data);
+
+export const submitCompanyVerification = (data) =>
+  axiosInstance.post('/users/company/verification', data).then((res) => res.data);

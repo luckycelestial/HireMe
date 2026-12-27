@@ -73,7 +73,7 @@ export const applyToJob = async (req, res, next) => {
       return sendError(res, 404, 'Job not found.');
     }
 
-    if (!job.isActive) {
+    if (!job.isActive || (job.approvalStatus && job.approvalStatus !== 'approved')) {
       return sendError(res, 400, 'This job is no longer accepting applications.');
     }
 
@@ -90,6 +90,9 @@ export const applyToJob = async (req, res, next) => {
     }
 
     const data = pickFields(req.body, APPLICATION_ALLOWED_FIELDS);
+    if (job.requireCv !== false && !data.cvUrl) {
+      return sendError(res, 400, 'CV is required for this job.');
+    }
     data.candidate = req.user._id;
     data.job = jobId;
     data.company = job.company;
@@ -127,6 +130,25 @@ export const applyToJob = async (req, res, next) => {
   }
 };
 
+export const getMyApplicationStats = async (req, res, next) => {
+  try {
+    const breakdown = await Application.aggregate([
+      { $match: { candidate: req.user._id } },
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+    ]);
+
+    const counts = { total: 0 };
+    for (const item of breakdown) {
+      counts[item._id] = item.count;
+      counts.total += item.count;
+    }
+
+    sendSuccess(res, 200, { stats: counts }, 'Application counts retrieved');
+  } catch (error) {
+    next(error);
+  }
+};
+
 /**
  * @desc    Get all applications for the logged-in candidate
  * @route   GET /api/applications/mine
@@ -140,9 +162,11 @@ export const getMyApplications = async (req, res, next) => {
 
     const filter = { candidate: req.user._id };
 
-    if (req.query.status) {
+    if (typeof req.query.status === 'string' && req.query.status) {
       filter.status = req.query.status;
     }
+
+    const sortOption = req.query.sort === 'createdAt' ? { createdAt: 1 } : { createdAt: -1 };
 
     const [applications, total] = await Promise.all([
       Application.find(filter)
@@ -155,7 +179,7 @@ export const getMyApplications = async (req, res, next) => {
             select: 'companyName companyLogo',
           },
         })
-        .sort({ createdAt: -1 })
+        .sort(sortOption)
         .skip(skip)
         .limit(limit),
       Application.countDocuments(filter),
@@ -196,12 +220,15 @@ export const getJobApplications = async (req, res, next) => {
 
     const filter = { job: jobId };
 
-    if (req.query.status) {
+    if (typeof req.query.status === 'string' && req.query.status) {
       filter.status = req.query.status;
     }
 
-    if (req.query.rating) {
-      filter.rating = { $gte: parseInt(req.query.rating, 10) };
+    if (req.query.rating !== undefined) {
+      const parsedRating = parseInt(req.query.rating, 10);
+      if (!Number.isNaN(parsedRating)) {
+        filter.rating = { $gte: parsedRating };
+      }
     }
 
     const sortOption = resolveApplicationSort(req.query.sort);
@@ -325,7 +352,10 @@ export const withdrawApplication = async (req, res, next) => {
     });
     await application.save();
 
-    await Job.findByIdAndUpdate(application.job, { $inc: { applicationCount: -1 } });
+    await Job.findByIdAndUpdate(
+      application.job,
+      [{ $set: { applicationCount: { $max: [0, { $add: ['$applicationCount', -1] }] } } }]
+    );
 
     const job = await Job.findById(application.job).select('title company');
     if (job) {

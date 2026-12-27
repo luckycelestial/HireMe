@@ -510,3 +510,44 @@ export const getCompanyAnalytics = async (req, res, next) => {
     next(error);
   }
 };
+
+/**
+ * @desc    Submit company verification details
+ * @route   POST /api/users/company/verification
+ * @access  Company only
+ */
+export const submitCompanyVerification = async (req, res, next) => {
+  try {
+    const { gstNumber, registrationNumber, documentUrl } = req.body;
+
+    if (!gstNumber && !registrationNumber && !documentUrl) {
+      return sendError(res, 400, 'Provide at least a GST number, registration number, or verification document.');
+    }
+
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      {
+        verificationStatus: 'pending',
+        verificationDetails: {
+          gstNumber: typeof gstNumber === 'string' ? gstNumber.trim().slice(0, 30) : undefined,
+          registrationNumber: typeof registrationNumber === 'string' ? registrationNumber.trim().slice(0, 50) : undefined,
+          documentUrl: typeof documentUrl === 'string' ? documentUrl.trim() : undefined,
+          submittedAt: new Date(),
+        },
+      },
+      { new: true }
+    );
+
+    sendSuccess(
+      res,
+      200,
+      {
+        verificationStatus: user.verificationStatus,
+        verificationDetails: user.verificationDetails,
+      },
+      'Verification details submitted for admin review'
+    );
+  } catch (error) {
+    next(error);
+  }
+};

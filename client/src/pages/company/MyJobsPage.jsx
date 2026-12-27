@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
   Plus,
   Eye,
@@ -151,6 +151,8 @@ const MobileJobCard = ({ job, onToggle, onEdit, onViewApplications, onDelete, to
 /* ─────────────────── Main Page ─────────────────── */
 
 const MyJobsPage = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -249,11 +251,15 @@ const MyJobsPage = () => {
 
   /* ── Navigation helpers ── */
   const handleEdit = (job) => {
-    window.location.href = `/company/jobs/${job._id}/edit`;
+    navigate(`/company/jobs/${job._id}/edit`, {
+      state: { jobTitle: job.title, from: `${location.pathname}${location.search}` },
+    });
   };
 
   const handleViewApplications = (job) => {
-    window.location.href = `/company/jobs/${job._id}/applications`;
+    navigate(`/company/jobs/${job._id}/applications`, {
+      state: { jobTitle: job.title, from: `${location.pathname}${location.search}` },
+    });
   };
 
   return (

@@ -43,7 +43,7 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     if (!user) return;
 
-    const events = ['mousemove', 'keypress', 'scroll', 'click'];
+    const events = ['mousemove', 'keydown', 'scroll', 'click'];
     events.forEach((event) => document.addEventListener(event, handleActivity));
     resetInactivityTimer();
 

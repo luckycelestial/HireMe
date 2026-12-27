@@ -70,10 +70,46 @@ export const POSTED_WITHIN_OPTIONS = [
 ];
 
 export const SALARY_CURRENCIES = [
+  { value: 'INR', label: 'INR (₹)' },
   { value: 'USD', label: 'USD ($)' },
   { value: 'EUR', label: 'EUR (€)' },
   { value: 'GBP', label: 'GBP (£)' },
   { value: 'TRY', label: 'TRY (₺)' },
+];
+
+export const TN_JOB_CATEGORIES = [
+  { value: 'it-software', label: 'IT & Software' },
+  { value: 'manufacturing', label: 'Manufacturing & Factory' },
+  { value: 'retail-sales', label: 'Retail & Sales' },
+  { value: 'delivery-logistics', label: 'Delivery & Logistics' },
+  { value: 'office-admin', label: 'Office & Administration' },
+  { value: 'construction', label: 'Construction & Civil' },
+  { value: 'healthcare', label: 'Healthcare & Medical' },
+  { value: 'hospitality', label: 'Hospitality & Food' },
+  { value: 'education', label: 'Education & Teaching' },
+  { value: 'skilled-trades', label: 'Skilled Trades' },
+  { value: 'other', label: 'Other Local Jobs' },
+];
+
+export const TN_QUALIFICATIONS = [
+  { value: 'any', label: 'Any Qualification' },
+  { value: 'below-10th', label: 'Below 10th' },
+  { value: '10th', label: '10th Pass (SSLC)' },
+  { value: '12th', label: '12th Pass (HSC)' },
+  { value: 'iti', label: 'ITI' },
+  { value: 'diploma', label: 'Diploma / Polytechnic' },
+  { value: 'ug', label: 'Undergraduate / Degree' },
+  { value: 'pg', label: 'Postgraduate / Master' },
+  { value: 'doctorate', label: 'Doctorate / PhD' },
+];
+
+export const REPORT_REASONS = [
+  { value: 'fake-job', label: 'Fake Job / Misleading Info' },
+  { value: 'scam-fee', label: 'Asking for Money / Scam' },
+  { value: 'wrong-salary', label: 'Wrong Salary / Terms' },
+  { value: 'expired', label: 'Position Already Filled' },
+  { value: 'inappropriate', label: 'Inappropriate Content' },
+  { value: 'other', label: 'Other' },
 ];
 
 export const SALARY_PERIODS = [

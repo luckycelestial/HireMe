@@ -12,6 +12,11 @@ import {
   deleteJobAdmin,
   getAllApplicationsAdmin,
   getPlatformAnalytics,
+  getCompanyVerifications,
+  reviewCompanyVerification,
+  reviewJobApproval,
+  getJobReports,
+  resolveJobReport,
 } from '../controllers/adminController.js';
 import { protect, requireRole } from '../middlewares/auth.js';
 import { adminLimiter } from '../middlewares/rateLimiter.js';
@@ -20,6 +25,12 @@ import {
   updateUserStatusValidator,
   updateUserRoleValidator,
   adminQueryValidator,
+  verificationQueryValidator,
+  reviewVerificationValidator,
+  reviewJobApprovalValidator,
+  reportQueryValidator,
+  resolveReportValidator,
+  mongoIdParamValidator,
 } from '../validators/adminValidator.js';
 
 const router = Router();
@@ -33,16 +44,25 @@ router.get('/analytics', getPlatformAnalytics);
 
 // User management
 router.get('/users', adminQueryValidator, validate, getAllUsers);
-router.get('/users/:id', getUserById);
-router.patch('/users/:id/status', updateUserStatusValidator, validate, updateUserStatus);
-router.patch('/users/:id/role', updateUserRoleValidator, validate, updateUserRole);
-router.delete('/users/:id', deleteUser);
+router.get('/users/:id', mongoIdParamValidator, validate, getUserById);
+router.patch('/users/:id/status', mongoIdParamValidator, updateUserStatusValidator, validate, updateUserStatus);
+router.patch('/users/:id/role', mongoIdParamValidator, updateUserRoleValidator, validate, updateUserRole);
+router.delete('/users/:id', mongoIdParamValidator, validate, deleteUser);
 
 // Job management
 router.get('/jobs', adminQueryValidator, validate, getAllJobsAdmin);
-router.patch('/jobs/:id/featured', toggleJobFeatured);
-router.patch('/jobs/:id/active', toggleJobActive);
-router.delete('/jobs/:id', deleteJobAdmin);
+router.patch('/jobs/:id/featured', mongoIdParamValidator, validate, toggleJobFeatured);
+router.patch('/jobs/:id/active', mongoIdParamValidator, validate, toggleJobActive);
+router.patch('/jobs/:id/approval', reviewJobApprovalValidator, validate, reviewJobApproval);
+router.delete('/jobs/:id', mongoIdParamValidator, validate, deleteJobAdmin);
+
+// Employer verifications
+router.get('/verifications', verificationQueryValidator, validate, getCompanyVerifications);
+router.patch('/verifications/:companyId', reviewVerificationValidator, validate, reviewCompanyVerification);
+
+// Job reports & moderation
+router.get('/reports', reportQueryValidator, validate, getJobReports);
+router.patch('/reports/:id', resolveReportValidator, validate, resolveJobReport);
 
 // Application management
 router.get('/applications', adminQueryValidator, validate, getAllApplicationsAdmin);

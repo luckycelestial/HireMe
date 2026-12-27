@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, Loader2, User, Building2, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
 
@@ -9,6 +9,30 @@ const DASHBOARD_ROUTES = {
   company: '/company/dashboard',
   admin: '/admin/dashboard',
 };
+
+const DEMO_ACCOUNTS = [
+  {
+    role: 'candidate',
+    label: 'Candidate',
+    email: 'ayse@jobboard.com',
+    password: 'Demo123!',
+    icon: User,
+  },
+  {
+    role: 'company',
+    label: 'Company',
+    email: 'technova@jobboard.com',
+    password: 'Demo123!',
+    icon: Building2,
+  },
+  {
+    role: 'admin',
+    label: 'Admin',
+    email: 'admin@jobboard.com',
+    password: 'Admin123!',
+    icon: ShieldCheck,
+  },
+];
 
 const LoginPage = () => {
   const { login } = useAuth();
@@ -37,12 +61,11 @@ const LoginPage = () => {
     setTimeout(() => setShakeForm(false), 500);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const performLogin = async (credentials) => {
     setIsLoading(true);
 
     try {
-      const data = await login(formData);
+      const data = await login(credentials);
       const user = data.user;
       toast.success(`Welcome back, ${user.firstName}!`);
 
@@ -57,6 +80,21 @@ const LoginPage = () => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    await performLogin(formData);
+  };
+
+  const handleDemoLogin = async (account) => {
+    const credentials = {
+      email: account.email,
+      password: account.password,
+      rememberMe: formData.rememberMe,
+    };
+    setFormData(credentials);
+    await performLogin(credentials);
   };
 
   return (
@@ -162,6 +200,34 @@ const LoginPage = () => {
             {isLoading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
+
+        {/* Demo Login */}
+        <div className="mt-6">
+          <div className="relative flex items-center justify-center">
+            <div className="w-full border-t border-slate-200 dark:border-slate-700" />
+            <span className="bg-white px-3 text-xs font-medium uppercase tracking-wider text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+              Quick Demo Login
+            </span>
+            <div className="w-full border-t border-slate-200 dark:border-slate-700" />
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-2.5">
+            {DEMO_ACCOUNTS.map((account) => {
+              const Icon = account.icon;
+              return (
+                <button
+                  key={account.role}
+                  type="button"
+                  disabled={isLoading}
+                  onClick={() => handleDemoLogin(account)}
+                  className="flex flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-primary-400 hover:bg-primary-50 hover:text-primary-700 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-700/50 dark:text-slate-200 dark:hover:border-primary-500 dark:hover:bg-primary-900/20 dark:hover:text-primary-300"
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{account.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {/* Footer link */}
         <p className="mt-6 text-center text-sm text-slate-500 dark:text-slate-400">

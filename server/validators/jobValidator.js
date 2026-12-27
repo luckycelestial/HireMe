@@ -1,9 +1,10 @@
-import { body, query } from 'express-validator';
+import { body, param, query } from 'express-validator';
+import { TN_CATEGORY_VALUES, TN_QUALIFICATION_VALUES } from '../utils/tnData.js';
 
 const JOB_TYPES = ['full-time', 'part-time', 'remote', 'contract', 'internship', 'hybrid'];
 const EXPERIENCE_LEVELS = ['entry', 'junior', 'mid', 'senior', 'lead', 'manager', 'any'];
 const EDUCATION_LEVELS = ['none', 'high-school', 'associate', 'bachelor', 'master', 'doctorate', 'any'];
-const CURRENCIES = ['USD', 'EUR', 'GBP', 'TRY'];
+const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'TRY'];
 const SALARY_PERIODS = ['hourly', 'monthly', 'yearly'];
 const INDUSTRIES = [
   'technology', 'finance', 'healthcare', 'education', 'marketing',
@@ -65,13 +66,40 @@ export const createJobValidator = [
     .optional()
     .isIn(SALARY_PERIODS).withMessage(`Salary period must be one of: ${SALARY_PERIODS.join(', ')}`),
   body('skills')
-    .notEmpty().withMessage('At least one skill is required')
-    .isArray({ min: 1, max: 15 }).withMessage('Skills must be an array with 1-15 items'),
+    .optional()
+    .isArray({ min: 0, max: 15 }).withMessage('Skills must be an array of at most 15 items'),
   body('skills.*')
     .notEmpty().withMessage('Skill cannot be empty')
     .trim()
     .isLength({ max: 50 }).withMessage('Each skill cannot exceed 50 characters')
     .escape(),
+  body('district')
+    .optional({ values: 'falsy' })
+    .isString().trim().isLength({ max: 80 }).withMessage('District cannot exceed 80 characters'),
+  body('city')
+    .optional({ values: 'falsy' })
+    .isString().trim().isLength({ max: 80 }).withMessage('City cannot exceed 80 characters'),
+  body('category')
+    .optional({ values: 'falsy' })
+    .isIn(TN_CATEGORY_VALUES).withMessage(`Category must be one of: ${TN_CATEGORY_VALUES.join(', ')}`),
+  body('qualification')
+    .optional({ values: 'falsy' })
+    .isIn(TN_QUALIFICATION_VALUES).withMessage(`Qualification must be one of: ${TN_QUALIFICATION_VALUES.join(', ')}`),
+  body('isFresherFriendly')
+    .optional()
+    .isBoolean().withMessage('isFresherFriendly must be a boolean'),
+  body('requireCv')
+    .optional()
+    .isBoolean().withMessage('requireCv must be a boolean'),
+  body('contactOptions.allowPhone').optional().isBoolean(),
+  body('contactOptions.phone').optional({ values: 'falsy' }).isString().trim().isLength({ max: 20 }),
+  body('contactOptions.allowWhatsapp').optional().isBoolean(),
+  body('contactOptions.whatsapp').optional({ values: 'falsy' }).isString().trim().isLength({ max: 20 }),
+  body('contactOptions.allowEmail').optional().isBoolean(),
+  body('contactOptions.email').optional({ values: 'falsy' }).isEmail().withMessage('Invalid contact email'),
+  body('contactOptions.isWalkIn').optional().isBoolean(),
+  body('contactOptions.walkInAddress').optional({ values: 'falsy' }).isString().trim().isLength({ max: 300 }),
+  body('contactOptions.walkInTiming').optional({ values: 'falsy' }).isString().trim().isLength({ max: 120 }),
   body('experience')
     .optional()
     .isIn(EXPERIENCE_LEVELS).withMessage(`Experience must be one of: ${EXPERIENCE_LEVELS.join(', ')}`),
@@ -152,7 +180,34 @@ export const updateJobValidator = [
     .isIn(SALARY_PERIODS).withMessage(`Salary period must be one of: ${SALARY_PERIODS.join(', ')}`),
   body('skills')
     .optional()
-    .isArray({ min: 1, max: 15 }).withMessage('Skills must be an array with 1-15 items'),
+    .isArray({ min: 0, max: 15 }).withMessage('Skills must be an array of at most 15 items'),
+  body('district')
+    .optional({ values: 'falsy' })
+    .isString().trim().isLength({ max: 80 }).withMessage('District cannot exceed 80 characters'),
+  body('city')
+    .optional({ values: 'falsy' })
+    .isString().trim().isLength({ max: 80 }).withMessage('City cannot exceed 80 characters'),
+  body('category')
+    .optional({ values: 'falsy' })
+    .isIn(TN_CATEGORY_VALUES).withMessage(`Category must be one of: ${TN_CATEGORY_VALUES.join(', ')}`),
+  body('qualification')
+    .optional({ values: 'falsy' })
+    .isIn(TN_QUALIFICATION_VALUES).withMessage(`Qualification must be one of: ${TN_QUALIFICATION_VALUES.join(', ')}`),
+  body('isFresherFriendly')
+    .optional()
+    .isBoolean().withMessage('isFresherFriendly must be a boolean'),
+  body('requireCv')
+    .optional()
+    .isBoolean().withMessage('requireCv must be a boolean'),
+  body('contactOptions.allowPhone').optional().isBoolean(),
+  body('contactOptions.phone').optional({ values: 'falsy' }).isString().trim().isLength({ max: 20 }),
+  body('contactOptions.allowWhatsapp').optional().isBoolean(),
+  body('contactOptions.whatsapp').optional({ values: 'falsy' }).isString().trim().isLength({ max: 20 }),
+  body('contactOptions.allowEmail').optional().isBoolean(),
+  body('contactOptions.email').optional({ values: 'falsy' }).isEmail().withMessage('Invalid contact email'),
+  body('contactOptions.isWalkIn').optional().isBoolean(),
+  body('contactOptions.walkInAddress').optional({ values: 'falsy' }).isString().trim().isLength({ max: 300 }),
+  body('contactOptions.walkInTiming').optional({ values: 'falsy' }).isString().trim().isLength({ max: 120 }),
   body('skills.*')
     .notEmpty().withMessage('Skill cannot be empty')
     .trim()
@@ -198,6 +253,9 @@ export const jobQueryValidator = [
   query('skill')
     .optional()
     .trim(),
+  query('skills')
+    .optional()
+    .trim(),
   query('salaryMin')
     .optional()
     .isFloat({ min: 0 }).withMessage('Minimum salary must be a positive number'),
@@ -206,16 +264,64 @@ export const jobQueryValidator = [
     .isFloat({ min: 0 }).withMessage('Maximum salary must be a positive number'),
   query('experience')
     .optional()
-    .isIn(EXPERIENCE_LEVELS).withMessage(`Experience must be one of: ${EXPERIENCE_LEVELS.join(', ')}`),
+    .custom((value) => {
+      const items = String(value).split(',').map((v) => v.trim()).filter(Boolean);
+      if (!items.every((v) => EXPERIENCE_LEVELS.includes(v))) {
+        throw new Error(`Experience must be one of: ${EXPERIENCE_LEVELS.join(', ')}`);
+      }
+      return true;
+    }),
   query('education')
     .optional()
-    .isIn(EDUCATION_LEVELS).withMessage(`Education must be one of: ${EDUCATION_LEVELS.join(', ')}`),
+    .custom((value) => {
+      const items = String(value).split(',').map((v) => v.trim()).filter(Boolean);
+      if (!items.every((v) => EDUCATION_LEVELS.includes(v))) {
+        throw new Error(`Education must be one of: ${EDUCATION_LEVELS.join(', ')}`);
+      }
+      return true;
+    }),
   query('industry')
     .optional()
-    .isIn(INDUSTRIES).withMessage(`Industry must be one of: ${INDUSTRIES.join(', ')}`),
+    .custom((value) => {
+      const items = String(value).split(',').map((v) => v.trim()).filter(Boolean);
+      if (!items.every((v) => INDUSTRIES.includes(v))) {
+        throw new Error(`Industry must be one of: ${INDUSTRIES.join(', ')}`);
+      }
+      return true;
+    }),
   query('featured')
     .optional()
     .isBoolean().withMessage('Featured must be a boolean'),
+  query('hasDeadline')
+    .optional()
+    .isBoolean().withMessage('hasDeadline must be a boolean'),
+  query('fresher')
+    .optional()
+    .isBoolean().withMessage('fresher must be a boolean'),
+  query('district')
+    .optional()
+    .isString().trim().isLength({ max: 200 }),
+  query('city')
+    .optional()
+    .isString().trim().isLength({ max: 100 }),
+  query('category')
+    .optional()
+    .custom((value) => {
+      const items = String(value).split(',').map((v) => v.trim()).filter(Boolean);
+      if (!items.every((v) => TN_CATEGORY_VALUES.includes(v))) {
+        throw new Error(`Category must be one of: ${TN_CATEGORY_VALUES.join(', ')}`);
+      }
+      return true;
+    }),
+  query('qualification')
+    .optional()
+    .custom((value) => {
+      const items = String(value).split(',').map((v) => v.trim()).filter(Boolean);
+      if (!items.every((v) => TN_QUALIFICATION_VALUES.includes(v))) {
+        throw new Error(`Qualification must be one of: ${TN_QUALIFICATION_VALUES.join(', ')}`);
+      }
+      return true;
+    }),
   query('postedWithin')
     .optional()
     .isIn(['24h', '7d', '30d']).withMessage("Posted within must be one of: '24h', '7d', '30d'"),
@@ -228,4 +334,15 @@ export const jobQueryValidator = [
   query('limit')
     .optional()
     .isInt({ min: 1, max: 50 }).withMessage('Limit must be between 1 and 50'),
+];
+
+export const reportJobValidator = [
+  param('id').isMongoId().withMessage('Invalid job ID'),
+  body('reason')
+    .notEmpty().withMessage('Report reason is required')
+    .isIn(['fake-job', 'scam-fee', 'wrong-salary', 'expired', 'inappropriate', 'other'])
+    .withMessage('Invalid report reason'),
+  body('description')
+    .optional({ values: 'falsy' })
+    .isString().trim().isLength({ max: 1000 }).escape(),
 ];

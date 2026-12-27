@@ -15,6 +15,7 @@ import {
 import { Linkedin, Github } from '../common/SocialIcons';
 import toast from 'react-hot-toast';
 import * as applicationService from '../../api/applicationService';
+import { openSignedCv } from '../../api/uploadService';
 import { APPLICATION_STATUSES, STATUS_TRANSITIONS } from '../../utils/constants';
 import { getInitials } from '../../utils/helpers';
 import { formatDate } from '../../utils/formatDate';
@@ -242,17 +243,33 @@ const ApplicationDetailModal = ({ isOpen, onClose, application, onStatusUpdate }
                   </p>
                 </div>
               </div>
-              {application.expectedSalary && (
-                <div className="flex items-center gap-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-700/40">
-                  <DollarSign className="h-4 w-4 text-slate-400" />
-                  <div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Expected Salary</p>
-                    <p className="text-sm font-medium text-slate-900 dark:text-white">
-                      {application.expectedSalary}
-                    </p>
+              {(() => {
+                const sal = application.expectedSalary;
+                if (!sal) return null;
+                let formatted = null;
+                if (typeof sal === 'string' || typeof sal === 'number') {
+                  formatted = String(sal);
+                } else if (sal.min != null || sal.max != null) {
+                  const curr = sal.currency || '';
+                  if (sal.min != null && sal.max != null) {
+                    formatted = `${sal.min.toLocaleString()} - ${sal.max.toLocaleString()} ${curr}`.trim();
+                  } else {
+                    formatted = `${(sal.min ?? sal.max).toLocaleString()} ${curr}`.trim();
+                  }
+                }
+                if (!formatted) return null;
+                return (
+                  <div className="flex items-center gap-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-700/40">
+                    <DollarSign className="h-4 w-4 text-slate-400" />
+                    <div>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">Expected Salary</p>
+                      <p className="text-sm font-medium text-slate-900 dark:text-white">
+                        {formatted}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
               {application.availableFrom && (
                 <div className="flex items-center gap-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-700/40">
                   <Calendar className="h-4 w-4 text-slate-400" />
@@ -286,21 +303,20 @@ const ApplicationDetailModal = ({ isOpen, onClose, application, onStatusUpdate }
                 CV / Resume
               </h4>
               <div className="flex gap-3">
-                <a
-                  href={application.cvUrl}
-                  download
+                <button
+                  type="button"
+                  onClick={() => openSignedCv(application.cvUrl)}
                   className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
                 >
                   <Download className="h-4 w-4" /> Download CV
-                </a>
-                <a
-                  href={application.cvUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openSignedCv(application.cvUrl)}
                   className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
                 >
                   <ExternalLink className="h-4 w-4" /> View CV
-                </a>
+                </button>
               </div>
             </section>
           )}

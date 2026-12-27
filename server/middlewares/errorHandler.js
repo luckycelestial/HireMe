@@ -21,7 +21,7 @@ const errorHandler = (err, req, res, _next) => {
   // MongoDB duplicate key error
   if (err.code === 11000) {
     statusCode = 409;
-    const field = Object.keys(err.keyValue)[0];
+    const field = err.keyValue ? Object.keys(err.keyValue)[0] : 'Field';
     message = `${field} already exists`;
   }
 

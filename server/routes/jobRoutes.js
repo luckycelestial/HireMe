@@ -9,6 +9,7 @@ import {
   deleteJob,
   toggleJobStatus,
   getSimilarJobs,
+  reportJob,
 } from '../controllers/jobController.js';
 import { protect, requireRole, optionalAuth } from '../middlewares/auth.js';
 import { searchLimiter } from '../middlewares/rateLimiter.js';
@@ -17,6 +18,7 @@ import {
   createJobValidator,
   updateJobValidator,
   jobQueryValidator,
+  reportJobValidator,
 } from '../validators/jobValidator.js';
 
 const router = Router();
@@ -37,5 +39,6 @@ router.get('/:slug/similar', getSimilarJobs);
 router.put('/:id', protect, requireRole('company', 'admin'), updateJobValidator, validate, updateJob);
 router.delete('/:id', protect, requireRole('company', 'admin'), deleteJob);
 router.patch('/:id/toggle', protect, requireRole('company'), toggleJobStatus);
+router.post('/:id/report', protect, reportJobValidator, validate, reportJob);
 
 export default router;

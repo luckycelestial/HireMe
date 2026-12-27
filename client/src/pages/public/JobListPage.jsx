@@ -19,7 +19,16 @@ import { pluralize } from '../../utils/helpers';
 
 const ITEMS_PER_PAGE = 12;
 
-const ARRAY_FILTER_KEYS = ['type', 'experience', 'education', 'industry', 'skills'];
+const ARRAY_FILTER_KEYS = [
+  'type',
+  'experience',
+  'education',
+  'industry',
+  'skills',
+  'district',
+  'category',
+  'qualification',
+];
 
 /**
  * Parse URL search params into a structured filters object.
@@ -28,10 +37,12 @@ const ARRAY_FILTER_KEYS = ['type', 'experience', 'education', 'industry', 'skill
 const parseFiltersFromURL = (searchParams) => {
   const filters = {};
   for (const key of ARRAY_FILTER_KEYS) {
-    const raw = searchParams.get(key);
+    const raw =
+      searchParams.get(key) ||
+      (key === 'skills' ? searchParams.get('skill') : null);
     if (raw) filters[key] = raw.split(',').filter(Boolean);
   }
-  const textKeys = ['search', 'location', 'salaryMin', 'salaryMax', 'postedWithin', 'sort'];
+  const textKeys = ['search', 'location', 'salaryMin', 'salaryMax', 'postedWithin', 'sort', 'fresher'];
   for (const key of textKeys) {
     const raw = searchParams.get(key);
     if (raw) filters[key] = raw;
@@ -131,7 +142,7 @@ const JobListPage = () => {
     const fetchStats = async () => {
       try {
         const data = await getJobStats();
-        setStats(data.stats || data || {});
+        setStats(data?.data || data?.stats || data || {});
       } catch {
         // Stats are non-critical
       }
@@ -147,10 +158,15 @@ const JobListPage = () => {
       try {
         const jobIds = jobs.map((j) => j._id);
         const results = await checkSavedStatus(jobIds);
+        const statusMap = results?.data || results || {};
         const savedIds = new Set(
-          Array.isArray(results)
-            ? results.filter((r) => r.isSaved).map((r) => r.jobId)
-            : results.savedJobIds || []
+          Array.isArray(statusMap)
+            ? statusMap.filter((r) => r.isSaved).map((r) => r.jobId)
+            : statusMap.savedJobIds
+              ? statusMap.savedJobIds
+              : Object.entries(statusMap)
+                  .filter(([, isSaved]) => Boolean(isSaved))
+                  .map(([id]) => id)
         );
         setSavedJobIds(savedIds);
       } catch {

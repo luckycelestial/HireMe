@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import Job from '../models/Job.js';
 import User from '../models/User.js';
 import Application from '../models/Application.js';
+import JobReport from '../models/JobReport.js';
 import { sendSuccess, sendError, sendPaginated } from '../utils/apiResponse.js';
 import escapeRegex from '../utils/escapeRegex.js';
 import createNotification from '../utils/createNotification.js';
@@ -13,6 +14,13 @@ const JOB_WRITABLE_FIELDS = [
   'responsibilities',
   'benefits',
   'location',
+  'district',
+  'city',
+  'category',
+  'qualification',
+  'isFresherFriendly',
+  'requireCv',
+  'contactOptions',
   'type',
   'salary',
   'skills',
@@ -24,10 +32,10 @@ const JOB_WRITABLE_FIELDS = [
 ];
 
 const COMPANY_POPULATE_FIELDS =
-  'companyName companyLogo companyLocation companyIndustry firstName lastName';
+  'companyName companyLogo companyLocation companyIndustry verificationStatus firstName lastName';
 
 const COMPANY_POPULATE_FULL =
-  'companyName companyLogo companyWebsite companyLocation companySize companyAbout companyIndustry companyFounded companySocials firstName lastName avatar';
+  'companyName companyLogo companyWebsite companyLocation companySize companyAbout companyIndustry companyFounded companySocials verificationStatus firstName lastName avatar';
 
 /**
  * Picks only allowed fields from the request body.
@@ -116,7 +124,10 @@ export const getAllJobs = async (req, res, next) => {
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 12));
     const skip = (page - 1) * limit;
 
-    const filter = { isActive: true };
+    const filter = {
+      isActive: true,
+      approvalStatus: { $in: ['approved', null] },
+    };
 
     // Full-text search on title and description
     if (req.query.search) {
@@ -139,12 +150,43 @@ export const getAllJobs = async (req, res, next) => {
       filter.location = { $regex: escaped, $options: 'i' };
     }
 
-    // Skills filter (comma-separated, case-insensitive)
-    if (req.query.skill) {
-      const skillRegexes = req.query.skill
+    // Tamil Nadu District, City, Category, Qualification & Fresher filters
+    if (typeof req.query.district === 'string' && req.query.district.trim()) {
+      const districts = req.query.district
         .split(',')
-        .map((s) => new RegExp(`^${escapeRegex(s.trim())}$`, 'i'));
-      filter.skills = { $in: skillRegexes };
+        .map((d) => new RegExp(`^${escapeRegex(d.trim())}$`, 'i'));
+      filter.district = { $in: districts };
+    }
+
+    if (typeof req.query.city === 'string' && req.query.city.trim()) {
+      filter.city = { $regex: escapeRegex(req.query.city.trim()), $options: 'i' };
+    }
+
+    if (typeof req.query.category === 'string' && req.query.category.trim()) {
+      const categories = req.query.category.split(',').map((c) => c.trim()).filter(Boolean);
+      if (categories.length > 0) filter.category = { $in: categories };
+    }
+
+    if (typeof req.query.qualification === 'string' && req.query.qualification.trim()) {
+      const quals = req.query.qualification.split(',').map((q) => q.trim()).filter(Boolean);
+      if (quals.length > 0) filter.qualification = { $in: quals };
+    }
+
+    if (req.query.fresher === 'true') {
+      filter.isFresherFriendly = true;
+    }
+
+    // Skills filter (supports both ?skill= and ?skills=, comma-separated, case-insensitive)
+    const rawSkill = req.query.skill || req.query.skills;
+    if (typeof rawSkill === 'string' && rawSkill.trim()) {
+      const skillRegexes = rawSkill
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((s) => new RegExp(`^${escapeRegex(s)}$`, 'i'));
+      if (skillRegexes.length > 0) {
+        filter.skills = { $in: skillRegexes };
+      }
     }
 
     // Salary range filters
@@ -158,24 +200,46 @@ export const getAllJobs = async (req, res, next) => {
       if (!isNaN(salaryMax)) filter['salary.max'] = { $lte: salaryMax };
     }
 
-    // Experience level filter (enum validation)
-    if (req.query.experience && VALID_EXPERIENCE.includes(req.query.experience)) {
-      filter.experience = req.query.experience;
+    // Experience level filter (single or comma-separated enum validation)
+    if (typeof req.query.experience === 'string' && req.query.experience.trim()) {
+      const exps = req.query.experience
+        .split(',')
+        .map((e) => e.trim())
+        .filter((e) => VALID_EXPERIENCE.includes(e));
+      if (exps.length === 1) {
+        filter.experience = exps[0];
+      } else if (exps.length > 1) {
+        filter.experience = { $in: exps };
+      }
     }
 
-    // Education level filter (enum validation)
-    if (req.query.education && VALID_EDUCATION.includes(req.query.education)) {
-      filter.education = req.query.education;
+    // Education level filter (single or comma-separated enum validation)
+    if (typeof req.query.education === 'string' && req.query.education.trim()) {
+      const edus = req.query.education
+        .split(',')
+        .map((e) => e.trim())
+        .filter((e) => VALID_EDUCATION.includes(e));
+      if (edus.length === 1) {
+        filter.education = edus[0];
+      } else if (edus.length > 1) {
+        filter.education = { $in: edus };
+      }
     }
 
-    // Industry filter (requires User lookup for companyIndustry)
-    if (req.query.industry) {
-      const companyUsers = await User.find(
-        { role: 'company', companyIndustry: req.query.industry },
-        '_id'
-      );
-      const companyIds = companyUsers.map((u) => u._id);
-      filter.company = { $in: companyIds };
+    // Industry filter (single or comma-separated, requires User lookup for companyIndustry)
+    if (typeof req.query.industry === 'string' && req.query.industry.trim()) {
+      const industries = req.query.industry
+        .split(',')
+        .map((i) => i.trim())
+        .filter(Boolean);
+      if (industries.length > 0) {
+        const companyUsers = await User.find(
+          { role: 'company', companyIndustry: { $in: industries } },
+          '_id'
+        );
+        const companyIds = companyUsers.map((u) => u._id);
+        filter.company = { $in: companyIds };
+      }
     }
 
     // Featured filter
@@ -229,15 +293,23 @@ export const getAllJobs = async (req, res, next) => {
  */
 export const getJobStats = async (req, res, next) => {
   try {
-    const baseFilter = { isActive: true };
+    const baseFilter = {
+      isActive: true,
+      approvalStatus: { $in: ['approved', null] },
+    };
 
     const [
       totalJobs,
       typeCounts,
       experienceCounts,
+      categoryCounts,
+      topDistricts,
+      fresherCount,
       topLocations,
       topSkills,
       salaryRange,
+      totalCompanies,
+      totalCandidates,
     ] = await Promise.all([
       Job.countDocuments(baseFilter),
 
@@ -252,6 +324,21 @@ export const getJobStats = async (req, res, next) => {
         { $group: { _id: '$experience', count: { $sum: 1 } } },
         { $sort: { count: -1 } },
       ]),
+
+      Job.aggregate([
+        { $match: baseFilter },
+        { $group: { _id: '$category', count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+      ]),
+
+      Job.aggregate([
+        { $match: { ...baseFilter, district: { $nin: [null, ''] } } },
+        { $group: { _id: '$district', count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 12 },
+      ]),
+
+      Job.countDocuments({ ...baseFilter, isFresherFriendly: true }),
 
       Job.aggregate([
         { $match: baseFilter },
@@ -278,6 +365,9 @@ export const getJobStats = async (req, res, next) => {
           },
         },
       ]),
+
+      User.countDocuments({ role: 'company', isActive: true }),
+      User.countDocuments({ role: 'candidate', isActive: true }),
     ]);
 
     const formatCounts = (arr) =>
@@ -288,8 +378,13 @@ export const getJobStats = async (req, res, next) => {
 
     sendSuccess(res, 200, {
       totalJobs,
+      totalCompanies,
+      totalCandidates,
+      fresherCount,
       byType: formatCounts(typeCounts),
       byExperience: formatCounts(experienceCounts),
+      byCategory: formatCounts(categoryCounts),
+      topDistricts: topDistricts.map(({ _id, count }) => ({ district: _id, count })),
       topLocations: topLocations.map(({ _id, count }) => ({ location: _id, count })),
       topSkills: topSkills.map(({ _id, count }) => ({ skill: _id, count })),
       salaryRange: salaryRange[0]
@@ -325,7 +420,8 @@ export const getJobBySlug = async (req, res, next) => {
       req.user && job.company._id.toString() === req.user._id.toString();
     const isAdmin = req.user && req.user.role === 'admin';
 
-    if (!job.isActive && !isOwner && !isAdmin) {
+    const isUnapproved = job.approvalStatus && job.approvalStatus !== 'approved';
+    if ((!job.isActive || isUnapproved) && !isOwner && !isAdmin) {
       return sendError(res, 404, 'Job not found.');
     }
 
@@ -554,6 +650,7 @@ export const getSimilarJobs = async (req, res, next) => {
         $match: {
           _id: { $ne: targetJob._id },
           isActive: true,
+          approvalStatus: { $in: ['approved', null] },
           $or: [
             { skills: { $in: targetJob.skills } },
             { type: targetJob.type },
@@ -581,6 +678,50 @@ export const getSimilarJobs = async (req, res, next) => {
     });
 
     sendSuccess(res, 200, { jobs: populatedJobs }, 'Similar jobs retrieved successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Report a suspicious or invalid job listing
+ * @route   POST /api/jobs/:id/report
+ * @access  Authenticated
+ */
+export const reportJob = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { reason, description } = req.body;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return sendError(res, 400, 'Invalid job ID.');
+    }
+
+    const allowedReasons = ['fake-job', 'scam-fee', 'wrong-salary', 'expired', 'inappropriate', 'other'];
+    if (!allowedReasons.includes(reason)) {
+      return sendError(res, 400, `Reason must be one of: ${allowedReasons.join(', ')}`);
+    }
+
+    const job = await Job.findById(id);
+    if (!job) {
+      return sendError(res, 404, 'Job not found.');
+    }
+
+    const existing = await JobReport.findOne({ job: id, reportedBy: req.user._id });
+    if (existing) {
+      return sendError(res, 409, 'You have already reported this job.');
+    }
+
+    const report = await JobReport.create({
+      job: id,
+      reportedBy: req.user._id,
+      reason,
+      description: typeof description === 'string' ? description.trim().slice(0, 1000) : undefined,
+    });
+
+    await Job.findByIdAndUpdate(id, { $inc: { reportCount: 1 } });
+
+    sendSuccess(res, 201, { report }, 'Job reported successfully. Thank you for helping keep the platform safe.');
   } catch (error) {
     next(error);
   }

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Linkedin, Twitter, Facebook } from '../../components/common/SocialIcons';
 import * as userService from '../../api/userService';
+import { useAuth } from '../../hooks/useAuth';
 import { formatSalary, getJobTypeColor, truncateText } from '../../utils/helpers';
 import { formatDate, formatRelativeDate, isExpired, daysUntil } from '../../utils/formatDate';
 import { COMPANY_INDUSTRIES, JOB_TYPES } from '../../utils/constants';
@@ -176,6 +177,7 @@ const SocialLink = ({ href, icon: Icon, label }) => {
 
 const CompanyProfilePage = () => {
   const { id } = useParams();
+  const { user, isCompany } = useAuth();
 
   const [company, setCompany] = useState(null);
   const [activeJobs, setActiveJobs] = useState([]);
@@ -278,6 +280,14 @@ const CompanyProfilePage = () => {
                 <h1 className="text-2xl font-bold text-white sm:text-3xl">
                   {company.companyName}
                 </h1>
+                {isCompany && user?._id === (company._id || id) && (
+                  <Link
+                    to="/settings/profile"
+                    className="rounded-lg bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/25"
+                  >
+                    Edit Profile
+                  </Link>
+                )}
                 {industryLabel && (
                   <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white/90 backdrop-blur-sm">
                     {industryLabel}

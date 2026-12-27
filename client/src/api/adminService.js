@@ -35,3 +35,18 @@ export const deleteJobAdmin = (id) =>
 
 export const getAllApplicationsAdmin = (params) =>
   axiosInstance.get('/admin/applications', { params }).then((res) => res.data);
+
+export const getCompanyVerifications = (params) =>
+  axiosInstance.get('/admin/verifications', { params }).then((res) => res.data);
+
+export const reviewCompanyVerification = (companyId, data) =>
+  axiosInstance.patch(`/admin/verifications/${companyId}`, data).then((res) => res.data);
+
+export const reviewJobApproval = (id, data) =>
+  axiosInstance.patch(`/admin/jobs/${id}/approval`, data).then((res) => res.data);
+
+export const getJobReports = (params) =>
+  axiosInstance.get('/admin/reports', { params }).then((res) => res.data);
+
+export const resolveJobReport = (id, data) =>
+  axiosInstance.patch(`/admin/reports/${id}`, data).then((res) => res.data);

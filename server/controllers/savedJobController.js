@@ -16,12 +16,6 @@ export const toggleSaveJob = async (req, res, next) => {
       return sendError(res, 400, 'Invalid job ID.');
     }
 
-    const job = await Job.findOne({ _id: jobId, isActive: true });
-
-    if (!job) {
-      return sendError(res, 404, 'Job not found or no longer active.');
-    }
-
     const existingSave = await SavedJob.findOne({
       candidate: req.user._id,
       job: jobId,
@@ -30,6 +24,12 @@ export const toggleSaveJob = async (req, res, next) => {
     if (existingSave) {
       await SavedJob.findByIdAndDelete(existingSave._id);
       return sendSuccess(res, 200, { saved: false }, 'Job removed from saved');
+    }
+
+    const job = await Job.findOne({ _id: jobId, isActive: true });
+
+    if (!job) {
+      return sendError(res, 404, 'Job not found or no longer active.');
     }
 
     await SavedJob.create({ candidate: req.user._id, job: jobId });
@@ -110,8 +110,8 @@ export const checkSavedStatus = async (req, res, next) => {
       return sendError(res, 400, 'jobIds query parameter is required.');
     }
 
-    const ids = jobIds
-      .split(',')
+    const rawIds = Array.isArray(jobIds) ? jobIds : String(jobIds).split(',');
+    const ids = rawIds
       .map((id) => id.trim())
       .filter((id) => mongoose.Types.ObjectId.isValid(id));
 

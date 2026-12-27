@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   applyToJob,
   getMyApplications,
+  getMyApplicationStats,
   getJobApplications,
   getApplicationById,
   withdrawApplication,
@@ -14,6 +15,7 @@ import { protect, requireRole } from '../middlewares/auth.js';
 import { applicationLimiter } from '../middlewares/rateLimiter.js';
 import validate from '../middlewares/validate.js';
 import {
+  applicationQueryValidator,
   applyValidator,
   updateStatusValidator,
   updateNotesValidator,
@@ -24,11 +26,12 @@ const router = Router();
 
 // Candidate routes
 router.post('/jobs/:jobId/apply', protect, requireRole('candidate'), applicationLimiter, applyValidator, validate, applyToJob);
-router.get('/applications/mine', protect, requireRole('candidate'), getMyApplications);
+router.get('/applications/mine', protect, requireRole('candidate'), applicationQueryValidator, validate, getMyApplications);
+router.get('/applications/mine/stats', protect, requireRole('candidate'), getMyApplicationStats);
 
 // Company routes — job-level
 router.get('/jobs/:jobId/applications/stats', protect, requireRole('company', 'admin'), getApplicationStats);
-router.get('/jobs/:jobId/applications', protect, requireRole('company', 'admin'), getJobApplications);
+router.get('/jobs/:jobId/applications', protect, requireRole('company', 'admin'), applicationQueryValidator, validate, getJobApplications);
 
 // Company routes — bulk (MUST come before /:id routes to avoid parameter collision)
 router.patch('/applications/bulk-status', protect, requireRole('company'), bulkStatusValidator, validate, bulkUpdateStatus);

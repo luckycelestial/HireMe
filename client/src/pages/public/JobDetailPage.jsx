@@ -18,6 +18,10 @@ import {
   AlertTriangle,
   ExternalLink,
   Loader2,
+  ShieldCheck,
+  Phone,
+  MessageCircle,
+  Flag,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
@@ -34,6 +38,8 @@ import {
   EDUCATION_LEVELS,
   APPLICATION_STATUSES,
   COMPANY_INDUSTRIES,
+  TN_QUALIFICATIONS,
+  REPORT_REASONS,
 } from '../../utils/constants';
 
 const getLabel = (list, value) => list.find((item) => item.value === value)?.label || value;
@@ -100,6 +106,10 @@ const JobDetailPage = () => {
   const [applicationStatus, setApplicationStatus] = useState(null);
 
   const [showApplyModal, setShowApplyModal] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [reportReason, setReportReason] = useState('fake-job');
+  const [reportDesc, setReportDesc] = useState('');
+  const [reporting, setReporting] = useState(false);
 
   const isOwner = isCompany && job?.company?._id === user?._id;
 
@@ -200,6 +210,22 @@ const JobDetailPage = () => {
     }
   };
 
+  const handleReportSubmit = async (e) => {
+    e.preventDefault();
+    if (!job?._id) return;
+    setReporting(true);
+    try {
+      await jobService.reportJob(job._id, { reason: reportReason, description: reportDesc });
+      toast.success('Job reported. Thank you!');
+      setShowReportModal(false);
+      setReportDesc('');
+    } catch (err) {
+      toast.error(err.response?.data?.message || err.message || 'Failed to report job');
+    } finally {
+      setReporting(false);
+    }
+  };
+
   const handleApplySuccess = () => {
     setHasApplied(true);
     setApplicationStatus('pending');
@@ -235,8 +261,11 @@ const JobDetailPage = () => {
     job.company?.companyName ||
     `${job.company?.firstName || ''} ${job.company?.lastName || ''}`.trim();
   const companyId = job.company?._id || job.company?.id;
-  const industryLabel = job.company?.industry
-    ? getLabel(COMPANY_INDUSTRIES, job.company.industry)
+  const companyIndustry = job.company?.companyIndustry || job.company?.industry;
+  const companyLocation = job.company?.companyLocation || job.company?.location;
+  const companyAbout = job.company?.companyAbout || job.company?.about;
+  const industryLabel = companyIndustry
+    ? getLabel(COMPANY_INDUSTRIES, companyIndustry)
     : null;
   const statusObj = APPLICATION_STATUSES.find((s) => s.value === applicationStatus);
 
@@ -245,14 +274,29 @@ const JobDetailPage = () => {
       <div className="mx-auto max-w-6xl px-4 py-8">
         {/* ─── Breadcrumb ─── */}
         <nav className="mb-6 flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400">
-          <Link to="/" className="transition-colors hover:text-primary-600 dark:hover:text-primary-400">
-            Home
-          </Link>
-          <ChevronRight className="h-3.5 w-3.5" />
-          <Link to="/jobs" className="transition-colors hover:text-primary-600 dark:hover:text-primary-400">
-            Jobs
-          </Link>
-          <ChevronRight className="h-3.5 w-3.5" />
+          {isOwner ? (
+            <>
+              <Link to="/company/dashboard" className="transition-colors hover:text-primary-600 dark:hover:text-primary-400">
+                Dashboard
+              </Link>
+              <ChevronRight className="h-3.5 w-3.5" />
+              <Link to="/company/jobs" className="transition-colors hover:text-primary-600 dark:hover:text-primary-400">
+                My Jobs
+              </Link>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </>
+          ) : (
+            <>
+              <Link to="/" className="transition-colors hover:text-primary-600 dark:hover:text-primary-400">
+                Home
+              </Link>
+              <ChevronRight className="h-3.5 w-3.5" />
+              <Link to="/jobs" className="transition-colors hover:text-primary-600 dark:hover:text-primary-400">
+                Jobs
+              </Link>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </>
+          )}
           <span className="truncate text-slate-700 dark:text-slate-300">{job.title}</span>
         </nav>
 
@@ -346,7 +390,7 @@ const JobDetailPage = () => {
         </div>
 
         {/* ─── Action Bar ─── */}
-        <div className="sticky top-0 z-30 mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur-sm dark:border-slate-700 dark:bg-slate-800/95">
+        <div className="sticky top-20 z-30 mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur-sm dark:border-slate-700 dark:bg-slate-800/95">
           {/* Candidate & authenticated */}
           {isCandidate && isAuthenticated && !hasApplied && !expired && (
             <>
@@ -424,14 +468,25 @@ const JobDetailPage = () => {
             </Link>
           )}
 
-          {/* Share button (always visible) */}
-          <button
-            onClick={handleShare}
-            className="ml-auto flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
-          >
-            <Share2 className="h-4 w-4" />
-            <span className="hidden sm:inline">Share</span>
-          </button>
+          {/* Share & Report buttons */}
+          <div className="ml-auto flex items-center gap-2">
+            {isAuthenticated && !isOwner && (
+              <button
+                onClick={() => setShowReportModal(true)}
+                className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-600 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-red-950/30 dark:hover:text-red-400"
+              >
+                <Flag className="h-4 w-4" />
+                <span className="hidden sm:inline">Report</span>
+              </button>
+            )}
+            <button
+              onClick={handleShare}
+              className="flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+            >
+              <Share2 className="h-4 w-4" />
+              <span className="hidden sm:inline">Share</span>
+            </button>
+          </div>
         </div>
 
         {/* ─── Content (Two-Column) ─── */}
@@ -557,7 +612,12 @@ const JobDetailPage = () => {
                   </div>
                 )}
                 <div className="min-w-0">
-                  <p className="font-semibold text-slate-900 dark:text-white">{companyName}</p>
+                  <div className="flex items-center gap-1.5">
+                    <p className="font-semibold text-slate-900 dark:text-white">{companyName}</p>
+                    {job.company?.verificationStatus === 'verified' && (
+                      <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" title="Verified Employer" />
+                    )}
+                  </div>
                   {industryLabel && (
                     <p className="text-sm text-slate-500 dark:text-slate-400">{industryLabel}</p>
                   )}
@@ -571,17 +631,17 @@ const JobDetailPage = () => {
                     <span>{job.company.companySize} employees</span>
                   </div>
                 )}
-                {job.company?.location && (
+                {companyLocation && (
                   <div className="flex items-center gap-2">
                     <MapPin className="h-4 w-4 shrink-0" />
-                    <span>{job.company.location}</span>
+                    <span>{companyLocation}</span>
                   </div>
                 )}
               </div>
 
-              {job.company?.about && (
+              {companyAbout && (
                 <p className="mb-4 line-clamp-3 text-sm text-slate-600 dark:text-slate-300">
-                  {job.company.about}
+                  {companyAbout}
                 </p>
               )}
 
@@ -593,6 +653,66 @@ const JobDetailPage = () => {
                 <ExternalLink className="h-3.5 w-3.5" />
               </Link>
             </div>
+
+            {/* Local Details & Contact Employer Card */}
+            {(job.contactOptions?.allowPhone ||
+              job.contactOptions?.allowWhatsapp ||
+              job.contactOptions?.isWalkIn ||
+              job.isFresherFriendly ||
+              job.district ||
+              (job.qualification && job.qualification !== 'any')) && (
+              <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
+                <h3 className="mb-3 text-base font-semibold text-slate-900 dark:text-white">
+                  Local Details &amp; Contact
+                </h3>
+                <div className="space-y-2.5 text-sm">
+                  {job.district && (
+                    <p className="text-slate-600 dark:text-slate-300">
+                      <span className="font-medium">District:</span> {job.district}
+                      {job.city ? `, ${job.city}` : ''}
+                    </p>
+                  )}
+                  {job.qualification && job.qualification !== 'any' && (
+                    <p className="text-slate-600 dark:text-slate-300">
+                      <span className="font-medium">Qualification:</span>{' '}
+                      {TN_QUALIFICATIONS.find((q) => q.value === job.qualification)?.label || job.qualification}
+                    </p>
+                  )}
+                  {job.isFresherFriendly && (
+                    <span className="inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                      Fresher Friendly
+                    </span>
+                  )}
+                  {job.contactOptions?.allowPhone && job.contactOptions?.phone && (
+                    <a
+                      href={`tel:${job.contactOptions.phone}`}
+                      className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700"
+                    >
+                      <Phone className="h-4 w-4" />
+                      Call {job.contactOptions.phone}
+                    </a>
+                  )}
+                  {job.contactOptions?.allowWhatsapp && job.contactOptions?.whatsapp && (
+                    <a
+                      href={`https://wa.me/${job.contactOptions.whatsapp.replace(/\D/g, '')}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      WhatsApp Employer
+                    </a>
+                  )}
+                  {job.contactOptions?.isWalkIn && (
+                    <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-700/50 dark:text-slate-300">
+                      <p className="font-semibold text-slate-800 dark:text-white">Walk-in Interview</p>
+                      {job.contactOptions.walkInAddress && <p className="mt-1">{job.contactOptions.walkInAddress}</p>}
+                      {job.contactOptions.walkInTiming && <p className="mt-0.5 text-slate-500">{job.contactOptions.walkInTiming}</p>}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Share Card */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
@@ -621,8 +741,8 @@ const JobDetailPage = () => {
           </aside>
         </div>
 
-        {/* ─── Similar Jobs ─── */}
-        {similarJobs.length > 0 && (
+        {/* ─── Similar Jobs (candidates & guests only) ─── */}
+        {!isCompany && similarJobs.length > 0 && (
           <section className="mt-12">
             <SectionTitle>Similar Opportunities</SectionTitle>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -642,6 +762,66 @@ const JobDetailPage = () => {
         userCvUrl={user?.cvUrl}
         onSuccess={handleApplySuccess}
       />
+
+      {/* ─── Report Job Modal ─── */}
+      {showReportModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <form
+            onSubmit={handleReportSubmit}
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-800"
+          >
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Report Job</h3>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Help keep JobBoard safe by reporting suspicious or inaccurate listings.
+            </p>
+            <div className="mt-4 space-y-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Reason
+                </label>
+                <select
+                  value={reportReason}
+                  onChange={(e) => setReportReason(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-700 dark:text-white"
+                >
+                  {REPORT_REASONS.map((r) => (
+                    <option key={r.value} value={r.value}>{r.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Details (optional)
+                </label>
+                <textarea
+                  rows={3}
+                  maxLength={1000}
+                  value={reportDesc}
+                  onChange={(e) => setReportDesc(e.target.value)}
+                  placeholder="Describe the issue..."
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-700 dark:text-white"
+                />
+              </div>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowReportModal(false)}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={reporting}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
+              >
+                {reporting ? 'Submitting...' : 'Submit Report'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </>
   );
 };
