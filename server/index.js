@@ -324,6 +324,16 @@ app.get('/', (_req, res) => {
 </html>`);
 });
 
+// Ensure DB connection in serverless environments before handling requests
+app.use(async (_req, _res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
 // 13. API Routes (mounted on /api and /api/v1 for mobile/future versioning)
 const apiRouters = [
   ['/auth', authRoutes],
@@ -382,9 +392,11 @@ const startServer = async () => {
   process.on('SIGINT', () => shutdown('SIGINT'));
 };
 
-startServer().catch((error) => {
-  console.error('❌ Failed to start server:', error);
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  startServer().catch((error) => {
+    console.error('❌ Failed to start server:', error);
+    process.exit(1);
+  });
+}
 
 export default app;
