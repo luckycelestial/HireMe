@@ -1,6 +1,7 @@
 import { Outlet, useLocation } from 'react-router-dom';
 import Navbar from './Navbar';
 import Footer from './Footer';
+import MobileBottomNav from './MobileBottomNav';
 import ErrorBoundary from '../common/ErrorBoundary';
 import { useAuth } from '../../hooks/useAuth';
 import { CompanySidebar } from './CompanyLayout';
@@ -27,7 +28,7 @@ const MainLayout = () => {
       {showSidebar && isCompany && <CompanySidebar />}
       {showSidebar && isCandidate && <CandidateSidebar />}
       <Navbar />
-      <main id="main-content" className={`grow pt-16 ${contentOffsetClass}`}>
+      <main id="main-content" className={`grow pt-16 pb-20 lg:pb-0 ${contentOffsetClass}`}>
         <ErrorBoundary>
           <div key={pathname} className="animate-fade-in">
             <Outlet />
@@ -35,6 +36,7 @@ const MainLayout = () => {
         </ErrorBoundary>
       </main>
       {!showSidebar && <Footer />}
+      <MobileBottomNav />
     </div>
   );
 };
