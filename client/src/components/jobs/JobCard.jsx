@@ -11,6 +11,7 @@ import {
   MessageCircle,
   GraduationCap,
 } from 'lucide-react';
+import GenderIcon from '../common/GenderIcon';
 import { formatSalary, truncateText } from '../../utils/helpers';
 import { formatDate, formatRelativeDate, isExpired, daysUntil } from '../../utils/formatDate';
 import { JOB_TYPES, TN_QUALIFICATIONS } from '../../utils/constants';
@@ -67,6 +68,16 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
 
   const displayLocation =
     district && city ? `${city}, ${district}` : district || location;
+  const displayGender =
+    genderPreference === 'female'
+      ? 'Female Only'
+      : genderPreference === 'male'
+        ? 'Male Only'
+        : 'Any Gender';
+  const displayQualification =
+    qualification && qualification !== 'any'
+      ? getQualificationLabel(qualification)
+      : 'Any Qual.';
   const hasDirectCall = Boolean(contactOptions?.allowPhone && contactOptions?.phone);
   const hasWhatsapp = Boolean(contactOptions?.allowWhatsapp && contactOptions?.whatsapp);
   const isWalkIn = Boolean(contactOptions?.isWalkIn);
@@ -147,16 +158,11 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
             </p>
           )}
 
-          {/* Meta row — concise badges (max 3) + clean text metadata */}
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+          {/* Meta row — concise badges + structured Location / Gender / Qualification icons */}
+          <div className="flex flex-wrap items-center gap-2">
             {isUrgent && (
               <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
                 Urgent
-              </span>
-            )}
-            {genderPreference === 'female' && (
-              <span className="rounded-full bg-pink-50 px-2.5 py-0.5 text-xs font-medium text-pink-700 dark:bg-pink-950/40 dark:text-pink-300">
-                Female Only
               </span>
             )}
             {isWalkIn && (
@@ -164,15 +170,30 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
                 Walk-in
               </span>
             )}
-            <span className="flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-300">
-              <MapPin className="h-3.5 w-3.5 text-primary-500" />
-              {truncateText(displayLocation, 32)}
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200/80 dark:bg-slate-700/60 dark:text-slate-200 dark:ring-slate-600">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-primary-600 dark:text-primary-400" />
+              {truncateText(displayLocation, 28)}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50/80 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200/70 dark:bg-indigo-950/40 dark:text-indigo-300 dark:ring-indigo-800/60">
+              <GraduationCap className="h-3.5 w-3.5 shrink-0" />
+              {displayQualification}
+            </span>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold ring-1 ${
+                genderPreference === 'female'
+                  ? 'bg-pink-50/90 text-pink-700 ring-pink-200/80 dark:bg-pink-950/40 dark:text-pink-300 dark:ring-pink-800/60'
+                  : genderPreference === 'male'
+                    ? 'bg-sky-50/90 text-sky-700 ring-sky-200/80 dark:bg-sky-950/40 dark:text-sky-300 dark:ring-sky-800/60'
+                    : 'bg-slate-50 text-slate-600 ring-slate-200/80 dark:bg-slate-700/60 dark:text-slate-300 dark:ring-slate-600'
+              }`}
+            >
+              <GenderIcon gender={genderPreference} className="h-4 w-4 shrink-0" />
+              {displayGender}
             </span>
             <span className="text-xs text-slate-500 dark:text-slate-400">
               {[
                 getTypeLabel(type),
                 shift && `${shift} shift`,
-                qualification && qualification !== 'any' ? getQualificationLabel(qualification) : null,
                 isFresherFriendly ? 'Fresher' : null,
               ]
                 .filter(Boolean)
@@ -267,37 +288,29 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
           </div>
         </div>
 
-      {/* Badges — max 3 high-signal pills */}
-      <div className="mb-3 flex flex-wrap gap-1.5">
-        {isUrgent && (
-          <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
-            Urgent
-          </span>
-        )}
-        {genderPreference === 'female' && (
-          <span className="rounded-full bg-pink-50 px-2.5 py-0.5 text-xs font-medium text-pink-700 dark:bg-pink-950/40 dark:text-pink-300">
-            Female Only
-          </span>
-        )}
-        {genderPreference === 'male' && (
-          <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
-            Male Only
-          </span>
-        )}
-        {isWalkIn && (
-          <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
-            Walk-in
-          </span>
-        )}
-        {!isUrgent && !isWalkIn && isFresherFriendly && (
-          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-            Fresher
-          </span>
-        )}
-      </div>
+      {/* Badges — Urgent / Walk-in / Fresher priority signals */}
+      {(isUrgent || isWalkIn || isFresherFriendly) && (
+        <div className="mb-3 flex flex-wrap gap-1.5">
+          {isUrgent && (
+            <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+              Urgent
+            </span>
+          )}
+          {isWalkIn && (
+            <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+              Walk-in
+            </span>
+          )}
+          {isFresherFriendly && (
+            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+              Fresher
+            </span>
+          )}
+        </div>
+      )}
 
-      {/* Meta info — Salary & Location highlighted for blue-collar scannability */}
-      <div className="mb-3 space-y-2">
+      {/* Meta info — Salary first, followed by elevated icon tiles for Location, Gender & Qualification */}
+      <div className="mb-3 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-sm font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
             <IndianRupee className="h-4 w-4 shrink-0" />
@@ -307,17 +320,57 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
             {getTypeLabel(type)}{shift ? ` • ${shift} shift` : ''}
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
-          <span className="flex items-center gap-1 font-medium">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-primary-500" />
-            {truncateText(displayLocation, 28)}
-          </span>
-          {qualification && qualification !== 'any' && (
-            <span className="flex items-center gap-1 text-indigo-600 dark:text-indigo-400">
-              <GraduationCap className="h-3.5 w-3.5 shrink-0" />
-              {getQualificationLabel(qualification)}
-            </span>
-          )}
+
+        <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-100 bg-slate-50/80 p-2.5 sm:grid-cols-3 dark:border-slate-700/70 dark:bg-slate-900/50">
+          <div className="col-span-2 flex min-w-0 items-center gap-2 sm:col-span-1">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary-100/80 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
+              <MapPin className="h-3.5 w-3.5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
+                Location
+              </p>
+              <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-100">
+                {displayLocation}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex min-w-0 items-center gap-2">
+            <div
+              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                genderPreference === 'female'
+                  ? 'bg-pink-100 text-pink-600 dark:bg-pink-950/60 dark:text-pink-400'
+                  : genderPreference === 'male'
+                    ? 'bg-sky-100 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400'
+                    : 'bg-slate-200/70 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
+              }`}
+            >
+              <GenderIcon gender={genderPreference} className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
+                Gender
+              </p>
+              <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-100">
+                {displayGender}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
+              <GraduationCap className="h-3.5 w-3.5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
+                Qualification
+              </p>
+              <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-100">
+                {displayQualification}
+              </p>
+            </div>
+          </div>
         </div>
       </div>
 

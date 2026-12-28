@@ -24,6 +24,7 @@ import {
   MessageCircle,
   Flag,
 } from 'lucide-react';
+import GenderIcon from '../../components/common/GenderIcon';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
 import * as jobService from '../../api/jobService';
@@ -345,22 +346,6 @@ const JobDetailPage = () => {
                     Urgent Hiring
                   </span>
                 )}
-                {job.genderPreference === 'female' && (
-                  <span className="rounded-full bg-pink-50 px-2.5 py-0.5 text-xs font-semibold text-pink-700 dark:bg-pink-950/40 dark:text-pink-300">
-                    Female Only
-                  </span>
-                )}
-                {job.genderPreference === 'male' && (
-                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
-                    Male Only
-                  </span>
-                )}
-                {job.location && (
-                  <span className="flex items-center gap-1.5">
-                    <MapPin className="h-4 w-4" />
-                    {job.location}
-                  </span>
-                )}
                 {job.type && (
                   <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${getJobTypeColor(job.type)}`}>
                     <Briefcase className="h-3.5 w-3.5" />
@@ -376,6 +361,65 @@ const JobDetailPage = () => {
                   <Clock className="h-4 w-4" />
                   {formatRelativeDate(job.createdAt)}
                 </span>
+              </div>
+
+              {/* Structured Icon Hierarchy: Location • Gender • Qualification */}
+              <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl border border-slate-100 bg-slate-50/80 p-3 sm:grid-cols-3 dark:border-slate-700/70 dark:bg-slate-900/50">
+                <div className="col-span-2 flex items-center gap-2.5 sm:col-span-1">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-100/90 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
+                    <MapPin className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
+                      Location
+                    </p>
+                    <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                      {job.district && job.city ? `${job.city}, ${job.district}` : job.district || job.location || 'Tamil Nadu'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                      job.genderPreference === 'female'
+                        ? 'bg-pink-100 text-pink-600 dark:bg-pink-950/60 dark:text-pink-400'
+                        : job.genderPreference === 'male'
+                          ? 'bg-sky-100 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400'
+                          : 'bg-slate-200/80 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    <GenderIcon gender={job.genderPreference} className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
+                      Gender
+                    </p>
+                    <p className="text-xs font-semibold text-slate-900 sm:text-sm dark:text-white">
+                      {job.genderPreference === 'female'
+                        ? 'Female Only'
+                        : job.genderPreference === 'male'
+                          ? 'Male Only'
+                          : 'Male & Female'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
+                    <GraduationCap className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
+                      Qualification
+                    </p>
+                    <p className="text-xs font-semibold text-slate-900 sm:text-sm dark:text-white">
+                      {job.qualification && job.qualification !== 'any'
+                        ? TN_QUALIFICATIONS.find((q) => q.value === job.qualification)?.label || job.qualification
+                        : 'Any Qualification'}
+                    </p>
+                  </div>
+                </div>
               </div>
 
               {(job.perks?.foodProvided || job.perks?.accommodationProvided || job.perks?.pfEsi || job.perks?.travelAllowance) && (
