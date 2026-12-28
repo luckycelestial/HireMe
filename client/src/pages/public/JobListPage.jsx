@@ -313,60 +313,70 @@ const JobListPage = () => {
   const showSaveButton = isAuthenticated && isCandidate;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-4 pb-6 sm:px-6 sm:py-6 lg:px-8">
-      {/* 1. Prominent Greeting & Headline (clean on canvas) */}
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-2 sm:mb-5">
-        <div>
-          <p className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-slate-900 sm:text-xl dark:text-white">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-            <span>
-              {isAuthenticated && user?.firstName
-                ? language === 'ta'
-                  ? `வரவேற்கிறோம், ${user.firstName}`
-                  : `Welcome back, ${user.firstName}`
-                : language === 'ta'
-                  ? 'வரவேற்கிறோம்'
-                  : 'Welcome to HireMe'}
-            </span>
-          </p>
-          <h1 className="mt-0.5 text-2xl leading-tight font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-            {language === 'ta' ? 'உங்களுக்கு ஏற்ற வேலைகளைத் தேடுங்கள்' : 'Find your next local job'}
-          </h1>
-        </div>
-        {pagination.total > 0 && (
-          <span className="inline-flex items-center rounded-xl border border-slate-200/80 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 tabular-nums shadow-2xs dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
-            {pagination.total.toLocaleString()} open roles
-          </span>
-        )}
-      </div>
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+      {/* 1. Full-Bleed Gradient Hero Canvas */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-primary-700 via-primary-600 to-emerald-600 px-4 pt-5 pb-14 text-white sm:px-6 sm:pt-8 sm:pb-16 lg:px-8 dark:from-slate-900 dark:via-primary-950 dark:to-emerald-950">
+        {/* Subtle ambient radial glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 -right-16 h-72 w-72 rounded-full bg-white/15 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-16 -left-16 h-56 w-56 rounded-full bg-emerald-300/20 blur-3xl"
+        />
 
-      {/* 2. Generous Curved Hero Showcase (~55-60% viewport height, clean & minimal) */}
-      <section className="mb-5 flex min-h-[44vh] flex-col items-center justify-center overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-primary-50/90 via-white to-emerald-50/60 px-6 py-8 text-center shadow-[0_2px_12px_rgba(15,23,42,0.04)] sm:mb-6 sm:min-h-[340px] sm:flex-row sm:justify-between sm:px-10 sm:py-10 sm:text-left dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-primary-950/30">
-        <div className="max-w-md">
-          <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
-            {language === 'ta'
-              ? 'தமிழ்நாட்டின் 38 மாவட்டங்களிலும் வேலைவாய்ப்புகள்'
-              : 'Local jobs across all 38 Tamil Nadu districts'}
-          </h2>
-          <p className="mt-2 text-sm text-slate-600 sm:text-base dark:text-slate-300">
-            {language === 'ta'
-              ? 'நேரடி HR அழைப்பு மற்றும் வாட்ஸ்அப் தொடர்பு.'
-              : 'Direct HR call & WhatsApp — zero resume needed.'}
-          </p>
-        </div>
+        <div className="relative mx-auto max-w-7xl">
+          {/* Top greeting + live open-roles pill */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-white sm:text-xl">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-300 shadow-[0_0_10px_rgba(110,231,183,0.9)]" />
+              <span>
+                {isAuthenticated && user?.firstName
+                  ? language === 'ta'
+                    ? `வரவேற்கிறோம், ${user.firstName}`
+                    : `Welcome back, ${user.firstName}`
+                  : language === 'ta'
+                    ? 'வரவேற்கிறோம்'
+                    : 'Welcome to HireMe'}
+              </span>
+            </p>
+            {pagination.total > 0 && (
+              <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs font-semibold text-white tabular-nums backdrop-blur-md">
+                {pagination.total.toLocaleString()} open roles
+              </span>
+            )}
+          </div>
 
-        <div className="mt-6 shrink-0 sm:mt-0">
-          <img
-            src="/hero-tn.svg"
-            alt="Tamil Nadu local job opportunities"
-            className="h-44 w-auto select-none sm:h-52 md:h-56"
-            loading="eager"
-          />
+          {/* Hero body */}
+          <div className="mt-4 flex min-h-[34vh] flex-col items-center justify-center gap-6 text-center sm:mt-6 sm:min-h-[260px] sm:flex-row sm:justify-between sm:text-left">
+            <div className="max-w-lg">
+              <h1 className="text-3xl leading-tight font-extrabold tracking-tight text-white sm:text-4xl">
+                {language === 'ta' ? 'உங்களுக்கு ஏற்ற வேலைகளைத் தேடுங்கள்' : 'Find your next local job'}
+              </h1>
+              <p className="mt-2.5 text-sm leading-relaxed text-white/85 sm:text-base">
+                {language === 'ta'
+                  ? 'தமிழ்நாட்டின் 38 மாவட்டங்களிலும் நேரடி HR அழைப்பு மற்றும் வாட்ஸ்அப் தொடர்பு.'
+                  : 'Local jobs across all 38 Tamil Nadu districts — direct HR call & WhatsApp, zero resume needed.'}
+              </p>
+            </div>
+
+            <div className="shrink-0 rounded-3xl border border-white/20 bg-white/12 p-3 shadow-[0_12px_32px_rgba(15,23,42,0.18)] backdrop-blur-md sm:p-4">
+              <img
+                src="/hero-tn.svg"
+                alt="Tamil Nadu local job opportunities"
+                className="h-36 w-auto select-none sm:h-44 md:h-48"
+                loading="eager"
+              />
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* 3. Sticky Unified Search + Filter + Sort Box */}
-      <div className="sticky top-[62px] z-20 mb-5 sm:mb-6">
+      {/* Overlapping foreground sheet */}
+      <div className="relative z-10 mx-auto -mt-7 max-w-7xl rounded-t-[28px] bg-slate-50 px-4 pt-5 pb-6 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] sm:-mt-8 sm:px-6 sm:pt-7 lg:px-8 dark:bg-slate-950">
+        {/* 2. Sticky Unified Search + Filter + Sort Box */}
+        <div className="sticky top-[62px] z-20 mb-5 sm:mb-6">
         <div
           className="relative rounded-2xl border border-slate-200/90 bg-white/95 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.12)] backdrop-blur-md transition-shadow focus-within:border-primary-400 focus-within:ring-4 focus-within:ring-primary-500/10 dark:border-slate-700/90 dark:bg-slate-900/95 dark:shadow-[0_8px_24px_-8px_rgba(0,0,0,0.45)] dark:focus-within:border-primary-500"
           onFocus={() => setShowSuggestions(true)}
@@ -574,6 +584,7 @@ const JobListPage = () => {
             </>
           )}
         </div>
+      </div>
       </div>
     </div>
   );

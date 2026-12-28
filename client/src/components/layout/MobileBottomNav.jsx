@@ -1,7 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import {
   Home,
-  Search,
   LogIn,
   UserPlus,
   LayoutDashboard,
@@ -89,7 +88,7 @@ const MobileBottomNav = () => {
   return (
     <nav
       aria-label="Mobile bottom navigation"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85 lg:hidden dark:border-slate-700 dark:bg-slate-900/95"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/80 bg-white/95 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] backdrop-blur-md supports-[backdrop-filter]:bg-white/85 lg:hidden dark:border-slate-800 dark:bg-slate-900/95"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <div className="mx-auto flex h-16 max-w-lg items-center justify-around px-1">
@@ -104,10 +103,8 @@ const MobileBottomNav = () => {
                 className="flex min-w-0 flex-1 flex-col items-center justify-center pb-1"
               >
                 <div
-                  className={`-mt-4 flex h-11 w-11 items-center justify-center overflow-hidden rounded-full shadow-md ring-4 ring-white transition-transform dark:ring-slate-900 ${
-                    active
-                      ? 'scale-105 bg-primary-700 text-white'
-                      : 'bg-primary-600 text-white hover:bg-primary-700'
+                  className={`-mt-5 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-gradient-to-tr from-primary-600 to-blue-500 text-white shadow-[0_8px_20px_-2px_rgba(37,99,235,0.55)] ring-4 ring-white transition-transform active:scale-95 dark:ring-slate-900 ${
+                    active ? 'scale-105 brightness-110' : 'hover:scale-105'
                   }`}
                 >
                   {user?.avatar ? (
