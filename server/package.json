@@ -8,9 +8,7 @@
     "dev": "nodemon index.js",
     "start": "node index.js",
     "test": "node --test tests/*.test.js",
-    "build": "npm install",
-    "seed": "node seed/seed.js",
-    "seed:admin": "node seed/seed.js --admin-only"
+    "build": "npm install"
   },
   "keywords": [],
   "author": {
