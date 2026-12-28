@@ -10,6 +10,9 @@ export interface JobQueryParams {
   category?: string;
   qualification?: string;
   fresher?: string;
+  urgent?: string;
+  walkIn?: string;
+  gender?: string;
   type?: string;
   featured?: string;
   sort?: string;
@@ -45,6 +48,11 @@ export const jobService = {
   toggleSaveJob: async (jobId: string) => {
     const res = await api.post(`/saved-jobs/${jobId}`);
     return res.data.data as { saved: boolean };
+  },
+
+  getSavedJobs: async () => {
+    const res = await api.get('/saved-jobs');
+    return (res.data.data?.savedJobs || res.data.data || []) as Array<{ _id: string; job: Job }>;
   },
 
   checkSavedStatus: async (jobIds: string[]) => {

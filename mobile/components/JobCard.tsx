@@ -1,28 +1,54 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SPACING } from '../constants/theme';
+import { COLORS } from '../constants/theme';
+import { usePreferencesStore } from '../store/preferences.store';
 import type { Job } from '../types';
 
 export function formatJobSalary(salary?: Job['salary']): string {
   if (!salary || (salary.min == null && salary.max == null)) {
     return 'Salary not disclosed';
   }
-  const symbol = salary.currency === 'INR' ? '₹' : `${salary.currency || '₹'} `;
+  const symbol = salary.currency === 'INR' || !salary.currency ? '₹' : `${salary.currency} `;
   const min = salary.min != null ? salary.min.toLocaleString('en-IN') : '';
   const max = salary.max != null ? salary.max.toLocaleString('en-IN') : '';
-  const range = min && max ? `${symbol}${min} - ${symbol}${max}` : `${symbol}${min || max}`;
-  const period = salary.period ? ` / ${salary.period}` : '';
+  const range = min && max ? `${symbol}${min} – ${symbol}${max}` : `${symbol}${min || max}`;
+  const period = salary.period === 'yearly' ? '/yr' : salary.period === 'hourly' ? '/hr' : '/mo';
   return `${range}${period}`;
 }
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return name.slice(0, 2).toUpperCase() || 'HM';
+}
+
+const QUAL_LABELS: Record<string, string> = {
+  below_10th: 'Below 10th',
+  '10th': '10th Pass (SSLC)',
+  '12th': '12th Pass (HSC)',
+  iti: 'ITI',
+  diploma: 'Diploma',
+  ug: 'Graduate',
+  pg: 'Post Graduate',
+  any: 'Any Qual.',
+};
 
 export function JobCard({
   job,
   onPress,
+  isSaved = false,
+  onToggleSave,
+  showSaveButton = false,
 }: {
   job: Job;
   onPress: () => void;
+  isSaved?: boolean;
+  onToggleSave?: (jobId: string) => void;
+  showSaveButton?: boolean;
 }) {
+  const t = usePreferencesStore((s) => s.t);
+
   const companyName =
     job.company?.companyName ||
     `${job.company?.firstName || ''} ${job.company?.lastName || ''}`.trim() ||
@@ -30,7 +56,21 @@ export function JobCard({
 
   const locationLabel = job.district
     ? `${job.city ? `${job.city}, ` : ''}${job.district}`
-    : job.location;
+    : job.location || 'Tamil Nadu';
+
+  const qualLabel = QUAL_LABELS[job.qualification || 'any'] || job.qualification || 'Any Qual.';
+
+  const genderInfo =
+    job.genderEligibility === 'female'
+      ? { label: 'Female Only', icon: 'woman' as const, color: '#DB2777' }
+      : job.genderEligibility === 'male'
+        ? { label: 'Male Only', icon: 'man' as const, color: '#2563EB' }
+        : { label: 'Any Gender', icon: 'people' as const, color: '#475569' };
+
+  const openGoogleMaps = () => {
+    const query = encodeURIComponent(`${locationLabel}, Tamil Nadu, India`);
+    Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`);
+  };
 
   return (
     <Pressable
@@ -39,7 +79,11 @@ export function JobCard({
       accessibilityRole="button"
       accessibilityLabel={`${job.title} at ${companyName}`}
     >
+      {/* Band 1: Company Monogram + Title + Verified + Save Heart */}
       <View style={styles.headerRow}>
+        <View style={styles.monogram}>
+          <Text style={styles.monogramText}>{getInitials(companyName)}</Text>
+        </View>
         <View style={styles.titleWrap}>
           <Text style={styles.title} numberOfLines={2}>
             {job.title}
@@ -49,39 +93,81 @@ export function JobCard({
               {companyName}
             </Text>
             {job.company?.verificationStatus === 'verified' && (
-              <Ionicons name="checkmark-circle" size={16} color={COLORS.secondary} />
+              <Ionicons name="shield-checkmark" size={14} color="#2563EB" />
             )}
           </View>
         </View>
-        <View style={styles.typeBadge}>
-          <Text style={styles.typeText}>{job.type}</Text>
+        {showSaveButton && onToggleSave && (
+          <Pressable
+            onPress={(e) => {
+              e.stopPropagation();
+              onToggleSave(job._id);
+            }}
+            hitSlop={10}
+            style={styles.heartBtn}
+            accessibilityLabel={isSaved ? 'Unsave job' : 'Save job'}
+          >
+            <Ionicons
+              name={isSaved ? 'heart' : 'heart-outline'}
+              size={20}
+              color={isSaved ? '#E11D48' : '#94A3B8'}
+            />
+          </Pressable>
+        )}
+      </View>
+
+      {/* Band 2: Salary + Semantic Dot Status */}
+      <View style={styles.salaryWrap}>
+        <Text style={styles.salary}>{formatJobSalary(job.salary)}</Text>
+        <View style={styles.statusRow}>
+          {job.isUrgent && (
+            <>
+              <View style={styles.urgentDot} />
+              <Text style={styles.urgentText}>{t('urgent')}</Text>
+              <Text style={styles.dotSep}>·</Text>
+            </>
+          )}
+          <Text style={styles.statusText}>{job.type.replace('-', ' ')}</Text>
+          {job.isFresherFriendly && (
+            <>
+              <Text style={styles.dotSep}>·</Text>
+              <Text style={styles.fresherText}>Fresher</Text>
+            </>
+          )}
         </View>
       </View>
 
-      <View style={styles.metaRow}>
-        <View style={styles.metaItem}>
-          <Ionicons name="location-outline" size={16} color={COLORS.textMuted} />
-          <Text style={styles.metaText} numberOfLines={1}>
+      {/* Band 3: 3-Column Spec Box (Maps, Gender, Qualification) */}
+      <View style={styles.specBox}>
+        <Pressable
+          style={styles.specCol}
+          onPress={(e) => {
+            e.stopPropagation();
+            openGoogleMaps();
+          }}
+        >
+          <Ionicons name="location-outline" size={20} color="#2563EB" />
+          <Text style={styles.specValue} numberOfLines={2}>
             {locationLabel}
           </Text>
-        </View>
-        <View style={styles.metaItem}>
-          <Ionicons name="cash-outline" size={16} color={COLORS.secondary} />
-          <Text style={styles.salaryText}>{formatJobSalary(job.salary)}</Text>
-        </View>
-      </View>
+          <Text style={styles.mapsLink}>Maps ↗</Text>
+        </Pressable>
 
-      <View style={styles.tagRow}>
-        {job.isFresherFriendly && (
-          <View style={styles.fresherBadge}>
-            <Text style={styles.fresherText}>Fresher Friendly</Text>
-          </View>
-        )}
-        {job.requireCv === false && (
-          <View style={styles.noCvBadge}>
-            <Text style={styles.noCvText}>No Resume Needed</Text>
-          </View>
-        )}
+        <View style={[styles.specCol, styles.specColBorder]}>
+          <Ionicons name={genderInfo.icon} size={20} color={genderInfo.color} />
+          <Text style={styles.specValue} numberOfLines={2}>
+            {genderInfo.label}
+          </Text>
+          <Text style={styles.specLabel}>Gender</Text>
+        </View>
+
+        <View style={[styles.specCol, styles.specColBorder]}>
+          <Ionicons name="school-outline" size={20} color="#4F46E5" />
+          <Text style={styles.specValue} numberOfLines={2}>
+            {qualLabel}
+          </Text>
+          <Text style={styles.specLabel}>Qual.</Text>
+        </View>
       </View>
     </Pressable>
   );
@@ -89,101 +175,171 @@ export function JobCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 14,
-    padding: SPACING.lg,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 16,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    marginBottom: SPACING.md,
-    gap: SPACING.sm,
+    borderColor: '#E2E8F0',
+    marginBottom: 14,
+    gap: 12,
   },
   cardPressed: {
-    opacity: 0.92,
-    borderColor: COLORS.primary,
+    borderColor: '#93C5FD',
   },
   headerRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'flex-start',
-    gap: SPACING.sm,
+    gap: 12,
+  },
+  monogram: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  monogramText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#334155',
   },
   titleWrap: {
     flex: 1,
   },
   title: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '700',
-    color: COLORS.text,
-    lineHeight: 22,
+    color: '#0F172A',
+    lineHeight: 21,
   },
   companyRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    marginTop: 4,
+    gap: 5,
+    marginTop: 3,
   },
   company: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '500',
-    color: COLORS.textSecondary,
+    color: '#64748B',
+    flexShrink: 1,
   },
-  typeBadge: {
-    backgroundColor: COLORS.primaryLight,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
+  heartBtn: {
+    padding: 4,
   },
-  typeText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.primary,
-    textTransform: 'capitalize',
+  salaryWrap: {
+    gap: 4,
   },
-  metaRow: {
-    gap: 6,
-    marginTop: 2,
+  salary: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#0F172A',
   },
-  metaItem: {
+  statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-  },
-  metaText: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-    flex: 1,
-  },
-  salaryText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.secondary,
-  },
-  tagRow: {
-    flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
-    marginTop: 2,
   },
-  fresherBadge: {
-    backgroundColor: COLORS.secondaryLight,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+  urgentDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#E11D48',
+  },
+  urgentText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#E11D48',
+  },
+  dotSep: {
+    fontSize: 12,
+    color: '#CBD5E1',
+  },
+  statusText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#64748B',
+    textTransform: 'capitalize',
   },
   fresherText: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.secondary,
+    color: '#059669',
   },
-  noCvBadge: {
-    backgroundColor: COLORS.warningLight,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+  specBox: {
+    flexDirection: 'row',
+    backgroundColor: '#F8FAFC',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    overflow: 'hidden',
   },
-  noCvText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.warning,
+  specCol: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+    gap: 4,
+  },
+  specColBorder: {
+    borderLeftWidth: 1,
+    borderLeftColor: '#E2E8F0',
+  },
+  specValue: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#1E293B',
+    textAlign: 'center',
+  },
+  specLabel: {
+    fontSize: 10,
+    fontWeight: '500',
+    color: '#94A3B8',
+  },
+  mapsLink: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#2563EB',
+  },
+  ctaRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 2,
+  },
+  callBtn: {
+    flex: 1,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: '#059669',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  callBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  waBtn: {
+    flex: 1,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  waBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0F172A',
   },
 });

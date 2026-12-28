@@ -91,9 +91,9 @@ const App = () => {
 
       <Suspense fallback={<PageFallback />}>
         <Routes>
-        {/* Public routes */}
+        {/* Public routes — web home showcases About HireMe while mobile app lives in /mobile */}
         <Route element={<MainLayout />}>
-          <Route path="/" element={<JobListPage />} />
+          <Route path="/" element={<AboutPage />} />
           <Route path="/jobs" element={<JobListPage />} />
           <Route path="/jobs/:slug" element={<JobDetailPage />} />
           <Route path="/company/:id" element={<CompanyProfilePage />} />

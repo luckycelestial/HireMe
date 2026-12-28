@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,26 +13,50 @@ import {
 } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
 import { COLORS, SPACING, TOUCH_MIN } from '../../constants/theme';
+import { API_BASE_URL } from '../../lib/api';
 import { useAuthStore } from '../../store/auth.store';
-import { usePreferencesStore } from '../../store/preferences.store';
 import { authService } from '../../services/auth.service';
 import { uploadService } from '../../services/upload.service';
+import { applicationService } from '../../services/application.service';
+
+function resolveAvatarUrl(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  if (raw.startsWith('http://') || raw.startsWith('https://') || raw.startsWith('data:')) {
+    return raw;
+  }
+  const apiOrigin = API_BASE_URL.replace(/\/api(\/v\d+)?\/?$/, '');
+  return `${apiOrigin}${raw.startsWith('/') ? '' : '/'}${raw}`;
+}
 
 export default function ProfileScreen() {
   const user = useAuthStore((s) => s.user);
-  const refreshToken = useAuthStore((s) => s.refreshToken);
   const setUser = useAuthStore((s) => s.setUser);
-  const clearSession = useAuthStore((s) => s.clearSession);
-  const { language, setLanguage, t } = usePreferencesStore();
 
+  const statsQuery = useQuery({
+    queryKey: ['my-application-stats'],
+    queryFn: applicationService.getMyStats,
+    enabled: user?.role === 'candidate',
+  });
+
+  const [editOpen, setEditOpen] = useState(false);
   const [firstName, setFirstName] = useState(user?.firstName || '');
   const [lastName, setLastName] = useState(user?.lastName || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [location, setLocation] = useState(user?.location || '');
   const [title, setTitle] = useState(user?.title || '');
   const [saving, setSaving] = useState(false);
-  const [uploadingCv, setUploadingCv] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
+  const openEditModal = () => {
+    setFirstName(user?.firstName || '');
+    setLastName(user?.lastName || '');
+    setPhone(user?.phone || '');
+    setLocation(user?.location || '');
+    setTitle(user?.title || '');
+    setEditOpen(true);
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -43,7 +69,7 @@ export default function ProfileScreen() {
         title: title.trim(),
       });
       setUser(updated);
-      Alert.alert('Saved', 'Your profile has been updated.');
+      setEditOpen(false);
     } catch (err) {
       Alert.alert('Save Failed', err instanceof Error ? err.message : 'Could not update profile.');
     } finally {
@@ -51,214 +77,460 @@ export default function ProfileScreen() {
     }
   };
 
-  const handleUploadCv = async () => {
+  const handlePickPhoto = async () => {
     try {
       const result = await DocumentPicker.getDocumentAsync({
-        type: 'application/pdf',
+        type: 'image/*',
         copyToCacheDirectory: true,
       });
       if (result.canceled || !result.assets?.[0]) return;
 
-      const file = result.assets[0];
-      setUploadingCv(true);
-      const uploaded = await uploadService.uploadCV(
-        { uri: file.uri, name: file.name, mimeType: file.mimeType || 'application/pdf' },
-        user?.cvUrl
-      );
-      const { user: updated } = await authService.updateProfile({ cvUrl: uploaded.url });
+      const asset = result.assets[0] as DocumentPicker.DocumentPickerAsset & { file?: File };
+      setUploadingPhoto(true);
+      const uploaded = await uploadService.uploadImage({
+        uri: asset.uri,
+        name: asset.name || 'profile.jpg',
+        mimeType: asset.mimeType || 'image/jpeg',
+        webFile: asset.file,
+      });
+      const { user: updated } = await authService.updateProfile({ avatar: uploaded.url });
       setUser(updated);
-      Alert.alert('Resume Updated', 'Your PDF resume has been uploaded.');
     } catch (err) {
-      Alert.alert('Upload Failed', err instanceof Error ? err.message : 'Could not upload PDF.');
+      Alert.alert('Upload Failed', err instanceof Error ? err.message : 'Could not upload photo.');
     } finally {
-      setUploadingCv(false);
+      setUploadingPhoto(false);
     }
   };
 
-  const handleLogout = async () => {
-    await authService.logout(refreshToken);
-    await clearSession();
-  };
+  const fullName = `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Candidate';
+  const avatarUri = resolveAvatarUrl(user?.avatar);
+  const totalApplied = statsQuery.data?.total ?? 0;
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={styles.container}>
+      {/* Main Profile Card (Placely-inspired light-mode layout) */}
       <View style={styles.card}>
-        <Text style={styles.name}>
-          {user?.firstName} {user?.lastName}
-        </Text>
-        <Text style={styles.email}>{user?.email}</Text>
-      </View>
+        <View style={styles.profileTop}>
+          {/* Rounded-square avatar with floating upload badge */}
+          <Pressable
+            onPress={handlePickPhoto}
+            disabled={uploadingPhoto}
+            style={styles.avatarBox}
+            accessibilityLabel="Upload profile photo"
+          >
+            {avatarUri ? (
+              <Image source={{ uri: avatarUri }} style={styles.avatarImg} />
+            ) : (
+              <Ionicons name="person-outline" size={34} color="#64748B" />
+            )}
+            <View style={styles.uploadBadge}>
+              {uploadingPhoto ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Ionicons name="cloud-upload-outline" size={14} color="#FFFFFF" />
+              )}
+            </View>
+          </Pressable>
 
-      {/* Language Selector */}
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Language / மொழி</Text>
-        <View style={styles.langRow}>
-          <Pressable
-            style={[styles.langChip, language === 'en' && styles.langChipActive]}
-            onPress={() => setLanguage('en')}
-          >
-            <Text style={[styles.langText, language === 'en' && styles.langTextActive]}>
-              English
+          {/* Identity + Meta Pills */}
+          <View style={styles.identityWrap}>
+            <Text style={styles.name} numberOfLines={2}>
+              {fullName}
             </Text>
-          </Pressable>
-          <Pressable
-            style={[styles.langChip, language === 'ta' && styles.langChipActive]}
-            onPress={() => setLanguage('ta')}
-          >
-            <Text style={[styles.langText, language === 'ta' && styles.langTextActive]}>
-              தமிழ் (Tamil)
+            <Text style={styles.trade} numberOfLines={1}>
+              {user?.title || 'Job Seeker · Tamil Nadu'}
             </Text>
+
+            <View style={styles.pillRow}>
+              <View style={styles.metaPill}>
+                <Ionicons name="school-outline" size={12} color="#2563EB" />
+                <Text style={styles.metaPillText}>
+                  {user?.qualification || 'Any Qual.'}
+                </Text>
+              </View>
+              <View style={styles.metaPill}>
+                <Ionicons name="briefcase-outline" size={12} color="#059669" />
+                <Text style={styles.metaPillText}>
+                  {user?.experience ? user.experience.toUpperCase() : 'Fresher'}
+                </Text>
+              </View>
+            </View>
+          </View>
+        </View>
+
+        {/* Edit Info Pill Button */}
+        <View style={styles.editRow}>
+          <Pressable style={styles.editBtn} onPress={openEditModal}>
+            <Ionicons name="settings-outline" size={15} color="#FFFFFF" />
+            <Text style={styles.editBtnText}>EDIT INFO</Text>
           </Pressable>
+        </View>
+
+        {/* 3 Contact Info Rows */}
+        <View style={styles.infoList}>
+          <View style={styles.infoRow}>
+            <View style={styles.infoIconBox}>
+              <Ionicons name="mail-outline" size={18} color="#2563EB" />
+            </View>
+            <View style={styles.infoTextWrap}>
+              <Text style={styles.infoValue} numberOfLines={1}>
+                {user?.email || 'No email'}
+              </Text>
+              <Text style={styles.infoSub}>Account email</Text>
+            </View>
+          </View>
+
+          <View style={styles.infoRow}>
+            <View style={styles.infoIconBox}>
+              <Ionicons name="call-outline" size={18} color="#2563EB" />
+            </View>
+            <View style={styles.infoTextWrap}>
+              <Text style={styles.infoValue}>
+                {user?.phone || '+91 ------ ------'}
+              </Text>
+              <Text style={styles.infoSub}>Phone for HR calls</Text>
+            </View>
+          </View>
+
+          <View style={styles.infoRow}>
+            <View style={styles.infoIconBox}>
+              <Ionicons name="location-outline" size={18} color="#2563EB" />
+            </View>
+            <View style={styles.infoTextWrap}>
+              <Text style={styles.infoValue} numberOfLines={1}>
+                {user?.district || user?.location || 'Location not set'}
+              </Text>
+              <Text style={styles.infoSub}>Preferred work district</Text>
+            </View>
+          </View>
         </View>
       </View>
 
-      {/* Resume Upload */}
-      {user?.role === 'candidate' && (
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Resume / CV (Optional)</Text>
-          <Text style={styles.helper}>
-            {user?.cvUrl ? 'A PDF resume is saved on your profile.' : 'No resume uploaded yet.'}
-          </Text>
-          <Pressable
-            style={styles.uploadBtn}
-            onPress={handleUploadCv}
-            disabled={uploadingCv}
-          >
-            <Ionicons name="cloud-upload-outline" size={18} color={COLORS.primary} />
-            <Text style={styles.uploadBtnText}>
-              {uploadingCv ? 'Uploading...' : user?.cvUrl ? 'Replace PDF Resume' : 'Upload PDF Resume'}
-            </Text>
-          </Pressable>
-        </View>
-      )}
-
-      {/* Personal Info */}
+      {/* Career Overview Card (2x2 dashed grid) */}
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Personal Details</Text>
-        <Text style={styles.label}>First Name</Text>
-        <TextInput style={styles.input} value={firstName} onChangeText={setFirstName} />
+        <Text style={styles.sectionTitle}>Profile Overview</Text>
+        <Text style={styles.sectionSub}>ACTIVITY & ELIGIBILITY</Text>
 
-        <Text style={styles.label}>Last Name</Text>
-        <TextInput style={styles.input} value={lastName} onChangeText={setLastName} />
+        <View style={styles.gridRow}>
+          <View style={styles.statTile}>
+            <Text style={styles.statLabel}>QUALIFICATION</Text>
+            <Text style={styles.statVal} numberOfLines={1}>
+              {user?.qualification || '—'}
+            </Text>
+          </View>
+          <View style={styles.statTile}>
+            <Text style={styles.statLabel}>EXPERIENCE</Text>
+            <Text style={styles.statVal} numberOfLines={1}>
+              {user?.experience ? user.experience : 'Fresher'}
+            </Text>
+          </View>
+        </View>
 
-        <Text style={styles.label}>Job Title / Trade</Text>
-        <TextInput
-          style={styles.input}
-          value={title}
-          onChangeText={setTitle}
-          placeholder="e.g. Electrician, Driver, Accountant"
-          placeholderTextColor={COLORS.textMuted}
-        />
-
-        <Text style={styles.label}>Phone Number</Text>
-        <TextInput
-          style={styles.input}
-          value={phone}
-          onChangeText={setPhone}
-          keyboardType="phone-pad"
-          placeholder="+91 98765 43210"
-          placeholderTextColor={COLORS.textMuted}
-        />
-
-        <Text style={styles.label}>City / District</Text>
-        <TextInput
-          style={styles.input}
-          value={location}
-          onChangeText={setLocation}
-          placeholder="e.g. Madurai, Tamil Nadu"
-          placeholderTextColor={COLORS.textMuted}
-        />
-
-        <Pressable
-          style={[styles.saveBtn, saving && { opacity: 0.6 }]}
-          onPress={handleSave}
-          disabled={saving}
-        >
-          {saving ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <Text style={styles.saveBtnText}>Save Profile</Text>
-          )}
-        </Pressable>
+        <View style={styles.gridRow}>
+          <View style={styles.statTile}>
+            <Text style={styles.statLabel}>DISTRICT</Text>
+            <Text style={styles.statVal} numberOfLines={1}>
+              {user?.district || user?.location || '—'}
+            </Text>
+          </View>
+          <View style={styles.statTile}>
+            <Text style={styles.statLabel}>APPLIED JOBS</Text>
+            <Text style={styles.statVal}>{totalApplied}</Text>
+          </View>
+        </View>
       </View>
 
-      <Pressable style={styles.logoutBtn} onPress={handleLogout}>
-        <Ionicons name="log-out-outline" size={18} color={COLORS.danger} />
-        <Text style={styles.logoutText}>{t('logout')}</Text>
-      </Pressable>
+      {/* Edit Info Modal */}
+      <Modal
+        visible={editOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setEditOpen(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Edit Profile</Text>
+              <Pressable onPress={() => setEditOpen(false)} hitSlop={10}>
+                <Ionicons name="close" size={24} color="#475569" />
+              </Pressable>
+            </View>
+
+            <ScrollView contentContainerStyle={styles.modalBody} keyboardShouldPersistTaps="handled">
+              <Text style={styles.label}>First Name</Text>
+              <TextInput style={styles.input} value={firstName} onChangeText={setFirstName} />
+
+              <Text style={styles.label}>Last Name</Text>
+              <TextInput style={styles.input} value={lastName} onChangeText={setLastName} />
+
+              <Text style={styles.label}>Job Title / Trade</Text>
+              <TextInput
+                style={styles.input}
+                value={title}
+                onChangeText={setTitle}
+                placeholder="e.g. Electrician, Driver, Sales"
+                placeholderTextColor={COLORS.textMuted}
+              />
+
+              <Text style={styles.label}>Phone Number</Text>
+              <TextInput
+                style={styles.input}
+                value={phone}
+                onChangeText={setPhone}
+                keyboardType="phone-pad"
+                placeholder="+91 98765 43210"
+                placeholderTextColor={COLORS.textMuted}
+              />
+
+              <Text style={styles.label}>City / District</Text>
+              <TextInput
+                style={styles.input}
+                value={location}
+                onChangeText={setLocation}
+                placeholder="e.g. Madurai, Tamil Nadu"
+                placeholderTextColor={COLORS.textMuted}
+              />
+
+              <Pressable
+                style={[styles.saveBtn, saving && { opacity: 0.6 }]}
+                onPress={handleSave}
+                disabled={saving}
+              >
+                {saving ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.saveBtnText}>Save Profile</Text>
+                )}
+              </Pressable>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: SPACING.lg, gap: SPACING.md, backgroundColor: COLORS.background },
-  card: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 14,
+  container: {
     padding: SPACING.lg,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    gap: 8,
+    gap: 14,
+    backgroundColor: '#F8FAFC',
+    paddingBottom: 32,
   },
-  name: { fontSize: 20, fontWeight: '800', color: COLORS.text },
-  email: { fontSize: 14, color: COLORS.textSecondary },
-  sectionTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text },
-  helper: { fontSize: 13, color: COLORS.textMuted },
-  langRow: { flexDirection: 'row', gap: SPACING.sm },
-  langChip: {
-    flex: 1,
-    minHeight: TOUCH_MIN - 4,
-    borderRadius: 10,
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 18,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderColor: '#E2E8F0',
+    gap: 14,
   },
-  langChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  langText: { fontSize: 14, fontWeight: '700', color: COLORS.textSecondary },
-  langTextActive: { color: '#FFFFFF' },
-  uploadBtn: {
-    minHeight: TOUCH_MIN,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primaryLight,
+  profileTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
+    gap: 14,
   },
-  uploadBtnText: { color: COLORS.primary, fontWeight: '700', fontSize: 14 },
-  label: { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary, marginTop: 4 },
+  avatarBox: {
+    width: 78,
+    height: 78,
+    borderRadius: 20,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  avatarImg: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 19,
+  },
+  uploadBadge: {
+    position: 'absolute',
+    bottom: -5,
+    right: -5,
+    width: 28,
+    height: 28,
+    borderRadius: 10,
+    backgroundColor: '#2563EB',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  identityWrap: {
+    flex: 1,
+    gap: 4,
+  },
+  name: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  trade: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#64748B',
+  },
+  pillRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 4,
+  },
+  metaPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  metaPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#334155',
+  },
+  editRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  editBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#2563EB',
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 999,
+    shadowColor: '#2563EB',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  editBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: 0.4,
+  },
+  infoList: {
+    gap: 10,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    padding: 12,
+  },
+  infoIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: '#EFF6FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  infoTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  infoValue: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  infoSub: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: '#64748B',
+  },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  sectionSub: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#94A3B8',
+    letterSpacing: 0.8,
+    marginTop: -8,
+  },
+  gridRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  statTile: {
+    flex: 1,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#CBD5E1',
+    backgroundColor: '#F8FAFC',
+    padding: 14,
+    gap: 6,
+  },
+  statLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#64748B',
+    letterSpacing: 0.6,
+  },
+  statVal: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0F172A',
+    textTransform: 'capitalize',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15,23,42,0.45)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: '85%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 18,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
+  modalBody: { padding: 18, gap: 8, paddingBottom: 32 },
+  label: { fontSize: 13, fontWeight: '600', color: '#475569', marginTop: 4 },
   input: {
     minHeight: TOUCH_MIN,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#CBD5E1',
     borderRadius: 12,
-    paddingHorizontal: SPACING.md,
+    paddingHorizontal: 14,
     fontSize: 15,
-    color: COLORS.text,
+    color: '#0F172A',
+    backgroundColor: '#F8FAFC',
   },
   saveBtn: {
-    marginTop: SPACING.sm,
+    marginTop: 14,
     minHeight: 50,
-    borderRadius: 12,
+    borderRadius: 14,
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   saveBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
-  logoutBtn: {
-    minHeight: 50,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#FECACA',
-    backgroundColor: COLORS.dangerLight,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginBottom: SPACING.xl,
-  },
-  logoutText: { color: COLORS.danger, fontSize: 15, fontWeight: '700' },
 });

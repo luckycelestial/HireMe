@@ -1,11 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Sun, Moon, Monitor, Check, AlertTriangle, Eye, EyeOff, Loader2, LogOut,
+  AlertTriangle, Eye, EyeOff, Loader2, LogOut,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
-import { usePreferences } from '../../hooks/usePreferences';
 import * as authService from '../../api/authService';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import NotificationSettingsPage from './NotificationSettingsPage';
@@ -31,15 +30,8 @@ const getPasswordStrength = (password) => {
   return { level: 4, label: 'Strong', color: 'bg-success-500' };
 };
 
-const THEME_OPTIONS = [
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'dark', label: 'Dark', icon: Moon },
-  { value: 'system', label: 'System', icon: Monitor },
-];
-
 const AccountSettingsPage = () => {
   const { user, isCompany, isCandidate, logout, updateUser } = useAuth();
-  const { theme, setTheme } = usePreferences();
   const navigate = useNavigate();
 
   const [passwords, setPasswords] = useState({
@@ -249,52 +241,6 @@ const AccountSettingsPage = () => {
             )}
           </button>
         </form>
-      </section>
-
-      {/* Theme Section */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-        <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">
-          Theme
-        </h2>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {THEME_OPTIONS.map(({ value, label, icon: Icon }) => {
-            const isActive = theme === value;
-            return (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setTheme(value)}
-                className={`relative flex flex-col items-center gap-2 rounded-xl border-2 px-4 py-5 transition-all ${
-                  isActive
-                    ? 'border-primary-500 bg-primary-50 shadow-sm dark:border-primary-400 dark:bg-primary-950/30'
-                    : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:hover:border-slate-500'
-                }`}
-              >
-                {isActive && (
-                  <div className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary-600 dark:bg-primary-500">
-                    <Check className="h-3 w-3 text-white" />
-                  </div>
-                )}
-                <Icon
-                  className={`h-6 w-6 ${
-                    isActive
-                      ? 'text-primary-600 dark:text-primary-400'
-                      : 'text-slate-500 dark:text-slate-400'
-                  }`}
-                />
-                <span
-                  className={`text-sm font-medium ${
-                    isActive
-                      ? 'text-primary-700 dark:text-primary-300'
-                      : 'text-slate-700 dark:text-slate-300'
-                  }`}
-                >
-                  {label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
       </section>
 
       {/* Combined Notifications Section (same page as Account settings) */}

@@ -1,16 +1,63 @@
 import { Router } from 'express';
+import Location from '../models/Location.js';
 import { TN_DISTRICTS, TN_JOB_CATEGORIES, TN_QUALIFICATIONS } from '../utils/tnData.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 
 const router = Router();
 
 /**
- * @desc    Get Tamil Nadu districts and cities (bilingual en/ta)
+ * Ensures all 38 Tamil Nadu districts and their towns exist in MongoDB.
+ */
+async function ensureLocationsSeeded() {
+  const count = await Location.countDocuments();
+  if (count >= TN_DISTRICTS.length) return;
+
+  const ops = TN_DISTRICTS.map((d, idx) => ({
+    updateOne: {
+      filter: { name: d.name },
+      update: {
+        $set: {
+          name: d.name,
+          nameTa: d.nameTa,
+          state: 'Tamil Nadu',
+          cities: d.cities,
+          order: idx + 1,
+        },
+      },
+      upsert: true,
+    },
+  }));
+  await Location.bulkWrite(ops);
+}
+
+/**
+ * @desc    Get Tamil Nadu districts and cities from MongoDB (bilingual en/ta)
  * @route   GET /api/meta/locations
  * @access  Public
  */
-router.get('/locations', (_req, res) => {
-  sendSuccess(res, 200, { state: 'Tamil Nadu', districts: TN_DISTRICTS }, 'Locations retrieved');
+router.get('/locations', async (req, res, next) => {
+  try {
+    await ensureLocationsSeeded();
+
+    const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
+    const allDistricts = await Location.find({ state: 'Tamil Nadu' })
+      .sort({ order: 1, name: 1 })
+      .select('name nameTa cities -_id')
+      .lean();
+
+    const districts = q
+      ? allDistricts.filter(
+          (d) =>
+            d.name.toLowerCase().includes(q) ||
+            d.nameTa.includes(q) ||
+            (d.cities || []).some((c) => c.toLowerCase().includes(q))
+        )
+      : allDistricts;
+
+    sendSuccess(res, 200, { state: 'Tamil Nadu', districts }, 'Locations retrieved');
+  } catch (err) {
+    next(err);
+  }
 });
 
 /**

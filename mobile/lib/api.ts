@@ -4,6 +4,16 @@ import { Platform } from 'react-native';
 import { useAuthStore } from '../store/auth.store';
 
 function resolveApiBaseUrl(): string {
+  // On local PC browser (Expo Web), use the local dev server directly to avoid
+  // cross-origin blocks against production CORS policies.
+  if (
+    Platform.OS === 'web' &&
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ) {
+    return 'http://localhost:5000/api/v1';
+  }
+
   const envUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
   if (envUrl) return envUrl.replace(/\/+$/, '');
 

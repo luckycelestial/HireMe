@@ -327,37 +327,27 @@ const JobListPage = () => {
         />
 
         <div className="relative mx-auto max-w-7xl">
-          {/* Top greeting + live open-roles pill */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-white sm:text-xl">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-300 shadow-[0_0_10px_rgba(110,231,183,0.9)]" />
-              <span>
-                {isAuthenticated && user?.firstName
-                  ? language === 'ta'
-                    ? `வரவேற்கிறோம், ${user.firstName}`
-                    : `Welcome back, ${user.firstName}`
-                  : language === 'ta'
-                    ? 'வரவேற்கிறோம்'
-                    : 'Welcome to HireMe'}
-              </span>
-            </p>
-            {pagination.total > 0 && (
-              <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs font-semibold text-white tabular-nums backdrop-blur-md">
-                {pagination.total.toLocaleString()} open roles
-              </span>
-            )}
-          </div>
+          {/* Top greeting (clean, no light dot or role counter pill) */}
+          <p className="text-lg font-bold tracking-tight text-white/95 sm:text-xl">
+            {isAuthenticated && user?.firstName
+              ? language === 'ta'
+                ? `வரவேற்கிறோம், ${user.firstName}`
+                : `Welcome back, ${user.firstName}`
+              : language === 'ta'
+                ? 'வரவேற்கிறோம்'
+                : 'Welcome to HireMe'}
+          </p>
 
           {/* Hero body */}
-          <div className="mt-4 flex min-h-[34vh] flex-col items-center justify-center gap-6 text-center sm:mt-6 sm:min-h-[260px] sm:flex-row sm:justify-between sm:text-left">
+          <div className="mt-2 flex min-h-[30vh] flex-col items-center justify-center gap-5 text-center sm:mt-4 sm:min-h-[240px] sm:flex-row sm:justify-between sm:text-left">
             <div className="max-w-lg">
               <h1 className="text-3xl leading-tight font-extrabold tracking-tight text-white sm:text-4xl">
                 {language === 'ta' ? 'உங்களுக்கு ஏற்ற வேலைகளைத் தேடுங்கள்' : 'Find your next local job'}
               </h1>
-              <p className="mt-2.5 text-sm leading-relaxed text-white/85 sm:text-base">
+              <p className="mt-2 text-sm text-white/85 sm:text-base">
                 {language === 'ta'
-                  ? 'தமிழ்நாட்டின் 38 மாவட்டங்களிலும் நேரடி HR அழைப்பு மற்றும் வாட்ஸ்அப் தொடர்பு.'
-                  : 'Local jobs across all 38 Tamil Nadu districts — direct HR call & WhatsApp, zero resume needed.'}
+                  ? 'நேரடி HR அழைப்பு · ரெஸ்யூம் தேவையில்லை'
+                  : 'Direct HR call · Zero resume needed'}
               </p>
             </div>
 

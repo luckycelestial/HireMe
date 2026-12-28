@@ -3,8 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Briefcase,
   Bell,
-  Sun,
-  Moon,
   Menu,
   X,
   LayoutDashboard,
@@ -28,7 +26,7 @@ const DASHBOARD_ROUTES = {
 
 const Navbar = () => {
   const { user, isAuthenticated, isCandidate, isCompany, isAdmin, logout } = useAuth();
-  const { theme, setTheme, language, setLanguage } = usePreferences();
+  const { language, setLanguage } = usePreferences();
   const { unreadCount } = useNotifications();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -56,14 +54,6 @@ const Navbar = () => {
   }
 
   const notificationRef = useRef(null);
-
-  const isDark =
-    theme === 'dark' ||
-    (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-
-  const toggleTheme = () => {
-    setTheme(isDark ? 'light' : 'dark');
-  };
 
   const closeAllDropdowns = useCallback(() => {
     setNotificationOpen(false);
@@ -193,19 +183,6 @@ const Navbar = () => {
             }`}
           >
             {language === 'ta' ? 'EN' : 'தமிழ்'}
-          </button>
-
-          {/* Dark mode toggle */}
-          <button
-            onClick={toggleTheme}
-            aria-label="Toggle dark mode"
-            className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
-              isHeroOverlay
-                ? 'text-white/90 hover:bg-white/15 hover:text-white'
-                : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
-            }`}
-          >
-            {isDark ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}
           </button>
 
           {isAuthenticated ? (

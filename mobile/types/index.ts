@@ -58,7 +58,12 @@ export interface Job {
   state?: string;
   category?: string;
   qualification?: string;
+  genderEligibility?: 'any' | 'male' | 'female';
   isFresherFriendly?: boolean;
+  isUrgent?: boolean;
+  isWalkIn?: boolean;
+  shiftTiming?: string;
+  perks?: string[];
   requireCv?: boolean;
   contactOptions?: JobContactOptions;
   type: 'full-time' | 'part-time' | 'remote' | 'contract' | 'internship' | 'hybrid';

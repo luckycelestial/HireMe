@@ -81,41 +81,9 @@ export default function JobDetailScreen() {
     },
   });
 
-  const handlePickAndUploadCv = async () => {
-    try {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: 'application/pdf',
-        copyToCacheDirectory: true,
-      });
-      if (result.canceled || !result.assets?.[0]) return;
-
-      const asset = result.assets[0];
-      setUploadingCv(true);
-      const uploaded = await uploadService.uploadCV(
-        { uri: asset.uri, name: asset.name, mimeType: asset.mimeType || 'application/pdf' },
-        user?.cvUrl
-      );
-      setUploadedCvUrl(uploaded.url);
-      Alert.alert('Resume Uploaded', 'Your PDF resume is ready for this application.');
-    } catch (err) {
-      Alert.alert('Upload Failed', err instanceof Error ? err.message : 'Could not upload PDF.');
-    } finally {
-      setUploadingCv(false);
-    }
-  };
-
   const handleApply = () => {
     if (!job) return;
-    const cvUrl = uploadedCvUrl || user?.cvUrl;
-    if (job.requireCv !== false && !cvUrl) {
-      Alert.alert(
-        'Resume Required',
-        'Please upload a PDF resume first, or add one in your Profile.'
-      );
-      return;
-    }
     applyMutation.mutate({
-      ...(cvUrl ? { cvUrl } : {}),
       ...(coverLetter.trim() ? { coverLetter: coverLetter.trim() } : {}),
     });
   };
@@ -137,8 +105,18 @@ export default function JobDetailScreen() {
   const contact = job.contactOptions;
   const activeCvUrl = uploadedCvUrl || user?.cvUrl;
 
+  const hasCall = Boolean(contact?.allowPhone !== false && contact?.phone);
+  const hasWhatsapp = Boolean(contact?.allowWhatsapp !== false && (contact?.whatsapp || contact?.phone));
+  const whatsappNumber = contact?.whatsapp || contact?.phone || '';
+
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <View style={styles.screenWrap}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.container,
+          (hasCall || hasWhatsapp) && { paddingBottom: 96 },
+        ]}
+      >
       {/* Header Card */}
       <View style={styles.card}>
         <View style={styles.titleRow}>
@@ -169,45 +147,17 @@ export default function JobDetailScreen() {
           {job.isFresherFriendly && (
             <Text style={styles.badgeGreen}>Fresher Friendly</Text>
           )}
-          {job.requireCv === false && (
-            <Text style={styles.badgeWarn}>No Resume Required</Text>
-          )}
         </View>
       </View>
 
-      {/* Direct Employer Contact (Call / WhatsApp / Walk-In) */}
-      {(contact?.allowPhone || contact?.allowWhatsapp || contact?.isWalkIn) && (
+      {/* Walk-In Details (if applicable) */}
+      {contact?.isWalkIn && (
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Contact Employer</Text>
-          <View style={styles.contactRow}>
-            {contact.allowPhone && contact.phone && (
-              <Pressable
-                style={[styles.contactBtn, { backgroundColor: COLORS.primary }]}
-                onPress={() => Linking.openURL(`tel:${contact.phone}`)}
-              >
-                <Ionicons name="call-outline" size={18} color="#FFFFFF" />
-                <Text style={styles.contactBtnText}>{t('callEmployer')}</Text>
-              </Pressable>
-            )}
-            {contact.allowWhatsapp && contact.whatsapp && (
-              <Pressable
-                style={[styles.contactBtn, { backgroundColor: COLORS.secondary }]}
-                onPress={() =>
-                  Linking.openURL(`https://wa.me/${contact.whatsapp!.replace(/\D/g, '')}`)
-                }
-              >
-                <Ionicons name="logo-whatsapp" size={18} color="#FFFFFF" />
-                <Text style={styles.contactBtnText}>{t('whatsappEmployer')}</Text>
-              </Pressable>
-            )}
+          <Text style={styles.sectionTitle}>{t('walkInDetails')}</Text>
+          <View style={styles.walkInBox}>
+            {contact.walkInAddress ? <Text style={styles.body}>{contact.walkInAddress}</Text> : null}
+            {contact.walkInTiming ? <Text style={styles.meta}>{contact.walkInTiming}</Text> : null}
           </View>
-          {contact.isWalkIn && (
-            <View style={styles.walkInBox}>
-              <Text style={styles.walkInTitle}>{t('walkInDetails')}</Text>
-              {contact.walkInAddress ? <Text style={styles.body}>{contact.walkInAddress}</Text> : null}
-              {contact.walkInTiming ? <Text style={styles.meta}>{contact.walkInTiming}</Text> : null}
-            </View>
-          )}
         </View>
       )}
 
@@ -230,33 +180,10 @@ export default function JobDetailScreen() {
           {alreadyApplied ? (
             <View style={styles.appliedBox}>
               <Ionicons name="checkmark-circle" size={20} color={COLORS.secondary} />
-              <Text style={styles.appliedText}>{t('applied')}</Text>
+              <Text style={styles.appliedText}>{t('appliedBadge')}</Text>
             </View>
           ) : (
             <>
-              <Text style={styles.meta}>
-                {job.requireCv === false
-                  ? 'Resume is optional for this job.'
-                  : activeCvUrl
-                    ? 'Resume ready to attach.'
-                    : 'Upload a PDF resume (max 5MB) to apply.'}
-              </Text>
-
-              <Pressable
-                style={styles.uploadBtn}
-                onPress={handlePickAndUploadCv}
-                disabled={uploadingCv}
-              >
-                <Ionicons name="document-attach-outline" size={18} color={COLORS.primary} />
-                <Text style={styles.uploadBtnText}>
-                  {uploadingCv
-                    ? 'Uploading PDF...'
-                    : activeCvUrl
-                      ? 'Replace PDF Resume'
-                      : 'Upload PDF Resume'}
-                </Text>
-              </Pressable>
-
               <TextInput
                 style={styles.noteInput}
                 placeholder="Short note to employer (optional)..."
@@ -281,12 +208,82 @@ export default function JobDetailScreen() {
           )}
         </View>
       )}
-    </ScrollView>
+      </ScrollView>
+
+      {/* Fixed Bottom Call HR & WhatsApp Bar */}
+      {(hasCall || hasWhatsapp) && (
+        <View style={styles.bottomBar}>
+          {hasCall && (
+            <Pressable
+              style={styles.bottomCallBtn}
+              onPress={() => Linking.openURL(`tel:${contact!.phone}`)}
+            >
+              <Ionicons name="call-outline" size={18} color="#FFFFFF" />
+              <Text style={styles.bottomCallText}>{t('callHr')}</Text>
+            </Pressable>
+          )}
+          {hasWhatsapp && (
+            <Pressable
+              style={styles.bottomWaBtn}
+              onPress={() => {
+                const digits = whatsappNumber.replace(/\D/g, '');
+                const num = digits.length === 10 ? `91${digits}` : digits;
+                Linking.openURL(
+                  `https://wa.me/${num}?text=${encodeURIComponent(`Hi, I saw your ${job.title} opening on HireMe.`)}`
+                );
+              }}
+            >
+              <Ionicons name="logo-whatsapp" size={18} color="#059669" />
+              <Text style={styles.bottomWaText}>{t('whatsapp')}</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screenWrap: { flex: 1, backgroundColor: COLORS.background },
   container: { padding: SPACING.lg, gap: SPACING.md, backgroundColor: COLORS.background },
+  bottomBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: 12,
+    paddingBottom: 20,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+  },
+  bottomCallBtn: {
+    flex: 1,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: '#059669',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  bottomCallText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  bottomWaBtn: {
+    flex: 1,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  bottomWaText: { color: '#0F172A', fontSize: 15, fontWeight: '700' },
   card: {
     backgroundColor: COLORS.surface,
     borderRadius: 14,
