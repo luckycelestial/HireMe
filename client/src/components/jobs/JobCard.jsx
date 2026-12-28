@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom';
 import {
   MapPin,
   Clock,
-  IndianRupee,
   Building2,
   Calendar,
   Heart,
   Phone,
   MessageCircle,
   GraduationCap,
+  ExternalLink,
 } from 'lucide-react';
 import GenderIcon from '../common/GenderIcon';
 import { formatSalary, truncateText } from '../../utils/helpers';
@@ -60,7 +60,6 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
     genderPreference,
     perks,
     contactOptions,
-    skills = [],
     description,
     deadline,
     createdAt,
@@ -68,6 +67,12 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
 
   const displayLocation =
     district && city ? `${city}, ${district}` : district || location;
+  const mapsQuery =
+    contactOptions?.walkInAddress ||
+    (district && city ? `${city}, ${district}, Tamil Nadu` : displayLocation || location);
+  const googleMapsUrl = mapsQuery
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`
+    : null;
   const displayGender =
     genderPreference === 'female'
       ? 'Female Only'
@@ -78,6 +83,12 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
     qualification && qualification !== 'any'
       ? getQualificationLabel(qualification)
       : 'Any Qual.';
+  const openGoogleMaps = (e) => {
+    if (!googleMapsUrl) return;
+    e.preventDefault();
+    e.stopPropagation();
+    window.open(googleMapsUrl, '_blank', 'noopener,noreferrer');
+  };
   const hasDirectCall = Boolean(contactOptions?.allowPhone && contactOptions?.phone);
   const hasWhatsapp = Boolean(contactOptions?.allowWhatsapp && contactOptions?.whatsapp);
   const isWalkIn = Boolean(contactOptions?.isWalkIn);
@@ -158,22 +169,28 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
             </p>
           )}
 
-          {/* Meta row — concise badges + structured Location / Gender / Qualification icons */}
+          {/* Meta row — structured Location (Maps) / Qualification / Gender icons */}
           <div className="flex flex-wrap items-center gap-2">
             {isUrgent && (
-              <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+              <span className="rounded-md bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
                 Urgent
               </span>
             )}
-            {isWalkIn && (
-              <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+            {!isUrgent && isWalkIn && (
+              <span className="rounded-md bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
                 Walk-in
               </span>
             )}
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200/80 dark:bg-slate-700/60 dark:text-slate-200 dark:ring-slate-600">
+            <button
+              type="button"
+              onClick={openGoogleMaps}
+              title="Open location in Google Maps"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200/80 transition-colors hover:bg-primary-50 hover:text-primary-700 hover:ring-primary-200 dark:bg-slate-700/60 dark:text-slate-200 dark:ring-slate-600"
+            >
               <MapPin className="h-4 w-4 shrink-0 text-primary-600 dark:text-primary-400" />
               {truncateText(displayLocation, 28)}
-            </span>
+              {googleMapsUrl && <ExternalLink className="h-3 w-3 opacity-60" />}
+            </button>
             <span className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50/80 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200/70 dark:bg-indigo-950/40 dark:text-indigo-300 dark:ring-indigo-800/60">
               <GraduationCap className="h-4 w-4 shrink-0" />
               {displayQualification}
@@ -191,16 +208,9 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
               {displayGender}
             </span>
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              {[
-                getTypeLabel(type),
-                shift && `${shift} shift`,
-                isFresherFriendly ? 'Fresher' : null,
-              ]
-                .filter(Boolean)
-                .join(' • ')}
+              {[getTypeLabel(type), shift && `${shift} shift`].filter(Boolean).join(' • ')}
             </span>
-            <span className="flex items-center gap-1 text-xs font-bold text-emerald-700 sm:hidden dark:text-emerald-400">
-              <IndianRupee className="h-3.5 w-3.5" />
+            <span className="text-xs font-bold text-emerald-700 sm:hidden dark:text-emerald-400">
               {formatSalary(salary)}
             </span>
           </div>
@@ -288,57 +298,53 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
           </div>
         </div>
 
-      {/* Badges — Urgent / Walk-in / Fresher priority signals */}
-      {(isUrgent || isWalkIn || isFresherFriendly) && (
-        <div className="mb-3 flex flex-wrap gap-1.5">
-          {isUrgent && (
-            <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
-              Urgent
-            </span>
-          )}
-          {isWalkIn && (
-            <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
-              Walk-in
-            </span>
-          )}
-          {isFresherFriendly && (
-            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-              Fresher
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* Meta info — Salary first, followed by elevated icon tiles for Location, Gender & Qualification */}
-      <div className="mb-3 space-y-2.5">
+      {/* Meta info — Single clean Salary + priority signal, then 3 Icons in one horizontal row */}
+      <div className="mb-3 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-sm font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-            <IndianRupee className="h-4 w-4 shrink-0" />
+          <div className="inline-flex items-center rounded-lg bg-emerald-50 px-2.5 py-1 text-sm font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
             <span>{formatSalary(salary)}</span>
           </div>
-          <span className="text-xs font-medium capitalize text-slate-500 dark:text-slate-400">
-            {getTypeLabel(type)}{shift ? ` • ${shift} shift` : ''}
-          </span>
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+            {isUrgent ? (
+              <span className="font-semibold text-rose-600 dark:text-rose-400">Urgent</span>
+            ) : isWalkIn ? (
+              <span className="font-semibold text-amber-600 dark:text-amber-400">Walk-in</span>
+            ) : null}
+            {(isUrgent || isWalkIn) && <span>•</span>}
+            <span className="capitalize">{getTypeLabel(type)}</span>
+            {isFresherFriendly && (
+              <>
+                <span>•</span>
+                <span className="text-emerald-600 dark:text-emerald-400">Fresher OK</span>
+              </>
+            )}
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-slate-100 bg-slate-50/80 p-3 sm:grid-cols-3 dark:border-slate-700/70 dark:bg-slate-900/50">
-          <div className="col-span-2 flex min-w-0 items-center gap-2.5 sm:col-span-1">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-100/80 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
+        {/* 3 Key Decision Icons in the same horizontal row */}
+        <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-100 bg-slate-50/80 px-2 py-3 text-center dark:border-slate-700/70 dark:bg-slate-900/50">
+          <button
+            type="button"
+            onClick={openGoogleMaps}
+            title="Open location in Google Maps"
+            className="group/map flex min-w-0 flex-col items-center rounded-lg px-1 py-0.5 transition-colors hover:bg-primary-50/70 dark:hover:bg-primary-950/30"
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-100/90 text-primary-600 transition-transform group-hover/map:scale-105 dark:bg-primary-950/60 dark:text-primary-400">
               <MapPin className="h-5 w-5" />
             </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
-                Location
-              </p>
-              <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-100">
-                {displayLocation}
-              </p>
-            </div>
-          </div>
+            <p className="mt-1.5 line-clamp-2 text-[11px] leading-tight font-semibold text-slate-800 group-hover/map:text-primary-700 dark:text-slate-100 dark:group-hover/map:text-primary-300">
+              {displayLocation}
+            </p>
+            {googleMapsUrl && (
+              <span className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] font-medium text-primary-600 dark:text-primary-400">
+                Maps <ExternalLink className="h-2.5 w-2.5" />
+              </span>
+            )}
+          </button>
 
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex min-w-0 flex-col items-center px-1 py-0.5">
             <div
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+              className={`flex h-10 w-10 items-center justify-center rounded-xl ${
                 genderPreference === 'female'
                   ? 'bg-pink-100 text-pink-600 dark:bg-pink-950/60 dark:text-pink-400'
                   : genderPreference === 'male'
@@ -348,81 +354,42 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
             >
               <GenderIcon gender={genderPreference} className="h-6 w-6" />
             </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
-                Gender
-              </p>
-              <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-100">
-                {displayGender}
-              </p>
-            </div>
+            <p className="mt-1.5 text-[11px] leading-tight font-semibold text-slate-800 dark:text-slate-100">
+              {displayGender}
+            </p>
+            <span className="mt-0.5 text-[10px] text-slate-400 dark:text-slate-500">Gender</span>
           </div>
 
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
+          <div className="flex min-w-0 flex-col items-center px-1 py-0.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
               <GraduationCap className="h-5 w-5" />
             </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
-                Qualification
-              </p>
-              <p className="text-xs leading-tight font-semibold text-slate-800 dark:text-slate-100">
-                {displayQualification}
-              </p>
-            </div>
+            <p className="mt-1.5 text-[11px] leading-tight font-semibold text-slate-800 dark:text-slate-100">
+              {displayQualification}
+            </p>
+            <span className="mt-0.5 text-[10px] text-slate-400 dark:text-slate-500">Qual.</span>
           </div>
         </div>
       </div>
 
-      {/* Perks / Facilities — subtle clean inline text instead of loud pill clutter */}
-      {(perks?.foodProvided || perks?.accommodationProvided || perks?.pfEsi || perks?.travelAllowance) ? (
-        <div className="mb-4 flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+      {/* Perks — clean single-line text only when present (no skill pill clutter) */}
+      {(perks?.foodProvided || perks?.accommodationProvided || perks?.pfEsi || perks?.travelAllowance) && (
+        <div className="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium text-slate-600 dark:text-slate-300">
           {perks.foodProvided && <span>✓ Free Food</span>}
           {perks.accommodationProvided && <span>✓ Room</span>}
           {perks.pfEsi && <span>✓ PF / ESI</span>}
           {perks.travelAllowance && <span>✓ Petrol</span>}
         </div>
-      ) : (
-        <div className="mb-4 flex flex-wrap gap-1.5">
-          {skills.slice(0, 3).map((skill) => (
-            <span
-              key={skill}
-              className="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-700 dark:text-slate-300"
-            >
-              {skill}
-            </span>
-          ))}
-        </div>
       )}
 
       {/* Footer */}
-      <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-700">
-        <span className="flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
+      <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs text-slate-400 dark:border-slate-700 dark:text-slate-500">
+        <span className="flex items-center gap-1">
           <Clock className="h-3.5 w-3.5" />
           {formatRelativeDate(createdAt)}
         </span>
-
-        {deadline && (
-          <span
-            className={`flex items-center gap-1 text-xs font-medium ${
-              expired
-                ? 'text-danger-600 dark:text-red-400'
-                : daysLeft !== null && daysLeft <= 7 && daysLeft >= 0
-                  ? 'text-warning-600 dark:text-amber-400'
-                  : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            <Calendar className="h-3.5 w-3.5" />
-            {expired
-              ? 'Expired'
-              : daysLeft !== null && daysLeft <= 7 && daysLeft >= 0
-                ? daysLeft === 0
-                  ? 'Expires today'
-                  : `${daysLeft}d left`
-                : `Due ${formatDate(deadline)}`}
-          </span>
-        )}
-        </div>
+        {shift && <span className="capitalize text-slate-500 dark:text-slate-400">{shift} shift</span>}
+      </div>
       </Link>
       {(hasDirectCall || hasWhatsapp) && (
         <div className="flex items-center gap-2 border-t border-slate-100 px-4 py-3 dark:border-slate-700">

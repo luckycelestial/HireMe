@@ -363,25 +363,34 @@ const JobDetailPage = () => {
                 </span>
               </div>
 
-              {/* Structured Icon Hierarchy: Location • Gender • Qualification */}
-              <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 sm:grid-cols-3 dark:border-slate-700/70 dark:bg-slate-900/50">
-                <div className="col-span-2 flex items-center gap-2.5 sm:col-span-1">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-100/90 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
+              {/* Structured 3-Icon Row: Location (Google Maps) • Gender • Qualification */}
+              <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-slate-100 bg-slate-50/80 px-2.5 py-3.5 text-center dark:border-slate-700/70 dark:bg-slate-900/50">
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                    job.contactOptions?.walkInAddress ||
+                      (job.district && job.city
+                        ? `${job.city}, ${job.district}, Tamil Nadu`
+                        : job.district || job.location || 'Tamil Nadu'),
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Open location in Google Maps"
+                  className="group/map flex min-w-0 flex-col items-center rounded-lg px-1 py-0.5 transition-colors hover:bg-primary-50/70 dark:hover:bg-primary-950/30"
+                >
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-100/90 text-primary-600 transition-transform group-hover/map:scale-105 dark:bg-primary-950/60 dark:text-primary-400">
                     <MapPin className="h-5 w-5" />
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
-                      Location
-                    </p>
-                    <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
-                      {job.district && job.city ? `${job.city}, ${job.district}` : job.district || job.location || 'Tamil Nadu'}
-                    </p>
-                  </div>
-                </div>
+                  <p className="mt-1.5 line-clamp-2 text-xs leading-tight font-semibold text-slate-900 group-hover/map:text-primary-700 sm:text-sm dark:text-white dark:group-hover/map:text-primary-300">
+                    {job.district && job.city ? `${job.city}, ${job.district}` : job.district || job.location || 'Tamil Nadu'}
+                  </p>
+                  <span className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] font-medium text-primary-600 dark:text-primary-400">
+                    Open Map <ExternalLink className="h-2.5 w-2.5" />
+                  </span>
+                </a>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex min-w-0 flex-col items-center px-1 py-0.5">
                   <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                    className={`flex h-10 w-10 items-center justify-center rounded-xl ${
                       job.genderPreference === 'female'
                         ? 'bg-pink-100 text-pink-600 dark:bg-pink-950/60 dark:text-pink-400'
                         : job.genderPreference === 'male'
@@ -391,34 +400,26 @@ const JobDetailPage = () => {
                   >
                     <GenderIcon gender={job.genderPreference} className="h-6 w-6" />
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
-                      Gender
-                    </p>
-                    <p className="text-xs font-semibold text-slate-900 sm:text-sm dark:text-white">
-                      {job.genderPreference === 'female'
-                        ? 'Female Only'
-                        : job.genderPreference === 'male'
-                          ? 'Male Only'
-                          : 'Male & Female'}
-                    </p>
-                  </div>
+                  <p className="mt-1.5 text-xs leading-tight font-semibold text-slate-900 sm:text-sm dark:text-white">
+                    {job.genderPreference === 'female'
+                      ? 'Female Only'
+                      : job.genderPreference === 'male'
+                        ? 'Male Only'
+                        : 'Male & Female'}
+                  </p>
+                  <span className="mt-0.5 text-[10px] text-slate-400 dark:text-slate-500">Gender</span>
                 </div>
 
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
+                <div className="flex min-w-0 flex-col items-center px-1 py-0.5">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
                     <GraduationCap className="h-5 w-5" />
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
-                      Qualification
-                    </p>
-                    <p className="text-xs font-semibold text-slate-900 sm:text-sm dark:text-white">
-                      {job.qualification && job.qualification !== 'any'
-                        ? TN_QUALIFICATIONS.find((q) => q.value === job.qualification)?.label || job.qualification
-                        : 'Any Qualification'}
-                    </p>
-                  </div>
+                  <p className="mt-1.5 text-xs leading-tight font-semibold text-slate-900 sm:text-sm dark:text-white">
+                    {job.qualification && job.qualification !== 'any'
+                      ? TN_QUALIFICATIONS.find((q) => q.value === job.qualification)?.label || job.qualification
+                      : 'Any Qualification'}
+                  </p>
+                  <span className="mt-0.5 text-[10px] text-slate-400 dark:text-slate-500">Qualification</span>
                 </div>
               </div>
 
