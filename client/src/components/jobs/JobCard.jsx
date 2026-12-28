@@ -171,11 +171,11 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
               </span>
             )}
             <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200/80 dark:bg-slate-700/60 dark:text-slate-200 dark:ring-slate-600">
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-primary-600 dark:text-primary-400" />
+              <MapPin className="h-4 w-4 shrink-0 text-primary-600 dark:text-primary-400" />
               {truncateText(displayLocation, 28)}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50/80 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200/70 dark:bg-indigo-950/40 dark:text-indigo-300 dark:ring-indigo-800/60">
-              <GraduationCap className="h-3.5 w-3.5 shrink-0" />
+              <GraduationCap className="h-4 w-4 shrink-0" />
               {displayQualification}
             </span>
             <span
@@ -187,7 +187,7 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
                     : 'bg-slate-50 text-slate-600 ring-slate-200/80 dark:bg-slate-700/60 dark:text-slate-300 dark:ring-slate-600'
               }`}
             >
-              <GenderIcon gender={genderPreference} className="h-4 w-4 shrink-0" />
+              <GenderIcon gender={genderPreference} className="h-5 w-5 shrink-0" />
               {displayGender}
             </span>
             <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -321,10 +321,10 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-100 bg-slate-50/80 p-2.5 sm:grid-cols-3 dark:border-slate-700/70 dark:bg-slate-900/50">
-          <div className="col-span-2 flex min-w-0 items-center gap-2 sm:col-span-1">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary-100/80 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
-              <MapPin className="h-3.5 w-3.5" />
+        <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-slate-100 bg-slate-50/80 p-3 sm:grid-cols-3 dark:border-slate-700/70 dark:bg-slate-900/50">
+          <div className="col-span-2 flex min-w-0 items-center gap-2.5 sm:col-span-1">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-100/80 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
+              <MapPin className="h-5 w-5" />
             </div>
             <div className="min-w-0">
               <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
@@ -336,9 +336,9 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
             </div>
           </div>
 
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
             <div
-              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                 genderPreference === 'female'
                   ? 'bg-pink-100 text-pink-600 dark:bg-pink-950/60 dark:text-pink-400'
                   : genderPreference === 'male'
@@ -346,7 +346,7 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
                     : 'bg-slate-200/70 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
               }`}
             >
-              <GenderIcon gender={genderPreference} className="h-4 w-4" />
+              <GenderIcon gender={genderPreference} className="h-6 w-6" />
             </div>
             <div className="min-w-0">
               <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
@@ -358,15 +358,15 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
             </div>
           </div>
 
-          <div className="flex min-w-0 items-center gap-2">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
-              <GraduationCap className="h-3.5 w-3.5" />
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
+              <GraduationCap className="h-5 w-5" />
             </div>
             <div className="min-w-0">
               <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
                 Qualification
               </p>
-              <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-100">
+              <p className="text-xs leading-tight font-semibold text-slate-800 dark:text-slate-100">
                 {displayQualification}
               </p>
             </div>

@@ -364,10 +364,10 @@ const JobDetailPage = () => {
               </div>
 
               {/* Structured Icon Hierarchy: Location • Gender • Qualification */}
-              <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl border border-slate-100 bg-slate-50/80 p-3 sm:grid-cols-3 dark:border-slate-700/70 dark:bg-slate-900/50">
+              <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 sm:grid-cols-3 dark:border-slate-700/70 dark:bg-slate-900/50">
                 <div className="col-span-2 flex items-center gap-2.5 sm:col-span-1">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-100/90 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
-                    <MapPin className="h-4 w-4" />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-100/90 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
+                    <MapPin className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
@@ -381,7 +381,7 @@ const JobDetailPage = () => {
 
                 <div className="flex items-center gap-2.5">
                   <div
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                       job.genderPreference === 'female'
                         ? 'bg-pink-100 text-pink-600 dark:bg-pink-950/60 dark:text-pink-400'
                         : job.genderPreference === 'male'
@@ -389,7 +389,7 @@ const JobDetailPage = () => {
                           : 'bg-slate-200/80 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
                     }`}
                   >
-                    <GenderIcon gender={job.genderPreference} className="h-5 w-5" />
+                    <GenderIcon gender={job.genderPreference} className="h-6 w-6" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
@@ -406,8 +406,8 @@ const JobDetailPage = () => {
                 </div>
 
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
-                    <GraduationCap className="h-4 w-4" />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
+                    <GraduationCap className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
