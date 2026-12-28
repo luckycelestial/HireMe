@@ -35,7 +35,6 @@ const PROFILE_CHECKLIST = [
   { key: 'title', label: 'Add professional title', anchor: 'title', check: (u) => !!u?.title },
   { key: 'skills', label: 'Add skills', anchor: 'title', check: (u) => u?.skills?.length > 0 },
   { key: 'bio', label: 'Write a bio', anchor: 'bio', check: (u) => !!u?.bio },
-  { key: 'cvUrl', label: 'Upload CV', anchor: 'title', check: (u) => !!u?.cvUrl },
   { key: 'experience', label: 'Set experience level', anchor: 'experience', check: (u) => !!u?.experience },
   { key: 'location', label: 'Set location', anchor: 'location', check: (u) => !!u?.location },
 ];

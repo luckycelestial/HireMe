@@ -56,10 +56,8 @@ const ProfileSettingsPage = () => {
   const [saving, setSaving] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [logoUploading, setLogoUploading] = useState(false);
-  const [cvUploading, setCvUploading] = useState(false);
   const avatarInputRef = useRef(null);
   const logoInputRef = useRef(null);
-  const cvInputRef = useRef(null);
 
   const buildFormData = useCallback(
     (u) => ({
@@ -176,28 +174,6 @@ const ProfileSettingsPage = () => {
     }
   };
 
-  const handleCvUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setCvUploading(true);
-    try {
-      const res = await uploadService.uploadCV(file, formData.cvUrl);
-      const url = res?.data?.url || res?.url;
-      setFormData((prev) => ({ ...prev, cvUrl: url }));
-      toast.success('CV uploaded!');
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to upload CV.');
-    } finally {
-      setCvUploading(false);
-      if (cvInputRef.current) cvInputRef.current.value = '';
-    }
-  };
-
-  const handleRemoveCv = () => {
-    setFormData((prev) => ({ ...prev, cvUrl: '' }));
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -285,15 +261,6 @@ const ProfileSettingsPage = () => {
     errors[name]
       ? 'border-danger-400 focus:border-danger-500 focus:ring-danger-500/20 dark:border-danger-500'
       : '';
-
-  const getCvFilename = (url) => {
-    if (!url) return null;
-    try {
-      return decodeURIComponent(url.split('/').pop().split('?')[0]);
-    } catch {
-      return 'CV Document';
-    }
-  };
 
   return (
     <>
@@ -480,63 +447,6 @@ const ProfileSettingsPage = () => {
                   </option>
                 ))}
               </select>
-            </div>
-
-            {/* CV Upload */}
-            <div>
-              <label className={labelClass}>Default CV</label>
-              {formData.cvUrl ? (
-                <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-600 dark:bg-slate-700/50">
-                  <FileText className="h-5 w-5 text-primary-600 dark:text-primary-400" />
-                  <button
-                    type="button"
-                    onClick={() => uploadService.openSignedCv(formData.cvUrl)}
-                    className="flex-1 truncate text-left text-sm font-medium text-primary-600 hover:underline dark:text-primary-400"
-                  >
-                    {getCvFilename(formData.cvUrl)}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => cvInputRef.current?.click()}
-                    disabled={cvUploading}
-                    className="text-sm font-medium text-slate-600 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
-                  >
-                    {cvUploading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      'Replace'
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleRemoveCv}
-                    className="text-sm font-medium text-danger-600 hover:text-danger-700 dark:text-red-400"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => cvInputRef.current?.click()}
-                  disabled={cvUploading}
-                  className="inline-flex items-center gap-2 rounded-lg border border-dashed border-slate-300 px-4 py-3 text-sm font-medium text-slate-600 transition-colors hover:border-primary-400 hover:text-primary-600 disabled:opacity-50 dark:border-slate-600 dark:text-slate-400 dark:hover:border-primary-500 dark:hover:text-primary-400"
-                >
-                  {cvUploading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Upload className="h-4 w-4" />
-                  )}
-                  Upload CV (PDF)
-                </button>
-              )}
-              <input
-                ref={cvInputRef}
-                type="file"
-                accept=".pdf"
-                onChange={handleCvUpload}
-                className="hidden"
-              />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">

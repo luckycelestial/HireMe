@@ -43,7 +43,7 @@ const parseFiltersFromURL = (searchParams) => {
       (key === 'skills' ? searchParams.get('skill') : null);
     if (raw) filters[key] = raw.split(',').filter(Boolean);
   }
-  const textKeys = ['search', 'location', 'salaryMin', 'salaryMax', 'postedWithin', 'sort', 'fresher'];
+  const textKeys = ['search', 'location', 'salaryMin', 'salaryMax', 'postedWithin', 'sort', 'fresher', 'walkIn'];
   for (const key of textKeys) {
     const raw = searchParams.get(key);
     if (raw) filters[key] = raw;
@@ -270,8 +270,10 @@ const JobListPage = () => {
     }
     if (filters.search) chips.push({ key: 'search', value: filters.search, label: `"${filters.search}"` });
     if (filters.location) chips.push({ key: 'location', value: filters.location, label: `📍 ${filters.location}` });
-    if (filters.salaryMin) chips.push({ key: 'salaryMin', value: filters.salaryMin, label: `Min $${filters.salaryMin}` });
-    if (filters.salaryMax) chips.push({ key: 'salaryMax', value: filters.salaryMax, label: `Max $${filters.salaryMax}` });
+    if (filters.salaryMin) chips.push({ key: 'salaryMin', value: filters.salaryMin, label: `Min ₹${filters.salaryMin}` });
+    if (filters.salaryMax) chips.push({ key: 'salaryMax', value: filters.salaryMax, label: `Max ₹${filters.salaryMax}` });
+    if (filters.fresher === 'true') chips.push({ key: 'fresher', value: 'true', label: 'Fresher Friendly' });
+    if (filters.walkIn === 'true') chips.push({ key: 'walkIn', value: 'true', label: 'Walk-in Interview' });
     if (filters.postedWithin) chips.push({ key: 'postedWithin', value: filters.postedWithin, label: `Within ${filters.postedWithin}` });
     return chips;
   }, [filters]);
@@ -316,9 +318,68 @@ const JobListPage = () => {
           <SearchInput
             value={searchInput}
             onChange={setSearchInput}
-            placeholder="Search jobs by title, skill, or company..."
+            placeholder="Search jobs by title, skill, or cbe / chn..."
             isLoading={loading && !!searchInput}
           />
+        </div>
+
+        {/* One-tap quick filter chips for mobile & fast TN blue-collar discovery */}
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+          <button
+            type="button"
+            onClick={() => handleFilterChange('walkIn', filters.walkIn === 'true' ? '' : 'true')}
+            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+              filters.walkIn === 'true'
+                ? 'border-amber-600 bg-amber-600 text-white'
+                : 'border-slate-200 bg-white text-slate-700 hover:border-amber-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+            }`}
+          >
+            Walk-in
+          </button>
+          <button
+            type="button"
+            onClick={() => handleFilterChange('fresher', filters.fresher === 'true' ? '' : 'true')}
+            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+              filters.fresher === 'true'
+                ? 'border-emerald-600 bg-emerald-600 text-white'
+                : 'border-slate-200 bg-white text-slate-700 hover:border-primary-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+            }`}
+          >
+            Fresher
+          </button>
+          {[
+            { key: 'qualification', val: '10th', label: '10th Pass' },
+            { key: 'qualification', val: '12th', label: '12th Pass' },
+            { key: 'qualification', val: 'iti', label: 'ITI' },
+            { key: 'qualification', val: 'diploma', label: 'Diploma' },
+            { key: 'district', val: 'Chennai', label: 'Chennai' },
+            { key: 'district', val: 'Coimbatore', label: 'Coimbatore' },
+            { key: 'district', val: 'Madurai', label: 'Madurai' },
+            { key: 'district', val: 'Tiruchirappalli', label: 'Trichy' },
+            { key: 'district', val: 'Salem', label: 'Salem' },
+          ].map(({ key, val, label }) => {
+            const current = filters[key] || [];
+            const active = current.includes(val);
+            return (
+              <button
+                key={`${key}-${val}`}
+                type="button"
+                onClick={() =>
+                  handleFilterChange(
+                    key,
+                    active ? current.filter((v) => v !== val) : [...current, val],
+                  )
+                }
+                className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  active
+                    ? 'border-primary-600 bg-primary-600 text-white'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-primary-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
       </div>
 

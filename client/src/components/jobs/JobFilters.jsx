@@ -6,8 +6,6 @@ import * as metaService from '../../api/metaService';
 import {
   JOB_TYPES,
   EXPERIENCE_LEVELS,
-  EDUCATION_LEVELS,
-  COMPANY_INDUSTRIES,
   POSTED_WITHIN_OPTIONS,
   TN_JOB_CATEGORIES,
   TN_QUALIFICATIONS,
@@ -123,8 +121,6 @@ const JobFilters = ({ filters, onFilterChange, onClearAll, stats = {}, isOpen, o
   const activeFilterCount = [
     filters.type?.length,
     filters.experience?.length,
-    filters.education?.length,
-    filters.industry?.length,
     filters.district?.length,
     filters.category?.length,
     filters.qualification?.length,
@@ -255,13 +251,13 @@ const JobFilters = ({ filters, onFilterChange, onClearAll, stats = {}, isOpen, o
 
       {/* Salary Range */}
       <FilterAccordion
-        title="Salary Range"
+        title="Salary Range (₹)"
         count={(filters.salaryMin ? 1 : 0) + (filters.salaryMax ? 1 : 0)}
       >
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
             <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-xs text-slate-400">
-              $
+              ₹
             </span>
             <input
               type="number"
@@ -275,7 +271,7 @@ const JobFilters = ({ filters, onFilterChange, onClearAll, stats = {}, isOpen, o
           <span className="text-sm text-slate-400">—</span>
           <div className="relative flex-1">
             <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-xs text-slate-400">
-              $
+              ₹
             </span>
             <input
               type="number"
@@ -320,30 +316,6 @@ const JobFilters = ({ filters, onFilterChange, onClearAll, stats = {}, isOpen, o
             </div>
           );
         })()}
-      </FilterAccordion>
-
-      {/* Education */}
-      <FilterAccordion
-        title="Education"
-        count={filters.education?.length || 0}
-      >
-        <CheckboxGroup
-          options={EDUCATION_LEVELS}
-          selected={filters.education || []}
-          onChange={(val) => onFilterChange('education', val)}
-        />
-      </FilterAccordion>
-
-      {/* Industry */}
-      <FilterAccordion
-        title="Industry"
-        count={filters.industry?.length || 0}
-      >
-        <CheckboxGroup
-          options={COMPANY_INDUSTRIES}
-          selected={filters.industry || []}
-          onChange={(val) => onFilterChange('industry', val)}
-        />
       </FilterAccordion>
 
       {/* Posted Within */}

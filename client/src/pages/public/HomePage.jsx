@@ -23,26 +23,46 @@ import {
   Clapperboard,
   MoreHorizontal,
   ChevronRight,
+  Truck,
+  Hammer,
+  Utensils,
+  Wrench,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { usePreferences } from '../../hooks/usePreferences';
+import { useT } from '../../utils/i18n';
 import * as jobService from '../../api/jobService';
-import { COMPANY_INDUSTRIES } from '../../utils/constants';
+import { TN_JOB_CATEGORIES } from '../../utils/constants';
 import JobCard from '../../components/jobs/JobCard';
 import SkeletonCard from '../../components/common/SkeletonCard';
 
-/* ────────────────────────── Industry icon mapping ────────────────────────── */
-const INDUSTRY_ICONS = {
-  technology: Monitor,
-  finance: DollarSign,
-  healthcare: HeartPulse,
-  education: GraduationCap,
-  marketing: Megaphone,
-  retail: ShoppingBag,
+/* ────────────────────────── Category icon mapping ────────────────────────── */
+const CATEGORY_ICONS = {
+  'it-software': Monitor,
   manufacturing: Factory,
-  consulting: MessagesSquare,
-  media: Clapperboard,
+  'retail-sales': ShoppingBag,
+  'delivery-logistics': Truck,
+  'office-admin': MessagesSquare,
+  construction: Hammer,
+  healthcare: HeartPulse,
+  hospitality: Utensils,
+  education: GraduationCap,
+  'skilled-trades': Wrench,
   other: MoreHorizontal,
 };
+
+const POPULAR_TN_DISTRICTS = [
+  'Chennai',
+  'Coimbatore',
+  'Madurai',
+  'Tiruchirappalli',
+  'Salem',
+  'Tiruppur',
+  'Erode',
+  'Vellore',
+  'Thoothukudi',
+  'Hosur / Krishnagiri',
+];
 
 /* ──────────────────────── Animated counter hook ──────────────────────── */
 const useCountUp = (target, duration = 1500) => {
@@ -98,7 +118,7 @@ const AnimatedStat = ({ value, label, icon: Icon }) => {
 const HOW_IT_WORKS = {
   candidates: [
     { icon: Search, title: 'Browse Jobs', description: 'Search through hundreds of opportunities that match your skills and interests.' },
-    { icon: FileText, title: 'Apply with CV', description: 'Submit your application with your resume in just a few clicks.' },
+    { icon: FileText, title: 'Easy Apply', description: 'Submit your application in just a few taps — no resume needed.' },
     { icon: CheckCircle, title: 'Get Hired', description: 'Connect with top employers and land your dream job.' },
   ],
   companies: [
@@ -114,6 +134,8 @@ const HOW_IT_WORKS = {
 const HomePage = () => {
   const navigate = useNavigate();
   const { isAuthenticated, isCompany, isCandidate } = useAuth();
+  const { language } = usePreferences();
+  const t = useT(language);
 
   const [keyword, setKeyword] = useState('');
   const [location, setLocation] = useState('');
@@ -188,13 +210,13 @@ const HomePage = () => {
           {/* Left — text */}
           <div className="flex-1 text-center lg:text-left">
             <h1 className="text-4xl font-bold leading-tight text-slate-900 dark:text-white md:text-5xl">
-              Find Your Perfect{' '}
+              {t('heroTitlePrefix')}{' '}
               <span className="bg-linear-to-r from-primary-600 to-primary-400 bg-clip-text text-transparent">
-                Career Match
+                {t('heroTitleAccent')}
               </span>
             </h1>
             <p className="mt-5 max-w-xl text-lg text-slate-600 dark:text-slate-400 lg:mx-0 mx-auto">
-              Connect with top companies and discover opportunities that match your skills and ambitions.
+              {t('heroSubtitle')}
             </p>
 
             {/* Quick search bar */}
@@ -206,7 +228,7 @@ const HomePage = () => {
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Job title or keyword"
+                  placeholder={t('searchPlaceholder')}
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm outline-none transition-colors focus:border-primary-400 focus:ring-2 focus:ring-primary-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:focus:ring-primary-900"
@@ -216,7 +238,7 @@ const HomePage = () => {
                 <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Location"
+                  placeholder={t('locationPlaceholder')}
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm outline-none transition-colors focus:border-primary-400 focus:ring-2 focus:ring-primary-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:focus:ring-primary-900"
@@ -227,9 +249,37 @@ const HomePage = () => {
                 className="flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-700 active:bg-primary-800"
               >
                 <Search className="h-4 w-4" />
-                Search Jobs
+                {t('searchJobs')}
               </button>
             </form>
+
+            {/* Quick filter pills for mobile-first TN blue-collar discovery */}
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+              <Link
+                to="/jobs?walkIn=true"
+                className="rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+              >
+                Walk-in Interview
+              </Link>
+              <Link
+                to="/jobs?fresher=true"
+                className="rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+              >
+                {t('fresherJobs')}
+              </Link>
+              <Link
+                to="/jobs?qualification=below-10th,10th,12th"
+                className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-primary-300 hover:text-primary-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+              >
+                {t('tenthTwelfth')}
+              </Link>
+              <Link
+                to="/jobs?qualification=iti,diploma"
+                className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-primary-300 hover:text-primary-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+              >
+                {t('itiDiploma')}
+              </Link>
+            </div>
 
             {/* Animated stats */}
             <div className="mt-10 flex justify-center gap-10 lg:justify-start">
@@ -374,33 +424,33 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* ═══════ 4. BROWSE BY CATEGORY / INDUSTRY ═══════ */}
+      {/* ═══════ 4. BROWSE BY TN CATEGORY & DISTRICTS ═══════ */}
       <section className="bg-white py-16 dark:bg-slate-900 lg:py-20">
         <div className="mx-auto max-w-7xl px-4">
           <div className="mb-10 text-center">
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white md:text-3xl">
-              Explore by Industry
+              {t('exploreCategories')}
             </h2>
             <p className="mt-2 text-slate-500 dark:text-slate-400">
-              Find jobs in the industry that fits your expertise
+              {t('exploreCategoriesSub')}
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
-            {COMPANY_INDUSTRIES.map(({ value, label }) => {
-              const Icon = INDUSTRY_ICONS[value] || MoreHorizontal;
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            {TN_JOB_CATEGORIES.map(({ value, label }) => {
+              const Icon = CATEGORY_ICONS[value] || MoreHorizontal;
               const jobCount = stats?.byCategory?.[value] || null;
 
               return (
                 <Link
                   key={value}
-                  to={`/jobs?industry=${value}`}
-                  className="group flex flex-col items-center gap-3 rounded-xl border border-slate-200 bg-white p-5 transition-all hover:border-primary-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-800 dark:hover:border-primary-600"
+                  to={`/jobs?category=${value}`}
+                  className="group flex flex-col items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition-all hover:border-primary-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-800 dark:hover:border-primary-600"
                 >
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-50 transition-colors group-hover:bg-primary-100 dark:bg-primary-950/40 dark:group-hover:bg-primary-950/60">
-                    <Icon className="h-6 w-6 text-primary-600 dark:text-primary-400" />
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-50 transition-colors group-hover:bg-primary-100 dark:bg-primary-950/40 dark:group-hover:bg-primary-950/60">
+                    <Icon className="h-5 w-5 text-primary-600 dark:text-primary-400" />
                   </div>
-                  <span className="text-center text-sm font-medium text-slate-700 dark:text-slate-300">
+                  <span className="text-center text-xs font-medium text-slate-700 dark:text-slate-300 sm:text-sm">
                     {label}
                   </span>
                   {jobCount && (
@@ -411,6 +461,33 @@ const HomePage = () => {
                 </Link>
               );
             })}
+          </div>
+
+          {/* Popular Tamil Nadu Districts */}
+          <div className="mt-14">
+            <div className="mb-5 flex items-center justify-between">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                {t('browseDistricts')}
+              </h3>
+              <Link
+                to="/jobs"
+                className="text-sm font-medium text-primary-600 hover:underline dark:text-primary-400"
+              >
+                {t('viewAllDistricts')} →
+              </Link>
+            </div>
+            <div className="flex flex-wrap gap-2.5">
+              {POPULAR_TN_DISTRICTS.map((district) => (
+                <Link
+                  key={district}
+                  to={`/jobs?district=${encodeURIComponent(district)}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-primary-600 dark:hover:text-primary-400"
+                >
+                  <MapPin className="h-3.5 w-3.5 text-primary-500" />
+                  {district}
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
       </section>

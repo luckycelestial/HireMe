@@ -28,7 +28,7 @@ const DASHBOARD_ROUTES = {
 
 const Navbar = () => {
   const { user, isAuthenticated, isCompany, isAdmin, logout } = useAuth();
-  const { theme, setTheme } = usePreferences();
+  const { theme, setTheme, language, setLanguage } = usePreferences();
   const { unreadCount } = useNotifications();
   const { openSidebar } = useSidebar();
   const { pathname } = useLocation();
@@ -123,7 +123,7 @@ const Navbar = () => {
           <Link to="/" className={`flex items-center gap-2 ${hasSidebar ? 'lg:hidden' : ''}`}>
             <Briefcase className="h-6 w-6 text-primary-600" />
             <span className="text-lg font-bold text-slate-900 dark:text-white">
-              JobBoard
+              HireMe
             </span>
           </Link>
         </div>
@@ -142,6 +142,16 @@ const Navbar = () => {
 
         {/* Right */}
         <div className="flex items-center gap-2">
+          {/* EN / Tamil language toggle */}
+          <button
+            type="button"
+            onClick={() => setLanguage(language === 'ta' ? 'en' : 'ta')}
+            aria-label="Toggle language"
+            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+          >
+            {language === 'ta' ? 'EN' : 'தமிழ்'}
+          </button>
+
           {/* Dark mode toggle */}
           <button
             onClick={toggleTheme}

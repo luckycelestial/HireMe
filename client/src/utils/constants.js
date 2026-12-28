@@ -78,16 +78,16 @@ export const SALARY_CURRENCIES = [
 ];
 
 export const TN_JOB_CATEGORIES = [
-  { value: 'it-software', label: 'IT & Software' },
-  { value: 'manufacturing', label: 'Manufacturing & Factory' },
-  { value: 'retail-sales', label: 'Retail & Sales' },
-  { value: 'delivery-logistics', label: 'Delivery & Logistics' },
-  { value: 'office-admin', label: 'Office & Administration' },
+  { value: 'skilled-trades', label: 'Skilled Trades (Electrician, Plumber)' },
+  { value: 'delivery-logistics', label: 'Delivery & Driver' },
+  { value: 'manufacturing', label: 'Factory & Manufacturing' },
+  { value: 'retail-sales', label: 'Shop & Retail Sales' },
   { value: 'construction', label: 'Construction & Civil' },
-  { value: 'healthcare', label: 'Healthcare & Medical' },
-  { value: 'hospitality', label: 'Hospitality & Food' },
-  { value: 'education', label: 'Education & Teaching' },
-  { value: 'skilled-trades', label: 'Skilled Trades' },
+  { value: 'hospitality', label: 'Hotel & Food' },
+  { value: 'office-admin', label: 'Office & Accounts' },
+  { value: 'healthcare', label: 'Healthcare & Clinic' },
+  { value: 'education', label: 'Teaching & Tuition' },
+  { value: 'it-software', label: 'IT & Computer' },
   { value: 'other', label: 'Other Local Jobs' },
 ];
 

@@ -196,6 +196,14 @@ export const getAllJobs = async (req, res, next) => {
       filter.isFresherFriendly = true;
     }
 
+    if (req.query.walkIn === 'true') {
+      filter['contactOptions.isWalkIn'] = true;
+    }
+
+    if (req.query.noCv === 'true') {
+      filter.requireCv = false;
+    }
+
     // Skills filter (supports both ?skill= and ?skills=, comma-separated, case-insensitive)
     const rawSkill = req.query.skill || req.query.skills;
     if (typeof rawSkill === 'string' && rawSkill.trim()) {

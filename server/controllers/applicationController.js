@@ -90,9 +90,6 @@ export const applyToJob = async (req, res, next) => {
     }
 
     const data = pickFields(req.body, APPLICATION_ALLOWED_FIELDS);
-    if (job.requireCv !== false && !data.cvUrl) {
-      return sendError(res, 400, 'CV is required for this job.');
-    }
     data.candidate = req.user._id;
     data.job = jobId;
     data.company = job.company;

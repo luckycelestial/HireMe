@@ -39,7 +39,7 @@ const INITIAL_STATE = {
   category: 'other',
   qualification: 'any',
   isFresherFriendly: false,
-  requireCv: true,
+  requireCv: false,
   contactOptions: {
     allowPhone: false,
     phone: '',
@@ -516,7 +516,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                 </div>
               </div>
 
-              {/* Fresher & CV Toggles */}
+              {/* Fresher Toggle */}
               <div className="mb-4 space-y-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-700/40">
                 <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700 dark:text-slate-200">
                   <input
@@ -526,15 +526,6 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                     className="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
                   />
                   <span>Fresher Friendly Job</span>
-                </label>
-                <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700 dark:text-slate-200">
-                  <input
-                    type="checkbox"
-                    checked={form.requireCv}
-                    onChange={(e) => handleChange('requireCv', e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                  />
-                  <span>Require Resume / CV on Apply</span>
                 </label>
               </div>
 

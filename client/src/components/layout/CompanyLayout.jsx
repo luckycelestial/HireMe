@@ -59,7 +59,7 @@ export const CompanySidebar = () => {
       <div className="flex h-16 shrink-0 items-center px-5">
         <Link to="/" onClick={() => setSidebarOpen(false)} className="flex items-center gap-2">
           <Briefcase className="h-6 w-6 text-primary-600" />
-          <span className="text-lg font-bold text-slate-900 dark:text-white">JobBoard</span>
+          <span className="text-lg font-bold text-slate-900 dark:text-white">HireMe</span>
         </Link>
       </div>
 

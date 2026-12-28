@@ -837,6 +837,93 @@ const seedFull = async () => {
   // the dashboard's todayStats panel actually has data to display.
   console.log('Creating jobs...');
   const jobDataList = buildJobs(companyMap);
+  const TN_JOB_PRESETS = [
+    {
+      title: 'Delivery Executive / Bike Rider',
+      description: 'Urgent hiring for two-wheeler delivery riders for local parcel and grocery orders. Weekly incentives + fuel allowance provided. Immediate joining.',
+      skills: ['Two-Wheeler License', 'Smartphone', 'Local Routes'],
+      district: 'Chennai', city: 'Guindy', category: 'delivery-logistics', qualification: '10th', min: 18000, max: 26000, fresher: true, requireCv: false, experience: 'entry',
+    },
+    {
+      title: 'CNC Machine Operator / Lathe Turner',
+      description: 'Experienced or fresher CNC & VMC operators needed for precision auto-component manufacturing unit. Rotational shift + ESI/PF + canteen.',
+      skills: ['CNC', 'Lathe', 'Vernier Caliper'],
+      district: 'Coimbatore', city: 'Peelamedu', category: 'manufacturing', qualification: 'iti', min: 18000, max: 28000, fresher: true, requireCv: false, experience: 'entry',
+    },
+    {
+      title: 'Industrial Electrician & Maintenance Tech',
+      description: 'Hiring ITI / Diploma electricians for factory wiring, 3-phase panel maintenance, and DG set upkeep. Accommodation support available.',
+      skills: ['3-Phase Wiring', 'Motor Winding', 'Safety'],
+      district: 'Hosur / Krishnagiri', city: 'Hosur', category: 'skilled-trades', qualification: 'iti', min: 20000, max: 32000, fresher: false, requireCv: false, experience: 'mid',
+    },
+    {
+      title: 'LMV / HMV Commercial Driver',
+      description: 'Need licensed commercial van/tempo drivers for Tamil Nadu intra-district goods transport. Food allowance + overtime pay included.',
+      skills: ['LMV/HMV Badge', 'Safe Driving', 'Highway Routes'],
+      district: 'Madurai', city: 'Anna Nagar Madurai', category: 'delivery-logistics', qualification: 'below-10th', min: 19000, max: 28000, fresher: true, requireCv: false, experience: 'entry',
+    },
+    {
+      title: 'Garment Tailor & Quality Checker',
+      description: 'Export garment unit hiring power-table tailors, overlock operators, and fabric checkers. Day shift only with PF, ESI & bonus.',
+      skills: ['Power Table', 'Overlock', 'Quality Check'],
+      district: 'Tiruppur', city: 'Avinashi', category: 'manufacturing', qualification: 'below-10th', min: 15000, max: 24000, fresher: true, requireCv: false, experience: 'entry',
+    },
+    {
+      title: 'AC Mechanic & Plumbing Technician',
+      description: 'Split/window AC servicing, gas charging, and residential plumbing maintenance technicians required for field service.',
+      skills: ['AC Service', 'Plumbing', 'Customer Handling'],
+      district: 'Tiruchirappalli', city: 'Thillai Nagar', category: 'skilled-trades', qualification: 'iti', min: 18000, max: 30000, fresher: true, requireCv: false, experience: 'junior',
+    },
+    {
+      title: 'Warehouse Packer, Picker & Loader',
+      description: 'E-commerce fulfillment hub hiring warehouse helpers for scanning, packing, and dispatch loading. Day & night shifts available.',
+      skills: ['Packing', 'Inventory', 'Barcode Scan'],
+      district: 'Erode', city: 'Perundurai', category: 'delivery-logistics', qualification: '10th', min: 15000, max: 22000, fresher: true, requireCv: false, experience: 'entry',
+    },
+    {
+      title: 'Showroom Sales & Billing Executive',
+      description: 'Retail electronics & textile showroom looking for friendly sales staff and POS billing cashiers. Tamil fluency required.',
+      skills: ['Customer Sales', 'POS Billing', 'Tamil'],
+      district: 'Chennai', city: 'T. Nagar', category: 'retail-sales', qualification: '12th', min: 16000, max: 24000, fresher: true, requireCv: false, experience: 'entry',
+    },
+    {
+      title: 'Security Guard & Gate Supervisor',
+      description: '24x7 gated community & factory campus hiring disciplined security guards. Free uniform + ESI/PF.',
+      skills: ['Gate Security', 'Visitor Log', 'Shift Duty'],
+      district: 'Salem', city: 'Mettur', category: 'other', qualification: '10th', min: 14000, max: 21000, fresher: true, requireCv: false, experience: 'entry',
+    },
+    {
+      title: 'Hotel Cook, Parotta Master & Kitchen Helper',
+      description: 'Busy South Indian family restaurant hiring cooks, tea/parotta masters, and kitchen helpers. Free food & room provided.',
+      skills: ['South Indian Cooking', 'Hygiene', 'Fast Service'],
+      district: 'Madurai', city: 'Melur', category: 'hospitality', qualification: 'below-10th', min: 15000, max: 25000, fresher: true, requireCv: false, experience: 'entry',
+    },
+    {
+      title: 'Civil Site Supervisor & Mason Lead',
+      description: 'Residential & commercial building contractor hiring site supervisors to manage labor, materials, and daily progress.',
+      skills: ['Site Supervision', 'Measurement', 'Labor Mgmt'],
+      district: 'Coimbatore', city: 'Gandhipuram', category: 'construction', qualification: 'diploma', min: 22000, max: 35000, fresher: false, requireCv: true, experience: 'mid',
+    },
+    {
+      title: 'Tally Accounts & Office Assistant',
+      description: 'Distributor office needs billing & GST entry clerk with Tally Prime and MS Excel knowledge.',
+      skills: ['Tally Prime', 'GST Billing', 'MS Excel'],
+      district: 'Salem', city: 'Attur', category: 'office-admin', qualification: 'ug', min: 16000, max: 25000, fresher: true, requireCv: true, experience: 'junior',
+    },
+    {
+      title: 'Clinic Helper & Pharmacy Assistant',
+      description: 'Multi-specialty clinic hiring front-desk helper and medical store assistant for medicine dispensing and patient support.',
+      skills: ['Pharmacy Billing', 'Patient Care', 'Tamil & English'],
+      district: 'Chennai', city: 'Velachery', category: 'healthcare', qualification: '12th', min: 15000, max: 24000, fresher: true, requireCv: false, experience: 'entry',
+    },
+    {
+      title: 'Junior IT Support & CCTV Technician',
+      description: 'System & network support technician for CCTV installation, desktop troubleshooting, and office Wi-Fi setup.',
+      skills: ['CCTV Setup', 'Hardware', 'Networking'],
+      district: 'Coimbatore', city: 'Saravanampatti', category: 'it-software', qualification: 'diploma', min: 18000, max: 28000, fresher: true, requireCv: true, experience: 'entry',
+    },
+  ];
+
   const jobs = [];
   for (const [index, data] of jobDataList.entries()) {
     let createdAt;
@@ -849,7 +936,33 @@ const seedFull = async () => {
     } else {
       createdAt = daysAgo(30, 60);
     }
-    const job = await Job.create({ ...data, createdAt, updatedAt: createdAt });
+    const preset = TN_JOB_PRESETS[index % TN_JOB_PRESETS.length];
+    const isBlueCollarOverride = index < 17;
+    const tnJobData = {
+      ...data,
+      title: isBlueCollarOverride ? preset.title : data.title,
+      description: isBlueCollarOverride ? preset.description : data.description,
+      skills: isBlueCollarOverride ? preset.skills : data.skills,
+      experience: isBlueCollarOverride ? preset.experience : data.experience,
+      district: preset.district,
+      city: preset.city,
+      location: `${preset.city}, ${preset.district}, Tamil Nadu`,
+      category: preset.category,
+      qualification: preset.qualification,
+      isFresherFriendly: preset.fresher,
+      requireCv: preset.requireCv,
+      salary: { min: preset.min, max: preset.max, currency: 'INR', period: 'monthly' },
+      contactOptions: {
+        allowPhone: true,
+        phone: '+91 98400 12345',
+        allowWhatsapp: true,
+        whatsapp: '+91 98400 12345',
+        isWalkIn: index % 2 === 0,
+        walkInAddress: index % 2 === 0 ? `${preset.city}, ${preset.district}, Tamil Nadu` : '',
+        walkInTiming: index % 2 === 0 ? 'Mon-Sat, 9:30 AM - 4:30 PM' : '',
+      },
+    };
+    const job = await Job.create({ ...tnJobData, createdAt, updatedAt: createdAt });
     jobs.push(job);
   }
 
