@@ -315,7 +315,7 @@ const JobListPage = () => {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
       {/* 1. Full-Bleed Gradient Hero Canvas */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-primary-700 via-primary-600 to-emerald-600 px-4 pt-5 pb-14 text-white sm:px-6 sm:pt-8 sm:pb-16 lg:px-8 dark:from-slate-900 dark:via-primary-950 dark:to-emerald-950">
+      <section className="relative overflow-hidden bg-gradient-to-br from-primary-700 via-primary-600 to-emerald-600 px-4 pt-20 pb-14 text-white sm:px-6 sm:pt-24 sm:pb-16 lg:px-8 dark:from-slate-900 dark:via-primary-950 dark:to-emerald-950">
         {/* Subtle ambient radial glow */}
         <div
           aria-hidden="true"

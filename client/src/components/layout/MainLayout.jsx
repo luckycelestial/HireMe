@@ -19,6 +19,8 @@ const MainLayout = () => {
       : 'lg:pl-64'
     : '';
 
+  const isHomeHero = pathname === '/';
+
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#main-content" className="skip-to-content">
@@ -28,7 +30,10 @@ const MainLayout = () => {
       {showSidebar && isCompany && <CompanySidebar />}
       {showSidebar && isCandidate && <CandidateSidebar />}
       <Navbar />
-      <main id="main-content" className={`grow pt-16 pb-20 lg:pb-0 ${contentOffsetClass}`}>
+      <main
+        id="main-content"
+        className={`grow ${isHomeHero ? '' : 'pt-16'} pb-20 lg:pb-0 ${contentOffsetClass}`}
+      >
         <ErrorBoundary>
           <div key={pathname} className="animate-fade-in">
             <Outlet />
