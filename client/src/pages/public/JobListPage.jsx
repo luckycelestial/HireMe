@@ -232,24 +232,23 @@ const JobListPage = () => {
         toast.error('Please login to save jobs');
         return;
       }
+      const wasSaved = savedJobIds.has(jobId);
       try {
         await toggleSaveJob(jobId);
         setSavedJobIds((prev) => {
           const next = new Set(prev);
-          if (next.has(jobId)) {
-            next.delete(jobId);
-            toast.success('Job removed from saved');
-          } else {
-            next.add(jobId);
-            toast.success('Job saved');
-          }
+          if (wasSaved) next.delete(jobId);
+          else next.add(jobId);
           return next;
+        });
+        toast.success(wasSaved ? 'Job removed from saved' : 'Job saved', {
+          id: `save-${jobId}`,
         });
       } catch {
         toast.error('Failed to save job');
       }
     },
-    [isAuthenticated],
+    [isAuthenticated, savedJobIds],
   );
 
   const handleRemoveFilter = useCallback(
