@@ -17,7 +17,6 @@ import { resolveLocationAlias } from '../../utils/locationAliases';
 import { useAuth } from '../../hooks/useAuth';
 import { usePreferences } from '../../hooks/usePreferences';
 import { useNotifications } from '../../hooks/useNotifications';
-import { useSidebar } from '../../hooks/useSidebar';
 import { getInitials } from '../../utils/helpers';
 import RoleBadge from '../common/RoleBadge';
 import NotificationDropdown from '../notifications/NotificationDropdown';
@@ -32,7 +31,6 @@ const Navbar = () => {
   const { user, isAuthenticated, isCompany, isAdmin, logout } = useAuth();
   const { theme, setTheme, language, setLanguage } = usePreferences();
   const { unreadCount } = useNotifications();
-  const { openSidebar } = useSidebar();
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
@@ -101,7 +99,7 @@ const Navbar = () => {
   };
 
   const dashboardLink = user ? DASHBOARD_ROUTES[user.role] || '/' : '/';
-  const hasSidebar = Boolean(openSidebar);
+  const hasSidebar = isAuthenticated && pathname !== '/';
   const sidebarOffsetClass = hasSidebar ? (isAdmin ? 'lg:left-70' : 'lg:left-64') : '';
 
   return (
@@ -113,17 +111,8 @@ const Navbar = () => {
             hasSidebar ? 'w-full' : 'mx-auto max-w-7xl'
           }`}
         >
-        {/* Left — Sidebar trigger (dashboards only, mobile only) + Logo */}
+        {/* Left — Logo */}
         <div className="flex items-center gap-2">
-          {openSidebar && (
-            <button
-              onClick={openSidebar}
-              aria-label="Open dashboard sidebar"
-              className="-ml-1 rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 lg:hidden dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-          )}
           <Link to="/" className={`flex items-center gap-2 ${hasSidebar ? 'lg:hidden' : ''}`}>
             <Briefcase className="h-6 w-6 text-primary-600" />
             <span className="text-lg font-bold text-slate-900 dark:text-white">
