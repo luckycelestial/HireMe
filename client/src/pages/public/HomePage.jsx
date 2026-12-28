@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { resolveLocationAlias, getKeywordSuggestions, getLocationSuggestions } from '../../utils/locationAliases';
+import { resolveLocationAlias, getKeywordSuggestions } from '../../utils/locationAliases';
 import {
   Search,
   MapPin,
@@ -138,9 +138,7 @@ const HomePage = () => {
   const t = useT(language);
 
   const [keyword, setKeyword] = useState('');
-  const [location, setLocation] = useState('');
   const [showKeywordMenu, setShowKeywordMenu] = useState(false);
-  const [showLocationMenu, setShowLocationMenu] = useState(false);
   const [featuredJobs, setFeaturedJobs] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -180,12 +178,10 @@ const HomePage = () => {
       e.preventDefault();
       const params = new URLSearchParams();
       const resolvedKeyword = resolveLocationAlias(keyword);
-      const resolvedLocation = resolveLocationAlias(location);
       if (resolvedKeyword) params.set('search', resolvedKeyword);
-      if (resolvedLocation) params.set('location', resolvedLocation);
       navigate(`/jobs?${params.toString()}`);
     },
-    [keyword, location, navigate],
+    [keyword, navigate],
   );
 
   /* ─── Dashboard redirect helper ─── */
@@ -266,45 +262,6 @@ const HomePage = () => {
                             <Briefcase className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
                           )}
                           <span className="truncate">{item.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  );
-                })()}
-              </div>
-              <div className="relative flex-1">
-                <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder={t('locationPlaceholder')}
-                  value={location}
-                  onFocus={() => setShowLocationMenu(true)}
-                  onBlur={() => setTimeout(() => setShowLocationMenu(false), 150)}
-                  onChange={(e) => {
-                    setLocation(e.target.value);
-                    setShowLocationMenu(true);
-                  }}
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm outline-none transition-colors focus:border-primary-400 focus:ring-2 focus:ring-primary-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:focus:ring-primary-900"
-                />
-                {showLocationMenu && location.trim().length > 0 && (() => {
-                  const suggestions = getLocationSuggestions(location);
-                  if (suggestions.length === 0) return null;
-                  return (
-                    <div className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800">
-                      {suggestions.map((loc) => (
-                        <button
-                          key={loc}
-                          type="button"
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => {
-                            setLocation(loc);
-                            setShowLocationMenu(false);
-                            navigate(`/jobs?district=${encodeURIComponent(loc)}`);
-                          }}
-                          className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 hover:bg-primary-50 dark:text-slate-200 dark:hover:bg-slate-700"
-                        >
-                          <MapPin className="h-3.5 w-3.5 shrink-0 text-primary-500" />
-                          <span className="truncate">{loc}</span>
                         </button>
                       ))}
                     </div>
