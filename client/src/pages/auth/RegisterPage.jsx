@@ -276,9 +276,9 @@ const RegisterPage = () => {
   const renderStepOne = () => (
     <div className="step-content">
       <div className="mb-8 text-center">
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Join JobBoard</h1>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Join HireMe</h1>
         <p className="mt-2 text-slate-500 dark:text-slate-400">
-          Choose how you want to use JobBoard
+          Choose how you want to use HireMe
         </p>
       </div>
 

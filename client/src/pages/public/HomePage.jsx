@@ -156,11 +156,14 @@ const HomePage = () => {
         if (statsRes?.data) setStats(statsRes.data);
 
         const jobs = jobsRes?.data || [];
-        if (jobs.length > 0) {
-          setFeaturedJobs(jobs);
+        if (jobs.length >= 6) {
+          setFeaturedJobs(jobs.slice(0, 6));
         } else {
           const latestRes = await jobService.getAllJobs({ limit: 6 }).catch(() => null);
-          setFeaturedJobs(latestRes?.data || []);
+          const latest = latestRes?.data || [];
+          const seen = new Set(jobs.map((j) => j._id));
+          const merged = [...jobs, ...latest.filter((j) => !seen.has(j._id))].slice(0, 6);
+          setFeaturedJobs(merged);
         }
       } catch {
         /* Fallback: empty state */
@@ -468,8 +471,8 @@ const HomePage = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            {TN_JOB_CATEGORIES.map(({ value, label }) => {
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
+            {TN_JOB_CATEGORIES.slice(0, 10).map(({ value, label }) => {
               const Icon = CATEGORY_ICONS[value] || MoreHorizontal;
               const jobCount = stats?.byCategory?.[value] || null;
 
@@ -503,7 +506,7 @@ const HomePage = () => {
               </h3>
               <Link
                 to="/jobs"
-                className="text-sm font-medium text-primary-600 hover:underline dark:text-primary-400"
+                className="shrink-0 whitespace-nowrap text-sm font-medium text-primary-600 hover:underline dark:text-primary-400"
               >
                 {t('viewAllDistricts')} →
               </Link>

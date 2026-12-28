@@ -132,8 +132,8 @@ const Navbar = () => {
           </Link>
         </div>
 
-        {/* Center — Persistent search bar (inner pages only; Home & /jobs have their own hero/main search) */}
-        {!isCompany && !isAdmin && pathname !== '/' && pathname !== '/jobs' && !pathname.startsWith('/login') && !pathname.startsWith('/register') && (
+        {/* Center — Persistent search bar (public inner pages only so mobile dashboard headers never squish) */}
+        {!isCompany && !isAdmin && !hasSidebar && pathname !== '/' && pathname !== '/jobs' && !pathname.startsWith('/login') && !pathname.startsWith('/register') && (
           <form
             onSubmit={(e) => {
               e.preventDefault();

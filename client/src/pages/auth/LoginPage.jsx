@@ -108,7 +108,7 @@ const LoginPage = () => {
             Welcome Back
           </h1>
           <p className="mt-2 text-slate-500 dark:text-slate-400">
-            Sign in to your JobBoard account
+            Sign in to your HireMe account
           </p>
         </div>
 
@@ -205,7 +205,7 @@ const LoginPage = () => {
         <div className="mt-6">
           <div className="relative flex items-center justify-center">
             <div className="w-full border-t border-slate-200 dark:border-slate-700" />
-            <span className="bg-white px-3 text-xs font-medium uppercase tracking-wider text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+            <span className="shrink-0 whitespace-nowrap bg-white px-3 text-xs font-medium uppercase tracking-wider text-slate-400 dark:bg-slate-800 dark:text-slate-500">
               Quick Demo Login
             </span>
             <div className="w-full border-t border-slate-200 dark:border-slate-700" />
