@@ -12,7 +12,7 @@ const MainLayout = () => {
   const { pathname } = useLocation();
   const { isAuthenticated, isAdmin, isCompany, isCandidate } = useAuth();
 
-  const showSidebar = isAuthenticated && pathname !== '/';
+  const showSidebar = isAuthenticated && (isCandidate || pathname !== '/');
   const contentOffsetClass = showSidebar
     ? isAdmin
       ? 'lg:pl-70'

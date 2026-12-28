@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 
 /* Layouts */
@@ -27,7 +27,6 @@ const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
 
 /* Public Pages */
-const HomePage = lazy(() => import('./pages/public/HomePage'));
 const JobListPage = lazy(() => import('./pages/public/JobListPage'));
 const JobDetailPage = lazy(() => import('./pages/public/JobDetailPage'));
 const CompanyProfilePage = lazy(() => import('./pages/public/CompanyProfilePage'));
@@ -45,7 +44,6 @@ const JobApplicationsPage = lazy(() => import('./pages/company/JobApplicationsPa
 const CompanyAnalyticsPage = lazy(() => import('./pages/company/CompanyAnalyticsPage'));
 
 /* Candidate Pages */
-const CandidateDashboard = lazy(() => import('./pages/candidate/CandidateDashboard'));
 const MyApplicationsPage = lazy(() => import('./pages/candidate/MyApplicationsPage'));
 const SavedJobsPage = lazy(() => import('./pages/candidate/SavedJobsPage'));
 const CandidateProfilePage = lazy(() => import('./pages/candidate/CandidateProfilePage'));
@@ -53,7 +51,6 @@ const CandidateProfilePage = lazy(() => import('./pages/candidate/CandidateProfi
 /* Settings Pages */
 const ProfileSettingsPage = lazy(() => import('./pages/settings/ProfileSettingsPage'));
 const AccountSettingsPage = lazy(() => import('./pages/settings/AccountSettingsPage'));
-const NotificationSettingsPage = lazy(() => import('./pages/settings/NotificationSettingsPage'));
 
 /* Admin Pages */
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
@@ -96,7 +93,7 @@ const App = () => {
         <Routes>
         {/* Public routes */}
         <Route element={<MainLayout />}>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={<JobListPage />} />
           <Route path="/jobs" element={<JobListPage />} />
           <Route path="/jobs/:slug" element={<JobDetailPage />} />
           <Route path="/company/:id" element={<CompanyProfilePage />} />
@@ -121,7 +118,7 @@ const App = () => {
         <Route element={<CandidateRoute />}>
           <Route element={<MainLayout />}>
             <Route element={<CandidateLayout />}>
-              <Route path="/candidate/dashboard" element={<CandidateDashboard />} />
+              <Route path="/candidate/dashboard" element={<Navigate to="/" replace />} />
               <Route path="/candidate/applications" element={<MyApplicationsPage />} />
               <Route path="/candidate/saved-jobs" element={<SavedJobsPage />} />
               <Route path="/candidate/profile" element={<CandidateProfilePage />} />
@@ -162,9 +159,10 @@ const App = () => {
         <Route element={<ProtectedRoute />}>
           <Route element={<MainLayout />}>
             <Route element={<SettingsLayout />}>
+              <Route path="/settings" element={<Navigate to="/settings/account" replace />} />
               <Route path="/settings/profile" element={<ProfileSettingsPage />} />
               <Route path="/settings/account" element={<AccountSettingsPage />} />
-              <Route path="/settings/notifications" element={<NotificationSettingsPage />} />
+              <Route path="/settings/notifications" element={<Navigate to="/settings/account#notifications" replace />} />
             </Route>
           </Route>
         </Route>

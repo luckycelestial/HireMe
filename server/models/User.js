@@ -178,6 +178,14 @@ const userSchema = new mongoose.Schema(
       enum: ['en', 'ta'],
       default: 'en',
     },
+    canPostJobs: {
+      type: Boolean,
+      default: false,
+    },
+    adAccessExpiresAt: {
+      type: Date,
+      default: null,
+    },
     verificationStatus: {
       type: String,
       enum: ['unverified', 'pending', 'verified', 'rejected'],
@@ -211,6 +219,7 @@ const userSchema = new mongoose.Schema(
 // Indexes (email index is already created by `unique: true` in schema definition)
 userSchema.index({ role: 1 });
 userSchema.index({ isActive: 1 });
+userSchema.index({ canPostJobs: 1 });
 userSchema.index({ verificationStatus: 1 });
 userSchema.index({ district: 1 });
 userSchema.index({ skills: 1 });

@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { EXPERIENCE_LEVELS } from '../../utils/constants';
-import { getInitials } from '../../utils/helpers';
+import { getInitials, resolveMediaUrl } from '../../utils/helpers';
 
 const CandidateProfilePage = () => {
   const { user } = useAuth();
@@ -39,7 +39,7 @@ const CandidateProfilePage = () => {
         <div className="flex items-center gap-4">
           {user.avatar ? (
             <img
-              src={user.avatar}
+              src={resolveMediaUrl(user.avatar)}
               alt={`${user.firstName} ${user.lastName}`}
               className="h-16 w-16 rounded-full border border-slate-200 object-cover dark:border-slate-700"
             />

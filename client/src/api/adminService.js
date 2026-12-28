@@ -18,6 +18,9 @@ export const updateUserStatus = (id, data) =>
 export const updateUserRole = (id, data) =>
   axiosInstance.patch(`/admin/users/${id}/role`, data).then((res) => res.data);
 
+export const updateUserAdAccess = (id, data) =>
+  axiosInstance.patch(`/admin/users/${id}/ad-access`, data).then((res) => res.data);
+
 export const deleteUser = (id) =>
   axiosInstance.delete(`/admin/users/${id}`).then((res) => res.data);
 

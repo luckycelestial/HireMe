@@ -320,6 +320,59 @@ export const updateUserRole = async (req, res, next) => {
 };
 
 /**
+ * @desc    Grant or revoke paid job-posting (ad) access for a company
+ * @route   PATCH /api/admin/users/:id/ad-access
+ * @access  Admin only
+ */
+export const updateCompanyAdAccess = async (req, res, next) => {
+  try {
+    const { canPostJobs, durationDays } = req.body;
+    if (typeof canPostJobs !== 'boolean') {
+      return sendError(res, 400, 'canPostJobs must be a boolean.');
+    }
+
+    const user = await User.findById(req.params.id).select('-password');
+    if (!user) {
+      return sendError(res, 404, 'User not found.');
+    }
+    if (user.role !== 'company') {
+      return sendError(res, 400, 'Ad posting access can only be configured for company accounts.');
+    }
+
+    user.canPostJobs = canPostJobs;
+    if (canPostJobs && durationDays) {
+      user.adAccessExpiresAt = new Date(Date.now() + Number(durationDays) * 24 * 60 * 60 * 1000);
+    } else {
+      user.adAccessExpiresAt = null;
+    }
+
+    await user.save();
+
+    await createNotification({
+      recipient: user._id,
+      sender: req.user._id,
+      type: 'account_update',
+      title: canPostJobs ? 'Ad Posting Access Activated' : 'Ad Posting Access Paused',
+      message: canPostJobs
+        ? user.adAccessExpiresAt
+          ? `Your employer ad posting access is active until ${user.adAccessExpiresAt.toLocaleDateString('en-IN')}.`
+          : 'Your employer ad posting access has been activated by Admin.'
+        : 'Your employer ad posting access has been paused by Admin.',
+      link: '/company/jobs/create',
+    }).catch(() => {});
+
+    sendSuccess(
+      res,
+      200,
+      { user },
+      canPostJobs ? 'Company ad posting access enabled' : 'Company ad posting access disabled'
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * @desc    Delete a user and cascade all related data
  * @route   DELETE /api/admin/users/:id
  * @access  Admin only

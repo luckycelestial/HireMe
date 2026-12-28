@@ -18,20 +18,31 @@ import {
 import { useAuth } from '../../hooks/useAuth';
 import { usePreferences } from '../../hooks/usePreferences';
 import { useT } from '../../utils/i18n';
+import { resolveMediaUrl } from '../../utils/helpers';
 
 const GUEST_ITEMS = [
-  { to: '/', labelKey: 'home', icon: Home, match: (p) => p === '/' },
-  { to: '/jobs', labelKey: 'jobs', icon: Search, match: (p) => p.startsWith('/jobs') },
+  { to: '/', labelKey: 'home', icon: Home, match: (p) => p === '/' || p.startsWith('/jobs') },
   { to: '/login', labelKey: 'login', icon: LogIn, match: (p) => p === '/login' },
   { to: '/register', labelKey: 'register', icon: UserPlus, match: (p) => p === '/register' },
 ];
 
 const CANDIDATE_ITEMS = [
-  { to: '/candidate/dashboard', labelKey: 'home', icon: LayoutDashboard, match: (p) => p === '/candidate/dashboard' },
-  { to: '/jobs', labelKey: 'jobs', icon: Search, match: (p) => p.startsWith('/jobs') },
+  { to: '/', labelKey: 'home', icon: Home, match: (p) => p === '/' || p.startsWith('/jobs') },
   { to: '/candidate/applications', labelKey: 'applied', icon: FileText, match: (p) => p.startsWith('/candidate/applications') },
+  {
+    to: '/settings/profile',
+    labelKey: 'profile',
+    icon: User,
+    featured: true,
+    match: (p) => p.startsWith('/settings/profile') || p.startsWith('/candidate/profile'),
+  },
   { to: '/candidate/saved-jobs', labelKey: 'saved', icon: Heart, match: (p) => p.startsWith('/candidate/saved-jobs') },
-  { to: '/settings/profile', labelKey: 'profile', icon: User, match: (p) => p.startsWith('/settings') || p.startsWith('/candidate/profile') },
+  {
+    to: '/settings/account',
+    labelKey: 'settings',
+    icon: Settings,
+    match: (p) => p === '/settings' || p.startsWith('/settings/account') || p.startsWith('/settings/notifications'),
+  },
 ];
 
 const COMPANY_ITEMS = [
@@ -59,7 +70,7 @@ const ADMIN_ITEMS = [
 
 const MobileBottomNav = () => {
   const { pathname } = useLocation();
-  const { isAuthenticated, isCandidate, isCompany, isAdmin } = useAuth();
+  const { user, isAuthenticated, isCandidate, isCompany, isAdmin } = useAuth();
   const { language } = usePreferences();
   const t = useT(language);
 
@@ -82,8 +93,46 @@ const MobileBottomNav = () => {
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <div className="mx-auto flex h-16 max-w-lg items-center justify-around px-1">
-        {items.map(({ to, labelKey, icon: Icon, match }) => {
+        {items.map(({ to, labelKey, icon: Icon, featured, match }) => {
           const active = match(pathname);
+          if (featured) {
+            return (
+              <Link
+                key={to}
+                to={to}
+                aria-current={active ? 'page' : undefined}
+                className="flex min-w-0 flex-1 flex-col items-center justify-center pb-1"
+              >
+                <div
+                  className={`-mt-4 flex h-11 w-11 items-center justify-center overflow-hidden rounded-full shadow-md ring-4 ring-white transition-transform dark:ring-slate-900 ${
+                    active
+                      ? 'scale-105 bg-primary-700 text-white'
+                      : 'bg-primary-600 text-white hover:bg-primary-700'
+                  }`}
+                >
+                  {user?.avatar ? (
+                    <img
+                      src={resolveMediaUrl(user.avatar)}
+                      alt={user.firstName || 'Profile'}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <Icon className="h-5 w-5 stroke-[2.25]" />
+                  )}
+                </div>
+                <span
+                  className={`mt-0.5 truncate text-[11px] font-semibold ${
+                    active
+                      ? 'text-primary-600 dark:text-primary-400'
+                      : 'text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {t(labelKey)}
+                </span>
+              </Link>
+            );
+          }
+
           return (
             <Link
               key={to}

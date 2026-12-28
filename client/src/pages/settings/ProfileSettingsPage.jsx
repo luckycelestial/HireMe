@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth';
 import * as authService from '../../api/authService';
 import * as uploadService from '../../api/uploadService';
 import * as userService from '../../api/userService';
+import { resolveMediaUrl } from '../../utils/helpers';
 import TagInput from '../../components/common/TagInput';
 import CharacterCounter from '../../components/common/CharacterCounter';
 import {
@@ -146,8 +147,14 @@ const ProfileSettingsPage = () => {
     try {
       const res = await uploadService.uploadImage(file, formData.avatar);
       const url = res?.data?.url || res?.url;
-      setFormData((prev) => ({ ...prev, avatar: url }));
-      toast.success('Photo uploaded!');
+      if (url) {
+        const profileRes = await authService.updateProfile({ avatar: url });
+        const updatedUser = profileRes?.data?.user || profileRes?.user;
+        if (updatedUser) updateUser(updatedUser);
+        setFormData((prev) => ({ ...prev, avatar: url }));
+        setInitialData((prev) => (prev ? { ...prev, avatar: url } : prev));
+      }
+      toast.success('Profile photo saved!');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to upload photo.');
     } finally {
@@ -164,8 +171,14 @@ const ProfileSettingsPage = () => {
     try {
       const res = await uploadService.uploadImage(file, formData.companyLogo);
       const url = res?.data?.url || res?.url;
-      setFormData((prev) => ({ ...prev, companyLogo: url }));
-      toast.success('Logo uploaded!');
+      if (url) {
+        const profileRes = await authService.updateProfile({ companyLogo: url });
+        const updatedUser = profileRes?.data?.user || profileRes?.user;
+        if (updatedUser) updateUser(updatedUser);
+        setFormData((prev) => ({ ...prev, companyLogo: url }));
+        setInitialData((prev) => (prev ? { ...prev, companyLogo: url } : prev));
+      }
+      toast.success('Company logo saved!');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to upload logo.');
     } finally {
@@ -292,7 +305,7 @@ const ProfileSettingsPage = () => {
           <div className="relative">
             {formData.avatar ? (
               <img
-                src={formData.avatar}
+                src={resolveMediaUrl(formData.avatar)}
                 alt="Avatar"
                 className="h-24 w-24 rounded-full border-2 border-slate-200 object-cover dark:border-slate-600"
               />
@@ -562,7 +575,7 @@ const ProfileSettingsPage = () => {
               <div className="flex items-center gap-4">
                 {formData.companyLogo ? (
                   <img
-                    src={formData.companyLogo}
+                    src={resolveMediaUrl(formData.companyLogo)}
                     alt="Company logo"
                     className="h-16 w-16 rounded-lg border border-slate-200 object-contain dark:border-slate-600"
                   />

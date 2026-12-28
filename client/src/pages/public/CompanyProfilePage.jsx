@@ -16,7 +16,7 @@ import {
 import { Linkedin, Twitter, Facebook } from '../../components/common/SocialIcons';
 import * as userService from '../../api/userService';
 import { useAuth } from '../../hooks/useAuth';
-import { formatSalary, getJobTypeColor, truncateText } from '../../utils/helpers';
+import { formatSalary, getJobTypeColor, truncateText, resolveMediaUrl } from '../../utils/helpers';
 import { formatDate, formatRelativeDate, isExpired, daysUntil } from '../../utils/formatDate';
 import { COMPANY_INDUSTRIES, JOB_TYPES } from '../../utils/constants';
 
@@ -264,7 +264,7 @@ const CompanyProfilePage = () => {
             {/* Company logo */}
             {company.companyLogo ? (
               <img
-                src={company.companyLogo}
+                src={resolveMediaUrl(company.companyLogo)}
                 alt={company.companyName}
                 className="h-20 w-20 shrink-0 rounded-xl border-4 border-white/20 object-cover shadow-lg"
               />

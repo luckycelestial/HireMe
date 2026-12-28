@@ -4,7 +4,7 @@ const fileAssetSchema = new mongoose.Schema(
   {
     storageProvider: {
       type: String,
-      enum: ['google_drive', 'cloudinary'],
+      enum: ['google_drive', 'cloudinary', 'inline_db'],
       required: true,
     },
     driveFileId: {
@@ -14,6 +14,10 @@ const fileAssetSchema = new mongoose.Schema(
     cloudinaryPublicId: {
       type: String,
       trim: true,
+    },
+    data: {
+      type: Buffer,
+      select: false,
     },
     url: {
       type: String,

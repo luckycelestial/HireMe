@@ -88,3 +88,31 @@ export const buildQueryString = (params) => {
   if (filtered.length === 0) return '';
   return `?${new URLSearchParams(Object.fromEntries(filtered)).toString()}`;
 };
+
+/**
+ * Resolves uploaded API file paths against the configured backend origin
+ * so avatars and company logos work across separate frontend/API deployments.
+ */
+export const resolveMediaUrl = (url) => {
+  if (!url || typeof url !== 'string') return '';
+  if (/^(https?:|data:|blob:)/i.test(url)) return url;
+  if (url.startsWith('/api')) {
+    const apiBase = import.meta.env.VITE_API_URL || '/api';
+    if (/^https?:\/\//i.test(apiBase)) {
+      return `${apiBase.replace(/\/api\/?$/, '')}${url}`;
+    }
+  }
+  return url;
+};
+
+/**
+ * Returns true if a company user currently has active admin-approved ad access.
+ */
+export const hasValidAdAccess = (user) => {
+  if (!user || user.role !== 'company') return false;
+  if (!user.canPostJobs) return false;
+  if (user.adAccessExpiresAt && new Date(user.adAccessExpiresAt) < new Date()) {
+    return false;
+  }
+  return true;
+};

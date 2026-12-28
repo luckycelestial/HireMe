@@ -14,7 +14,7 @@ import { useAuth } from '../../hooks/useAuth';
 import * as userService from '../../api/userService';
 import StatCard from '../../components/common/StatCard';
 import StatusBadge from '../../components/common/StatusBadge';
-import { getInitials } from '../../utils/helpers';
+import { getInitials, hasValidAdAccess, resolveMediaUrl } from '../../utils/helpers';
 
 const APPLICATION_STATUS_COLORS = {
   pending: { bg: 'bg-amber-400', label: 'Pending' },
@@ -234,7 +234,7 @@ const RecentApplications = ({ applications }) => {
             {/* Candidate avatar */}
             {app.candidate?.avatar ? (
               <img
-                src={app.candidate.avatar}
+                src={resolveMediaUrl(app.candidate.avatar)}
                 alt={`${app.candidate.firstName} ${app.candidate.lastName}`}
                 className="h-9 w-9 rounded-full object-cover"
               />
@@ -429,6 +429,25 @@ const CompanyDashboard = () => {
           {formattedDate} — Here's what's happening with your job listings.
         </p>
       </div>
+
+      {!hasValidAdAccess(user) && (
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/80 p-4 sm:flex-row sm:items-center dark:border-amber-800/60 dark:bg-amber-950/20">
+          <div>
+            <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
+              Ad Posting Access Inactive
+            </p>
+            <p className="text-xs text-amber-700 dark:text-amber-300">
+              Complete employer payment and request Admin activation to publish new job ads.
+            </p>
+          </div>
+          <Link
+            to="/company/jobs/create"
+            className="shrink-0 rounded-lg bg-amber-600 px-3.5 py-2 text-center text-xs font-semibold text-white transition-colors hover:bg-amber-700"
+          >
+            View Activation Steps
+          </Link>
+        </div>
+      )}
 
       {/* 2. Stats grid */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">

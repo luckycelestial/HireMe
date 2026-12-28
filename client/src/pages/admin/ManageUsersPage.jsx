@@ -8,6 +8,7 @@ import {
   FileText,
   X,
   AlertTriangle,
+  Megaphone,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import * as adminService from '../../api/adminService';
@@ -23,7 +24,7 @@ import EmptyState from '../../components/common/EmptyState';
 import SkeletonTable from '../../components/common/SkeletonTable';
 import ActionsMenu from '../../components/common/ActionsMenu';
 import ModalPortal from '../../components/common/ModalPortal';
-import { getInitials } from '../../utils/helpers';
+import { getInitials, resolveMediaUrl, hasValidAdAccess } from '../../utils/helpers';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -49,7 +50,7 @@ const SORT_OPTIONS = [
 
 /* ─────────────────── Actions Dropdown ─────────────────── */
 
-const ActionsDropdown = ({ onViewDetails, onChangeRole, onDelete, isSelf }) => (
+const ActionsDropdown = ({ onViewDetails, onChangeRole, onManageAdAccess, onDelete, isSelf, isCompany }) => (
   <ActionsMenu>
     {({ close }) => (
       <>
@@ -63,6 +64,18 @@ const ActionsDropdown = ({ onViewDetails, onChangeRole, onDelete, isSelf }) => (
         >
           <Eye className="h-4 w-4" /> View Details
         </button>
+        {isCompany && (
+          <button
+            onClick={() => {
+              close();
+              onManageAdAccess();
+            }}
+            className="flex w-full items-center gap-2 px-3 py-2 text-sm text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/30"
+            role="menuitem"
+          >
+            <Megaphone className="h-4 w-4" /> Manage Ad Access
+          </button>
+        )}
         <button
           onClick={() => {
             close();
@@ -117,7 +130,7 @@ const UserDetailModal = ({ user, onClose }) => {
           <div className="mb-4 flex items-center gap-4">
           {user.avatar || user.companyLogo ? (
             <img
-              src={user.avatar || user.companyLogo}
+              src={resolveMediaUrl(user.avatar || user.companyLogo)}
               alt={fullName}
               className="h-14 w-14 rounded-full object-cover"
             />
@@ -321,20 +334,122 @@ const ChangeRoleModal = ({ user, onClose, onConfirm, isLoading }) => {
   );
 };
 
+/* ─────────────────── Ad Access Modal ─────────────────── */
+
+const AdAccessModal = ({ user, onClose, onConfirm, isLoading }) => {
+  const [enabled, setEnabled] = useState(Boolean(user?.canPostJobs));
+  const [durationDays, setDurationDays] = useState('');
+  const [prevUserId, setPrevUserId] = useState(user?._id);
+
+  useLockBodyScroll(!!user);
+
+  if (user?._id !== prevUserId) {
+    setPrevUserId(user?._id);
+    setEnabled(Boolean(user?.canPostJobs));
+    setDurationDays('');
+  }
+
+  if (!user) return null;
+
+  const companyLabel = user.companyName || `${user.firstName} ${user.lastName}`;
+
+  const handleSave = () => {
+    onConfirm(user._id, {
+      canPostJobs: enabled,
+      durationDays: enabled && durationDays ? Number(durationDays) : null,
+    });
+  };
+
+  return (
+    <ModalPortal>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+        <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !isLoading && onClose()} />
+        <div className="relative z-10 w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-slate-800">
+          <button
+            onClick={onClose}
+            disabled={isLoading}
+            className="absolute right-3 top-3 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 disabled:opacity-40 dark:hover:bg-slate-700"
+            aria-label="Close"
+          >
+            <X className="h-4 w-4" />
+          </button>
+
+          <h2 className="mb-1 text-lg font-semibold text-slate-900 dark:text-white">Manage Ad Access</h2>
+          <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
+            Configure job-posting permission for <span className="font-medium text-slate-700 dark:text-slate-300">{companyLabel}</span>
+          </p>
+
+          <div className="mb-4 flex items-center justify-between rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+            <div>
+              <p className="text-sm font-medium text-slate-900 dark:text-white">Allow Job Ads</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Enable after confirming employer payment
+              </p>
+            </div>
+            <ToggleSwitch checked={enabled} onChange={() => setEnabled((prev) => !prev)} />
+          </div>
+
+          {enabled && (
+            <div className="mb-5">
+              <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Access Duration
+              </label>
+              <select
+                value={durationDays}
+                onChange={(e) => setDurationDays(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-none dark:border-slate-600 dark:bg-slate-700 dark:text-white"
+              >
+                <option value="">Unlimited (until revoked)</option>
+                <option value="30">30 Days</option>
+                <option value="60">60 Days</option>
+                <option value="90">90 Days</option>
+                <option value="365">1 Year</option>
+              </select>
+              {user.adAccessExpiresAt && (
+                <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                  Current expiry: {new Date(user.adAccessExpiresAt).toLocaleDateString()}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="flex justify-end gap-3">
+            <button
+              onClick={onClose}
+              disabled={isLoading}
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-40 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleSave}
+              disabled={isLoading}
+              className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700 disabled:opacity-40"
+            >
+              {isLoading ? 'Saving...' : 'Save Access'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </ModalPortal>
+  );
+};
+
 /* ─────────────────── Mobile User Card ─────────────────── */
 
-const MobileUserCard = ({ user, currentUserId, togglingId, onToggleStatus, onViewDetails, onChangeRole, onDelete }) => {
+const MobileUserCard = ({ user, currentUserId, togglingId, onToggleStatus, onViewDetails, onChangeRole, onManageAdAccess, onDelete }) => {
   const isSelf = user._id === currentUserId;
   const fullName = user.role === 'company'
     ? user.companyName || `${user.firstName} ${user.lastName}`
     : `${user.firstName} ${user.lastName}`;
+  const adActive = hasValidAdAccess(user);
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
       <div className="mb-3 flex items-start justify-between">
         <div className="flex items-center gap-3">
           {user.avatar || user.companyLogo ? (
-            <img src={user.avatar || user.companyLogo} alt={fullName} className="h-10 w-10 rounded-full object-cover" />
+            <img src={resolveMediaUrl(user.avatar || user.companyLogo)} alt={fullName} className="h-10 w-10 rounded-full object-cover" />
           ) : (
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-100 text-sm font-bold text-primary-700 dark:bg-primary-900/30 dark:text-primary-400">
               {getInitials(user.firstName, user.lastName)}
@@ -348,13 +463,26 @@ const MobileUserCard = ({ user, currentUserId, togglingId, onToggleStatus, onVie
         <ActionsDropdown
           onViewDetails={() => onViewDetails(user)}
           onChangeRole={() => onChangeRole(user)}
+          onManageAdAccess={() => onManageAdAccess(user)}
           onDelete={() => onDelete(user)}
           isSelf={isSelf}
+          isCompany={user.role === 'company'}
         />
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <RoleBadge role={user.role} />
+        {user.role === 'company' && (
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+              adActive
+                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
+            }`}
+          >
+            {adActive ? 'Ad Access Active' : 'Ad Access Locked'}
+          </span>
+        )}
         <span className="text-xs text-slate-500 dark:text-slate-400">
           Joined {new Date(user.createdAt).toLocaleDateString()}
         </span>
@@ -380,6 +508,16 @@ const MobileUserCard = ({ user, currentUserId, togglingId, onToggleStatus, onVie
           disabled={isSelf || togglingId === user._id}
           label={user.isActive ? 'Active' : 'Inactive'}
         />
+        {user.role === 'company' && (
+          <button
+            type="button"
+            onClick={() => onManageAdAccess(user)}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+          >
+            <Megaphone className="h-3.5 w-3.5 text-emerald-600" />
+            Ad Access
+          </button>
+        )}
       </div>
     </div>
   );
@@ -406,6 +544,8 @@ const ManageUsersPage = () => {
   const [deleting, setDeleting] = useState(false);
   const [roleTarget, setRoleTarget] = useState(null);
   const [changingRole, setChangingRole] = useState(false);
+  const [adAccessTarget, setAdAccessTarget] = useState(null);
+  const [savingAdAccess, setSavingAdAccess] = useState(false);
   const [detailTarget, setDetailTarget] = useState(null);
 
   /* ── Fetch users ── */
@@ -498,6 +638,26 @@ const ManageUsersPage = () => {
       toast.error(error.message || 'Failed to update role');
     } finally {
       setChangingRole(false);
+    }
+  };
+
+  /* ── Manage Ad Access ── */
+  const handleSaveAdAccess = async (userId, payload) => {
+    setSavingAdAccess(true);
+    try {
+      const res = await adminService.updateUserAdAccess(userId, payload);
+      const updatedUser = res?.data?.user || res?.user;
+      setUsers((prev) =>
+        prev.map((u) => (u._id === userId ? { ...u, ...updatedUser } : u)),
+      );
+      toast.success(
+        payload.canPostJobs ? 'Company ad access activated' : 'Company ad access paused',
+      );
+      setAdAccessTarget(null);
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || 'Failed to update ad access');
+    } finally {
+      setSavingAdAccess(false);
     }
   };
 
@@ -639,7 +799,7 @@ const ManageUsersPage = () => {
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           {u.avatar || u.companyLogo ? (
-                            <img src={u.avatar || u.companyLogo} alt={fullName} className="h-9 w-9 rounded-full object-cover" />
+                            <img src={resolveMediaUrl(u.avatar || u.companyLogo)} alt={fullName} className="h-9 w-9 rounded-full object-cover" />
                           ) : (
                             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-100 text-xs font-bold text-primary-700 dark:bg-primary-900/30 dark:text-primary-400">
                               {getInitials(u.firstName, u.lastName)}
@@ -659,7 +819,20 @@ const ManageUsersPage = () => {
 
                       {/* Role */}
                       <td className="px-4 py-3">
-                        <RoleBadge role={u.role} />
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <RoleBadge role={u.role} />
+                          {u.role === 'company' && (
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                hasValidAdAccess(u)
+                                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                                  : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
+                              }`}
+                            >
+                              {hasValidAdAccess(u) ? 'Ads On' : 'Ads Locked'}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       {/* Status */}
@@ -703,8 +876,10 @@ const ManageUsersPage = () => {
                         <ActionsDropdown
                           onViewDetails={() => setDetailTarget(u)}
                           onChangeRole={() => setRoleTarget(u)}
+                          onManageAdAccess={() => setAdAccessTarget(u)}
                           onDelete={() => setDeleteTarget(u)}
                           isSelf={isSelf}
+                          isCompany={u.role === 'company'}
                         />
                       </td>
                     </tr>
@@ -725,6 +900,7 @@ const ManageUsersPage = () => {
                 onToggleStatus={requestToggleStatus}
                 onViewDetails={setDetailTarget}
                 onChangeRole={setRoleTarget}
+                onManageAdAccess={setAdAccessTarget}
                 onDelete={setDeleteTarget}
               />
             ))}
@@ -752,6 +928,14 @@ const ManageUsersPage = () => {
         onClose={() => setRoleTarget(null)}
         onConfirm={handleChangeRole}
         isLoading={changingRole}
+      />
+
+      {/* Manage Ad Access Modal */}
+      <AdAccessModal
+        user={adAccessTarget}
+        onClose={() => setAdAccessTarget(null)}
+        onConfirm={handleSaveAdAccess}
+        isLoading={savingAdAccess}
       />
 
       {/* Delete Confirmation */}

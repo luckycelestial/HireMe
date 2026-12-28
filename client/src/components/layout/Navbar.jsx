@@ -7,7 +7,6 @@ import {
   Moon,
   Menu,
   X,
-  ChevronDown,
   LayoutDashboard,
   Settings,
   LogOut,
@@ -17,18 +16,18 @@ import { resolveLocationAlias } from '../../utils/locationAliases';
 import { useAuth } from '../../hooks/useAuth';
 import { usePreferences } from '../../hooks/usePreferences';
 import { useNotifications } from '../../hooks/useNotifications';
-import { getInitials } from '../../utils/helpers';
+import { getInitials, resolveMediaUrl } from '../../utils/helpers';
 import RoleBadge from '../common/RoleBadge';
 import NotificationDropdown from '../notifications/NotificationDropdown';
 
 const DASHBOARD_ROUTES = {
-  candidate: '/candidate/dashboard',
+  candidate: '/',
   company: '/company/dashboard',
   admin: '/admin/dashboard',
 };
 
 const Navbar = () => {
-  const { user, isAuthenticated, isCompany, isAdmin, logout } = useAuth();
+  const { user, isAuthenticated, isCandidate, isCompany, isAdmin, logout } = useAuth();
   const { theme, setTheme, language, setLanguage } = usePreferences();
   const { unreadCount } = useNotifications();
   const { pathname } = useLocation();
@@ -36,7 +35,6 @@ const Navbar = () => {
 
   const [navSearch, setNavSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [prevPathname, setPrevPathname] = useState(pathname);
 
@@ -46,11 +44,9 @@ const Navbar = () => {
   if (pathname !== prevPathname) {
     setPrevPathname(pathname);
     setMobileMenuOpen(false);
-    setUserDropdownOpen(false);
     setNotificationOpen(false);
   }
 
-  const userDropdownRef = useRef(null);
   const notificationRef = useRef(null);
 
   const isDark =
@@ -62,16 +58,12 @@ const Navbar = () => {
   };
 
   const closeAllDropdowns = useCallback(() => {
-    setUserDropdownOpen(false);
     setNotificationOpen(false);
   }, []);
 
   // Close dropdowns on outside click or Escape
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (userDropdownRef.current && !userDropdownRef.current.contains(e.target)) {
-        setUserDropdownOpen(false);
-      }
       if (notificationRef.current && !notificationRef.current.contains(e.target)) {
         setNotificationOpen(false);
       }
@@ -99,24 +91,31 @@ const Navbar = () => {
   };
 
   const dashboardLink = user ? DASHBOARD_ROUTES[user.role] || '/' : '/';
-  const hasSidebar = isAuthenticated && pathname !== '/';
+  const hasSidebar = isAuthenticated && (isCandidate || pathname !== '/');
   const sidebarOffsetClass = hasSidebar ? (isAdmin ? 'lg:left-70' : 'lg:left-64') : '';
 
   return (
     <>
-      <header className={`fixed top-0 right-0 left-0 z-40 border-b border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 ${sidebarOffsetClass}`}>
+      <header className={`fixed top-0 right-0 left-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90 ${sidebarOffsetClass}`}>
         <nav
           aria-label="Main navigation"
-          className={`flex h-16 items-center justify-between px-3 sm:px-6 lg:px-8 ${
+          className={`flex h-15 items-center justify-between px-4 sm:px-6 lg:px-8 ${
             hasSidebar ? 'w-full' : 'mx-auto max-w-7xl'
           }`}
         >
-        {/* Left — Logo */}
-        <div className="flex items-center gap-2">
-          <Link to="/" className={`flex items-center gap-2 ${hasSidebar ? 'lg:hidden' : ''}`}>
-            <Briefcase className="h-6 w-6 text-primary-600" />
-            <span className="text-lg font-bold text-slate-900 dark:text-white">
-              HireMe
+        {/* Left — Brand mark */}
+        <div className="flex items-center gap-2.5">
+          <Link to="/" className={`group flex items-center gap-2.5 ${hasSidebar ? 'lg:hidden' : ''}`}>
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary-600 text-white shadow-xs transition-transform group-hover:scale-105">
+              <Briefcase className="h-4.5 w-4.5" />
+            </span>
+            <span className="flex items-baseline gap-1.5">
+              <span className="text-[17px] font-bold tracking-tight text-slate-900 dark:text-white">
+                HireMe
+              </span>
+              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-slate-500 uppercase dark:bg-slate-800 dark:text-slate-400">
+                TN
+              </span>
             </span>
           </Link>
         </div>
@@ -150,13 +149,13 @@ const Navbar = () => {
         )}
 
         {/* Right */}
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {/* EN / Tamil language toggle */}
           <button
             type="button"
             onClick={() => setLanguage(language === 'ta' ? 'en' : 'ta')}
             aria-label="Toggle language"
-            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+            className="h-8.5 rounded-full border border-slate-200/90 bg-slate-50/80 px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             {language === 'ta' ? 'EN' : 'தமிழ்'}
           </button>
@@ -165,9 +164,9 @@ const Navbar = () => {
           <button
             onClick={toggleTheme}
             aria-label="Toggle dark mode"
-            className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
           >
-            {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            {isDark ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}
           </button>
 
           {isAuthenticated ? (
@@ -175,20 +174,17 @@ const Navbar = () => {
               {/* Notification bell */}
               <div className="relative" ref={notificationRef}>
                 <button
-                  onClick={() => {
-                    setNotificationOpen((prev) => !prev);
-                    setUserDropdownOpen(false);
-                  }}
+                  onClick={() => setNotificationOpen((prev) => !prev)}
                   aria-label="Notifications"
                   aria-expanded={notificationOpen}
                   aria-haspopup="true"
-                  className="relative rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                  className="relative flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                 >
-                  <Bell className="h-5 w-5" />
+                  <Bell className="h-4.5 w-4.5" />
                   {unreadCount > 0 && (
                     <span
                       key={unreadCount}
-                      className="animate-badge-bounce absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-500 px-1 text-[10px] font-bold text-white"
+                      className="animate-badge-bounce absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-slate-900"
                     >
                       {unreadCount > 99 ? '99+' : unreadCount}
                     </span>
@@ -200,74 +196,25 @@ const Navbar = () => {
                 />
               </div>
 
-              {/* User avatar dropdown */}
-              <div className="relative" ref={userDropdownRef}>
-                <button
-                  onClick={() => {
-                    setUserDropdownOpen((prev) => !prev);
-                    setNotificationOpen(false);
-                  }}
-                  aria-expanded={userDropdownOpen}
-                  aria-haspopup="true"
-                  aria-label="User menu"
-                  className="flex items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  {user?.avatar ? (
-                    <img
-                      src={user.avatar}
-                      alt={user.firstName}
-                      className="h-8 w-8 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-100 text-sm font-semibold text-primary-700 dark:bg-primary-900 dark:text-primary-300">
-                      {getInitials(user?.firstName, user?.lastName)}
-                    </div>
-                  )}
-                  <ChevronDown className="h-4 w-4 text-slate-500 dark:text-slate-400" />
-                </button>
-
-                {userDropdownOpen && (
-                  <div className="animate-dropdown-in absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800">
-                    <div className="border-b border-slate-200 px-4 py-3 dark:border-slate-700">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                        {user?.firstName} {user?.lastName}
-                      </p>
-                      <div className="mt-1">
-                        <RoleBadge role={user?.role} />
-                      </div>
-                    </div>
-
-                    <div className="py-1">
-                      <Link
-                        to={dashboardLink}
-                        onClick={closeAllDropdowns}
-                        className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 transition-colors hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
-                      >
-                        <LayoutDashboard className="h-4 w-4" />
-                        Dashboard
-                      </Link>
-                      <Link
-                        to="/settings/profile"
-                        onClick={closeAllDropdowns}
-                        className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 transition-colors hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
-                      >
-                        <Settings className="h-4 w-4" />
-                        Settings
-                      </Link>
-                    </div>
-
-                    <div className="border-t border-slate-200 py-1 dark:border-slate-700">
-                      <button
-                        onClick={handleLogout}
-                        className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-danger-600 transition-colors hover:bg-danger-50 dark:text-danger-400 dark:hover:bg-danger-950/30"
-                      >
-                        <LogOut className="h-4 w-4" />
-                        Logout
-                      </button>
-                    </div>
-                  </div>
+              {/* Profile initial / avatar button (direct link to Profile, no dropdown box) */}
+              <Link
+                to="/settings/profile"
+                aria-label="Profile"
+                title={`${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Profile'}
+                className="flex h-9 w-9 items-center justify-center rounded-full ring-1 ring-slate-200/90 transition-all hover:ring-primary-400 active:scale-95 dark:ring-slate-700"
+              >
+                {user?.avatar || user?.companyLogo ? (
+                  <img
+                    src={resolveMediaUrl(user.avatar || user.companyLogo)}
+                    alt={user.firstName}
+                    className="h-8 w-8 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white dark:bg-primary-600">
+                    {getInitials(user?.firstName, user?.lastName)}
+                  </span>
                 )}
-              </div>
+              </Link>
             </>
           ) : (
             <div className="hidden items-center gap-2 md:flex">

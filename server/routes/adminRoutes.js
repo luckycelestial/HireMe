@@ -5,6 +5,7 @@ import {
   getUserById,
   updateUserStatus,
   updateUserRole,
+  updateCompanyAdAccess,
   deleteUser,
   getAllJobsAdmin,
   toggleJobFeatured,
@@ -24,6 +25,7 @@ import validate from '../middlewares/validate.js';
 import {
   updateUserStatusValidator,
   updateUserRoleValidator,
+  updateAdAccessValidator,
   adminQueryValidator,
   verificationQueryValidator,
   reviewVerificationValidator,
@@ -47,6 +49,7 @@ router.get('/users', adminQueryValidator, validate, getAllUsers);
 router.get('/users/:id', mongoIdParamValidator, validate, getUserById);
 router.patch('/users/:id/status', mongoIdParamValidator, updateUserStatusValidator, validate, updateUserStatus);
 router.patch('/users/:id/role', mongoIdParamValidator, updateUserRoleValidator, validate, updateUserRole);
+router.patch('/users/:id/ad-access', mongoIdParamValidator, updateAdAccessValidator, validate, updateCompanyAdAccess);
 router.delete('/users/:id', mongoIdParamValidator, validate, deleteUser);
 
 // Job management

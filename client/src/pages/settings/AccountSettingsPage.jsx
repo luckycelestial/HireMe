@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Sun, Moon, Monitor, Check, AlertTriangle, Eye, EyeOff, Loader2,
+  Sun, Moon, Monitor, Check, AlertTriangle, Eye, EyeOff, Loader2, LogOut,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
 import { usePreferences } from '../../hooks/usePreferences';
 import * as authService from '../../api/authService';
 import ConfirmModal from '../../components/common/ConfirmModal';
+import NotificationSettingsPage from './NotificationSettingsPage';
 
 const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500';
@@ -294,6 +295,31 @@ const AccountSettingsPage = () => {
             );
           })}
         </div>
+      </section>
+
+      {/* Combined Notifications Section (same page as Account settings) */}
+      <div id="notifications">
+        <NotificationSettingsPage />
+      </div>
+
+      {/* Session / Sign Out */}
+      <section className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+            Sign Out
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Log out from your account on this device.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={logout}
+          className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          <LogOut className="h-4 w-4" />
+          Logout
+        </button>
       </section>
 
       {/* Danger Zone */}

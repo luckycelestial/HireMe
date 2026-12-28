@@ -15,6 +15,17 @@ import {
 } from '../services/storage/google-drive.storage.js';
 import { GoogleDriveQuotaError } from '../services/storage/google-drive.client.js';
 
+const isPlaceholder = (val) =>
+  !val ||
+  /^your[_-]/i.test(val.trim()) ||
+  val.toLowerCase().includes('placeholder') ||
+  val.toLowerCase().includes('example');
+
+const isCloudinaryConfigured = () =>
+  !isPlaceholder(process.env.CLOUDINARY_CLOUD_NAME) &&
+  !isPlaceholder(process.env.CLOUDINARY_API_KEY) &&
+  !isPlaceholder(process.env.CLOUDINARY_API_SECRET);
+
 /**
  * Uploads a buffer to Cloudinary via stream (legacy fallback when Drive is not configured).
  */
@@ -275,36 +286,81 @@ export const uploadImageFile = async (req, res) => {
       );
     }
 
-    // Legacy Cloudinary upload
-    const result = await uploadToCloudinary(req.file.buffer, {
-      folder: 'jobboard/images',
-      resource_type: 'image',
-      public_id: `img_${userId}_${Date.now()}`,
-      transformation: [
-        { width: 500, height: 500, crop: 'limit', quality: 'auto' },
-        { flags: 'strip_profile' },
-      ],
-    });
+    if (isCloudinaryConfigured()) {
+      // Legacy Cloudinary upload
+      const result = await uploadToCloudinary(req.file.buffer, {
+        folder: 'jobboard/images',
+        resource_type: 'image',
+        public_id: `img_${userId}_${Date.now()}`,
+        transformation: [
+          { width: 500, height: 500, crop: 'limit', quality: 'auto' },
+          { flags: 'strip_profile' },
+        ],
+      });
+
+      const asset = await FileAsset.create({
+        storageProvider: 'cloudinary',
+        cloudinaryPublicId: result.public_id,
+        url: result.secure_url,
+        originalFilename: req.file.originalname || 'image',
+        mimeType: detectedMime || req.file.mimetype,
+        fileSize: req.file.size,
+        category,
+        uploadedBy: req.user._id,
+      });
+
+      return sendSuccess(
+        res,
+        200,
+        {
+          url: result.secure_url,
+          publicId: result.public_id,
+          fileAssetId: asset._id.toString(),
+          storageProvider: 'cloudinary',
+        },
+        'Image uploaded successfully.'
+      );
+    }
+
+    // Built-in MongoDB FileAsset storage fallback when Drive & Cloudinary are not configured
+    const assetId = new mongoose.Types.ObjectId();
+    const canonicalUrl = `/api/upload/files/${assetId}`;
 
     const asset = await FileAsset.create({
-      storageProvider: 'cloudinary',
-      cloudinaryPublicId: result.public_id,
-      url: result.secure_url,
-      originalFilename: req.file.originalname || 'image',
+      _id: assetId,
+      storageProvider: 'inline_db',
+      data: req.file.buffer,
+      url: canonicalUrl,
+      originalFilename: req.file.originalname || `${category}_${userId}.png`,
       mimeType: detectedMime || req.file.mimetype,
       fileSize: req.file.size,
       category,
       uploadedBy: req.user._id,
     });
 
+    if (replaceAssetId) {
+      await FileAsset.updateOne(
+        {
+          _id: replaceAssetId,
+          uploadedBy: req.user._id,
+          storageProvider: 'inline_db',
+          isDeleted: false,
+        },
+        { $set: { isDeleted: true, deletedAt: new Date() }, $unset: { data: 1 } }
+      ).catch(() => {});
+    }
+
     return sendSuccess(
       res,
       200,
       {
-        url: result.secure_url,
-        publicId: result.public_id,
+        url: canonicalUrl,
+        publicId: asset._id.toString(),
         fileAssetId: asset._id.toString(),
-        storageProvider: 'cloudinary',
+        storageProvider: 'inline_db',
+        originalFilename: asset.originalFilename,
+        mimeType: asset.mimeType,
+        fileSize: asset.fileSize,
       },
       'Image uploaded successfully.'
     );
@@ -329,7 +385,7 @@ export const streamFileById = async (req, res) => {
       return sendError(res, 400, 'Invalid file ID.');
     }
 
-    const asset = await FileAsset.findOne({ _id: id, isDeleted: false });
+    const asset = await FileAsset.findOne({ _id: id, isDeleted: false }).select('+data');
     if (!asset) {
       return sendError(res, 404, 'File not found.');
     }
@@ -339,6 +395,17 @@ export const streamFileById = async (req, res) => {
       if (!authCheck.allowed) {
         return sendError(res, authCheck.status, authCheck.message);
       }
+    }
+
+    if (asset.storageProvider === 'inline_db') {
+      if (!asset.data) {
+        return sendError(res, 404, 'File content not found.');
+      }
+      const safeName = String(asset.originalFilename || 'file').replace(/"/g, '');
+      res.setHeader('Content-Type', asset.mimeType || 'application/octet-stream');
+      res.setHeader('Content-Disposition', `inline; filename="${safeName}"`);
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      return res.send(asset.data);
     }
 
     if (asset.storageProvider === 'cloudinary') {
@@ -483,6 +550,9 @@ export const deleteFile = async (req, res) => {
 
       asset.isDeleted = true;
       asset.deletedAt = new Date();
+      if (asset.storageProvider === 'inline_db') {
+        asset.data = undefined;
+      }
       await asset.save();
 
       return sendSuccess(res, 200, null, 'File deleted successfully.');

@@ -32,7 +32,7 @@ import * as savedJobService from '../../api/savedJobService';
 import * as applicationService from '../../api/applicationService';
 import JobCard from '../../components/jobs/JobCard';
 import ApplyModal from '../../components/jobs/ApplyModal';
-import { formatSalary, getJobTypeColor } from '../../utils/helpers';
+import { formatSalary, getJobTypeColor, resolveMediaUrl } from '../../utils/helpers';
 import { formatDate, formatRelativeDate, isExpired, daysUntil } from '../../utils/formatDate';
 import {
   JOB_TYPES,
@@ -308,7 +308,7 @@ const JobDetailPage = () => {
             {/* Company logo */}
             {job.company?.companyLogo ? (
               <img
-                src={job.company.companyLogo}
+                src={resolveMediaUrl(job.company.companyLogo)}
                 alt={companyName}
                 className="h-16 w-16 shrink-0 rounded-xl border border-slate-200 object-cover dark:border-slate-700"
               />
@@ -732,7 +732,7 @@ const JobDetailPage = () => {
               <div className="mb-4 flex items-center gap-3">
                 {job.company?.companyLogo ? (
                   <img
-                    src={job.company.companyLogo}
+                    src={resolveMediaUrl(job.company.companyLogo)}
                     alt={companyName}
                     className="h-12 w-12 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
                   />

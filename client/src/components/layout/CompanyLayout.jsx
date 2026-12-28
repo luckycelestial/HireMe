@@ -10,7 +10,7 @@ import {
   Building2,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
-import { getInitials } from '../../utils/helpers';
+import { getInitials, resolveMediaUrl } from '../../utils/helpers';
 
 const NAV_ITEMS = [
   { to: '/company/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -97,7 +97,7 @@ export const CompanySidebar = () => {
           <div className="flex items-center gap-3 border-t border-slate-200 px-5 py-4 dark:border-slate-700">
             {user?.companyLogo ? (
               <img
-                src={user.companyLogo}
+                src={resolveMediaUrl(user.companyLogo)}
                 alt={user.companyName}
                 className="h-10 w-10 rounded-lg object-cover"
               />

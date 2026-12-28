@@ -132,31 +132,33 @@ const JobFilters = ({ filters, onFilterChange, onClearAll, stats = {}, isOpen, o
     filters.postedWithin ? 1 : 0,
   ].reduce((sum, val) => sum + (val || 0), 0);
 
-  const filterContent = (
+  const renderFilterContent = (showHeader = true) => (
     <div className="space-y-0">
       {/* Header */}
-      <div className="flex items-center justify-between pb-3">
-        <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-          <SlidersHorizontal className="h-4 w-4" />
-          Filters
+      {showHeader && (
+        <div className="flex items-center justify-between pb-3">
+          <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
+            <SlidersHorizontal className="h-4 w-4" />
+            Filters
+            {activeFilterCount > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-900 px-1.5 text-xs font-semibold text-white dark:bg-white dark:text-slate-900">
+                {activeFilterCount}
+              </span>
+            )}
+          </h3>
           {activeFilterCount > 0 && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-600 px-1.5 text-xs font-semibold text-white">
-              {activeFilterCount}
-            </span>
+            <button
+              onClick={onClearAll}
+              className="text-xs font-semibold text-primary-600 transition-colors hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300"
+            >
+              Clear All
+            </button>
           )}
-        </h3>
-        {activeFilterCount > 0 && (
-          <button
-            onClick={onClearAll}
-            className="text-sm text-primary-600 transition-colors hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300"
-          >
-            Clear All
-          </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Fresher Friendly */}
-      <div className="border-b border-slate-200 py-3 dark:border-slate-700">
+      <div className="border-b border-slate-100 py-3 dark:border-slate-800">
         <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700 dark:text-slate-300">
           <input
             type="checkbox"
@@ -245,7 +247,7 @@ const JobFilters = ({ filters, onFilterChange, onClearAll, stats = {}, isOpen, o
           value={filters.location || ''}
           onChange={(e) => onFilterChange('location', e.target.value)}
           placeholder="Search location..."
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+          className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-950/60 dark:text-white dark:placeholder:text-slate-500 dark:focus:bg-slate-900"
         />
       </FilterAccordion>
 
@@ -265,7 +267,7 @@ const JobFilters = ({ filters, onFilterChange, onClearAll, stats = {}, isOpen, o
               onChange={(e) => onFilterChange('salaryMin', e.target.value)}
               placeholder="Min"
               min="0"
-              className="w-full rounded-lg border border-slate-300 py-2 pl-7 pr-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2 pl-7 pr-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-950/60 dark:text-white dark:focus:bg-slate-900"
             />
           </div>
           <span className="text-sm text-slate-400">—</span>
@@ -279,7 +281,7 @@ const JobFilters = ({ filters, onFilterChange, onClearAll, stats = {}, isOpen, o
               onChange={(e) => onFilterChange('salaryMax', e.target.value)}
               placeholder="Max"
               min="0"
-              className="w-full rounded-lg border border-slate-300 py-2 pl-7 pr-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2 pl-7 pr-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-950/60 dark:text-white dark:focus:bg-slate-900"
             />
           </div>
         </div>
@@ -308,7 +310,7 @@ const JobFilters = ({ filters, onFilterChange, onClearAll, stats = {}, isOpen, o
                     key={skill}
                     type="button"
                     onClick={() => onFilterChange('skills', [...(filters.skills || []), skill])}
-                    className="rounded-full border border-slate-200 px-2.5 py-1 text-xs text-slate-500 transition-colors hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600 dark:border-slate-600 dark:text-slate-400 dark:hover:border-primary-700 dark:hover:bg-primary-950/30 dark:hover:text-primary-400"
+                    className="rounded-lg border border-slate-200/80 px-2.5 py-1 text-xs font-medium text-slate-600 transition-colors hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600 dark:border-slate-700 dark:text-slate-400 dark:hover:border-primary-700 dark:hover:bg-primary-950/30 dark:hover:text-primary-400"
                   >
                     + {skill}
                   </button>
@@ -345,31 +347,49 @@ const JobFilters = ({ filters, onFilterChange, onClearAll, stats = {}, isOpen, o
           )}
 
           <div
-            className={`fixed inset-y-0 left-0 z-50 w-80 max-w-[85vw] transform overflow-y-auto bg-white p-5 shadow-2xl transition-transform duration-300 lg:hidden dark:bg-slate-800 ${
+            className={`fixed inset-y-0 left-0 z-50 w-80 max-w-[85vw] transform overflow-y-auto border-r border-slate-200/80 bg-white p-5 shadow-2xl transition-transform duration-300 lg:hidden dark:border-slate-800 dark:bg-slate-900 ${
               isOpen ? 'translate-x-0' : '-translate-x-full'
             }`}
           >
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Filters</h2>
-            <button
-              onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-300"
-              aria-label="Close filters"
-            >
-              <X className="h-5 w-5" />
-            </button>
+          <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
+              <SlidersHorizontal className="h-4 w-4" />
+              Filters
+              {activeFilterCount > 0 && (
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-900 px-1.5 text-xs font-semibold text-white dark:bg-white dark:text-slate-900">
+                  {activeFilterCount}
+                </span>
+              )}
+            </h2>
+            <div className="flex items-center gap-2">
+              {activeFilterCount > 0 && (
+                <button
+                  onClick={onClearAll}
+                  className="text-xs font-semibold text-primary-600 transition-colors hover:text-primary-700 dark:text-primary-400"
+                >
+                  Clear All
+                </button>
+              )}
+              <button
+                onClick={onClose}
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+                aria-label="Close filters"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </div>
-          {filterContent}
+          {renderFilterContent(false)}
           <div className="mt-6 flex gap-3">
             <button
               onClick={onClearAll}
-              className="flex-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+              className="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               Clear All
             </button>
             <button
               onClick={onClose}
-              className="flex-1 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-700"
+              className="flex-1 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
             >
               Apply Filters
             </button>
@@ -379,8 +399,8 @@ const JobFilters = ({ filters, onFilterChange, onClearAll, stats = {}, isOpen, o
 
         {/* Desktop: static sidebar (must NOT be portal'd — `sticky` relies on
             its real DOM position to compute scroll context). */}
-        <aside className="sticky top-24 hidden h-fit w-[280px] shrink-0 overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 lg:block dark:border-slate-700 dark:bg-slate-800">
-          {filterContent}
+        <aside className="sticky top-20 hidden h-fit w-[280px] shrink-0 overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] lg:block dark:border-slate-800 dark:bg-slate-900">
+          {renderFilterContent(true)}
         </aside>
       </>
     );
@@ -388,8 +408,8 @@ const JobFilters = ({ filters, onFilterChange, onClearAll, stats = {}, isOpen, o
 
   // Default: static sidebar only
   return (
-    <aside className="sticky top-24 h-fit w-[280px] shrink-0 overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
-      {filterContent}
+    <aside className="sticky top-20 h-fit w-[280px] shrink-0 overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-slate-800 dark:bg-slate-900">
+      {renderFilterContent(true)}
     </aside>
   );
 };

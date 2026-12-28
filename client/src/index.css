@@ -7,7 +7,7 @@
   input,
   select,
   textarea {
-    font-family: 'Noto Sans Tamil', 'Lohit Tamil', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Tamil', 'Lohit Tamil', system-ui, -apple-system, sans-serif;
   }
 }
 
@@ -50,24 +50,25 @@
   --color-info-500: #06b6d4;
   --color-info-600: #0891b2;
 
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
 }
 
 html {
   color-scheme: light;
-  background-color: #ffffff;
+  background-color: #f8fafc;
 }
 html.dark {
   color-scheme: dark;
-  background-color: #0f172a; /* slate-900 */
+  background-color: #0b1120;
 }
 
 body {
-  background-color: #ffffff;
+  background-color: #f8fafc;
   color: #0f172a; /* slate-900 */
+  -webkit-font-smoothing: antialiased;
 }
 .dark body {
-  background-color: #0f172a; /* slate-900 */
+  background-color: #0b1120;
   color: #f1f5f9; /* slate-100 */
 }
 

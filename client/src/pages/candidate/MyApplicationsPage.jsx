@@ -24,9 +24,10 @@ import toast from 'react-hot-toast';
 import * as applicationService from '../../api/applicationService';
 import { openSignedCv } from '../../api/uploadService';
 import { APPLICATION_STATUSES, JOB_TYPES } from '../../utils/constants';
-import { formatSalary, getJobTypeColor } from '../../utils/helpers';
+import { formatSalary, getJobTypeColor, resolveMediaUrl } from '../../utils/helpers';
 import { formatRelativeDate, formatDateTime, isExpired, daysUntil } from '../../utils/formatDate';
 import StatusBadge from '../../components/common/StatusBadge';
+import StatCard from '../../components/common/StatCard';
 import Pagination from '../../components/common/Pagination';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import EmptyState from '../../components/common/EmptyState';
@@ -224,7 +225,7 @@ const MobileApplicationCard = ({ application, isExpanded, onToggle, onWithdraw }
           {/* Company Logo */}
           {company.companyLogo ? (
             <img
-              src={company.companyLogo}
+              src={resolveMediaUrl(company.companyLogo)}
               alt={company.companyName}
               className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-contain dark:border-slate-700"
             />
@@ -393,6 +394,43 @@ const MyApplicationsPage = () => {
         </div>
       </div>
 
+      {/* Overview Stats Grid (Total, Pending, Shortlisted, Rejected) */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <button type="button" onClick={() => handleTabChange('all')} className="text-left">
+          <StatCard
+            title="Total Applications"
+            value={statusCounts.all ?? 0}
+            icon={FileText}
+            color="info"
+          />
+        </button>
+        <button type="button" onClick={() => handleTabChange('pending')} className="text-left">
+          <StatCard
+            title="Pending"
+            value={statusCounts.pending ?? 0}
+            icon={Clock}
+            color="warning"
+            subtitle="Check for updates"
+          />
+        </button>
+        <button type="button" onClick={() => handleTabChange('shortlisted')} className="text-left">
+          <StatCard
+            title="Shortlisted"
+            value={statusCounts.shortlisted ?? 0}
+            icon={Star}
+            color="success"
+          />
+        </button>
+        <button type="button" onClick={() => handleTabChange('rejected')} className="text-left">
+          <StatCard
+            title="Rejected"
+            value={statusCounts.rejected ?? 0}
+            icon={XCircle}
+            color="danger"
+          />
+        </button>
+      </div>
+
       {/* 2. Status filter tabs (pill-style) */}
       <div className="flex flex-wrap gap-1.5">
         {tabsWithCounts.map(({ key, label, count }) => (
@@ -517,7 +555,7 @@ const MyApplicationsPage = () => {
                           <div className="flex items-center gap-3">
                             {company.companyLogo ? (
                               <img
-                                src={company.companyLogo}
+                                src={resolveMediaUrl(company.companyLogo)}
                                 alt={company.companyName}
                                 className="h-9 w-9 shrink-0 rounded-lg border border-slate-200 object-contain dark:border-slate-700"
                               />

@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
 
 const DASHBOARD_ROUTES = {
-  candidate: '/candidate/dashboard',
+  candidate: '/',
   company: '/company/dashboard',
   admin: '/admin/dashboard',
 };

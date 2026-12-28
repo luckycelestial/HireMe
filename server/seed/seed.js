@@ -799,7 +799,7 @@ const seedFull = async () => {
     // Spread registrations: oldest 90 days ago, newest a few days ago.
     const offsetDays = 8 + index * 10;
     const createdAt = daysAgo(offsetDays, offsetDays + 6);
-    const company = await User.create({ ...data, createdAt, updatedAt: createdAt });
+    const company = await User.create({ ...data, canPostJobs: true, createdAt, updatedAt: createdAt });
     companies.push(company);
   }
   const companyMap = {};

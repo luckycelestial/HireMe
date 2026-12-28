@@ -1,22 +1,22 @@
 import { Outlet, NavLink, Link } from 'react-router-dom';
 import ErrorBoundary from '../common/ErrorBoundary';
 import {
-  LayoutDashboard,
+  Home,
   FileText,
   Heart,
   Settings,
   Briefcase,
-  Search,
+  User,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
-import { getInitials } from '../../utils/helpers';
+import { getInitials, resolveMediaUrl } from '../../utils/helpers';
 
 const NAV_ITEMS = [
-  { to: '/candidate/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/jobs', label: 'Find Jobs', icon: Search },
-  { to: '/candidate/applications', label: 'My Applications', icon: FileText },
+  { to: '/', label: 'Home', icon: Home },
+  { to: '/candidate/applications', label: 'Applied', icon: FileText },
+  { to: '/settings/profile', label: 'Profile', icon: User },
   { to: '/candidate/saved-jobs', label: 'Saved Jobs', icon: Heart },
-  { to: '/settings/profile', label: 'Settings', icon: Settings },
+  { to: '/settings/account', label: 'Settings', icon: Settings },
 ];
 
 export const CandidateSidebar = () => {
@@ -39,7 +39,7 @@ export const CandidateSidebar = () => {
             <NavLink
               key={to}
               to={to}
-              end={to === '/candidate/dashboard'}
+              end={to === '/'}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                   isActive
@@ -58,7 +58,7 @@ export const CandidateSidebar = () => {
         <div className="mt-auto flex items-center gap-3 border-t border-slate-200 px-5 py-4 dark:border-slate-700">
           {user?.avatar ? (
             <img
-              src={user.avatar}
+              src={resolveMediaUrl(user.avatar)}
               alt={user.firstName}
               className="h-10 w-10 rounded-full object-cover"
             />

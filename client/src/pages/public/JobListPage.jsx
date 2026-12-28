@@ -1,11 +1,19 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { LayoutGrid, List, SlidersHorizontal, X, Search } from 'lucide-react';
+import {
+  SlidersHorizontal,
+  X,
+  Search,
+  MapPin,
+  Briefcase,
+  ArrowUpDown,
+  ChevronDown,
+  Loader2,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 
 import JobCard from '../../components/jobs/JobCard';
 import JobFilters from '../../components/jobs/JobFilters';
-import SearchInput from '../../components/common/SearchInput';
 import Pagination from '../../components/common/Pagination';
 import SkeletonCard from '../../components/common/SkeletonCard';
 import EmptyState from '../../components/common/EmptyState';
@@ -19,7 +27,6 @@ import useDebounce from '../../hooks/useDebounce';
 import { SORT_OPTIONS } from '../../utils/constants';
 import { pluralize } from '../../utils/helpers';
 import { resolveLocationAlias, getKeywordSuggestions } from '../../utils/locationAliases';
-import { MapPin, Briefcase } from 'lucide-react';
 
 const ITEMS_PER_PAGE = 12;
 
@@ -68,7 +75,7 @@ const filtersToSearchParams = (filters) => {
 
 const JobListPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { isAuthenticated, isCandidate } = useAuth();
+  const { user, isAuthenticated, isCandidate } = useAuth();
   const { language } = usePreferences();
   const t = useT(language);
 
@@ -84,7 +91,6 @@ const JobListPage = () => {
   const debouncedLocation = useDebounce(locationInput, 500);
 
   // UI state
-  const [viewMode, setViewMode] = useState('grid');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
 
@@ -307,40 +313,104 @@ const JobListPage = () => {
   const showSaveButton = isAuthenticated && isCandidate;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
-      {/* Page Header */}
-      <div className="mb-5 sm:mb-8">
-        <div className="mb-3 flex items-center gap-3 sm:mb-4">
-          <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">
-            {t('findJobs')}
-          </h1>
-          {pagination.total > 0 && (
-            <span className="rounded-full bg-primary-100 px-3 py-1 text-sm font-semibold text-primary-700 dark:bg-primary-950 dark:text-primary-300">
-              {pagination.total.toLocaleString()}
+    <div className="mx-auto max-w-7xl px-4 py-4 pb-6 sm:px-6 sm:py-6 lg:px-8">
+      {/* 1. Prominent Greeting & Headline (clean on canvas) */}
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-2 sm:mb-5">
+        <div>
+          <p className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-slate-900 sm:text-xl dark:text-white">
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+            <span>
+              {isAuthenticated && user?.firstName
+                ? language === 'ta'
+                  ? `வரவேற்கிறோம், ${user.firstName}`
+                  : `Welcome back, ${user.firstName}`
+                : language === 'ta'
+                  ? 'வரவேற்கிறோம்'
+                  : 'Welcome to HireMe'}
             </span>
-          )}
+          </p>
+          <h1 className="mt-0.5 text-2xl leading-tight font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+            {language === 'ta' ? 'உங்களுக்கு ஏற்ற வேலைகளைத் தேடுங்கள்' : 'Find your next local job'}
+          </h1>
+        </div>
+        {pagination.total > 0 && (
+          <span className="inline-flex items-center rounded-xl border border-slate-200/80 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 tabular-nums shadow-2xs dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
+            {pagination.total.toLocaleString()} open roles
+          </span>
+        )}
+      </div>
+
+      {/* 2. Generous Curved Hero Showcase (~55-60% viewport height, clean & minimal) */}
+      <section className="mb-5 flex min-h-[44vh] flex-col items-center justify-center overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-primary-50/90 via-white to-emerald-50/60 px-6 py-8 text-center shadow-[0_2px_12px_rgba(15,23,42,0.04)] sm:mb-6 sm:min-h-[340px] sm:flex-row sm:justify-between sm:px-10 sm:py-10 sm:text-left dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-primary-950/30">
+        <div className="max-w-md">
+          <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
+            {language === 'ta'
+              ? 'தமிழ்நாட்டின் 38 மாவட்டங்களிலும் வேலைவாய்ப்புகள்'
+              : 'Local jobs across all 38 Tamil Nadu districts'}
+          </h2>
+          <p className="mt-2 text-sm text-slate-600 sm:text-base dark:text-slate-300">
+            {language === 'ta'
+              ? 'நேரடி HR அழைப்பு மற்றும் வாட்ஸ்அப் தொடர்பு.'
+              : 'Direct HR call & WhatsApp — zero resume needed.'}
+          </p>
         </div>
 
-        {/* Search bar with instant TN district/job autocomplete */}
+        <div className="mt-6 shrink-0 sm:mt-0">
+          <img
+            src="/hero-tn.svg"
+            alt="Tamil Nadu local job opportunities"
+            className="h-44 w-auto select-none sm:h-52 md:h-56"
+            loading="eager"
+          />
+        </div>
+      </section>
+
+      {/* 3. Sticky Unified Search + Filter + Sort Box */}
+      <div className="sticky top-[62px] z-20 mb-5 sm:mb-6">
         <div
-          className="relative max-w-2xl"
+          className="relative rounded-2xl border border-slate-200/90 bg-white/95 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.12)] backdrop-blur-md transition-shadow focus-within:border-primary-400 focus-within:ring-4 focus-within:ring-primary-500/10 dark:border-slate-700/90 dark:bg-slate-900/95 dark:shadow-[0_8px_24px_-8px_rgba(0,0,0,0.45)] dark:focus-within:border-primary-500"
           onFocus={() => setShowSuggestions(true)}
           onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
         >
-          <SearchInput
-            value={searchInput}
-            onChange={(val) => {
-              setSearchInput(val);
-              setShowSuggestions(true);
-            }}
-            placeholder={t('searchPlaceholder')}
-            isLoading={loading && !!searchInput}
-          />
+          {/* Top row: Flush Search Input */}
+          <div className="relative flex items-center">
+            <Search
+              className="pointer-events-none absolute left-4 h-4 w-4 text-slate-400 dark:text-slate-500"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => {
+                setSearchInput(e.target.value);
+                setShowSuggestions(true);
+              }}
+              placeholder={t('searchPlaceholder')}
+              aria-label={t('searchPlaceholder')}
+              className="h-12 w-full rounded-t-2xl bg-transparent pr-11 pl-11 text-sm font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none dark:text-white dark:placeholder:text-slate-500"
+            />
+            {loading && !!searchInput ? (
+              <Loader2 className="absolute right-3.5 h-4 w-4 animate-spin text-primary-500" />
+            ) : (
+              searchInput && (
+                <button
+                  type="button"
+                  onClick={() => setSearchInput('')}
+                  className="absolute right-3 flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                  aria-label="Clear search"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )
+            )}
+          </div>
+
+          {/* Autocomplete Dropdown */}
           {showSuggestions && searchInput.trim().length > 0 && (() => {
             const suggestions = getKeywordSuggestions(searchInput);
             if (suggestions.length === 0) return null;
             return (
-              <div className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800">
+              <div className="absolute right-0 left-0 top-12 z-30 mt-1 overflow-hidden rounded-2xl border border-slate-200/90 bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-800">
                 {suggestions.map((item) => (
                   <button
                     key={`${item.type}-${item.label}`}
@@ -356,12 +426,12 @@ const JobListPage = () => {
                         handleFilterChange('search', item.label);
                       }
                     }}
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 hover:bg-primary-50 dark:text-slate-200 dark:hover:bg-slate-700"
+                    className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700/70"
                   >
                     {item.type === 'district' ? (
-                      <MapPin className="h-3.5 w-3.5 shrink-0 text-primary-500" />
+                      <MapPin className="h-4 w-4 shrink-0 text-primary-600 dark:text-primary-400" />
                     ) : (
-                      <Briefcase className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                      <Briefcase className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     )}
                     <span className="truncate">{item.label}</span>
                   </button>
@@ -369,155 +439,84 @@ const JobListPage = () => {
               </div>
             );
           })()}
-        </div>
 
-        {/* Essential 1-tap decision filters — full district/qualification filters live in the Filters panel */}
-        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">
-          <button
-            type="button"
-            onClick={() => handleFilterChange('urgent', filters.urgent === 'true' ? '' : 'true')}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-              filters.urgent === 'true'
-                ? 'border-rose-600 bg-rose-600 text-white'
-                : 'border-slate-200 bg-white text-slate-700 hover:border-rose-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-            }`}
-          >
-            {t('urgent')}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleFilterChange('gender', filters.gender === 'female' ? '' : 'female')}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-              filters.gender === 'female'
-                ? 'border-pink-600 bg-pink-600 text-white'
-                : 'border-slate-200 bg-white text-slate-700 hover:border-pink-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-            }`}
-          >
-            {t('womenSalesGirl')}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleFilterChange('walkIn', filters.walkIn === 'true' ? '' : 'true')}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-              filters.walkIn === 'true'
-                ? 'border-amber-600 bg-amber-600 text-white'
-                : 'border-slate-200 bg-white text-slate-700 hover:border-amber-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-            }`}
-          >
-            {t('walkIn')}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleFilterChange('fresher', filters.fresher === 'true' ? '' : 'true')}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-              filters.fresher === 'true'
-                ? 'border-emerald-600 bg-emerald-600 text-white'
-                : 'border-slate-200 bg-white text-slate-700 hover:border-primary-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-            }`}
-          >
-            Fresher
-          </button>
-        </div>
-      </div>
+          {/* Bottom row: Filters & Sort in the same box */}
+          <div className="grid grid-cols-2 divide-x divide-slate-100 border-t border-slate-100 dark:divide-slate-800 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() => {
+                if (window.innerWidth < 1024) {
+                  setMobileFiltersOpen(true);
+                } else {
+                  document.getElementById('job-filters-aside')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+              }}
+              className="flex h-11 items-center justify-center gap-2 rounded-bl-2xl px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50/90 active:bg-slate-100 sm:text-sm dark:text-slate-200 dark:hover:bg-slate-800/70"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+              <span>{t('filters')}</span>
+              {activeFilterChips.length > 0 && (
+                <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-slate-900 px-1 text-[10px] font-bold text-white dark:bg-white dark:text-slate-900">
+                  {activeFilterChips.length}
+                </span>
+              )}
+            </button>
 
-      {/* Content area */}
-      <div className="flex gap-8">
-        {/* Filter sidebar */}
-        <JobFilters
-          filters={sidebarFilters}
-          onFilterChange={handleSidebarFilterChange}
-          onClearAll={handleClearAll}
-          stats={stats}
-          isOpen={mobileFiltersOpen}
-          onClose={() => setMobileFiltersOpen(false)}
-        />
-
-        {/* Right content */}
-        <div className="min-w-0 flex-1">
-          {/* Toolbar */}
-          <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4">
-            <div className="flex items-center gap-3">
-              {/* Mobile filter toggle */}
-              <button
-                onClick={() => setMobileFiltersOpen(true)}
-                className="flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 lg:hidden dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-              >
-                <SlidersHorizontal className="h-4 w-4" />
-                Filters
-                {activeFilterChips.length > 0 && (
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-600 px-1 text-xs font-semibold text-white">
-                    {activeFilterChips.length}
-                  </span>
-                )}
-              </button>
-
-              <p className="hidden text-sm text-slate-500 sm:block dark:text-slate-400">
-                {loading
-                  ? 'Loading...'
-                  : `Showing ${pluralize(jobs.length, 'job')} of ${pagination.total}`}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {/* Sort */}
+            <div className="relative flex h-11 items-center rounded-br-2xl hover:bg-slate-50/90 dark:hover:bg-slate-800/70">
+              <ArrowUpDown className="pointer-events-none absolute left-3.5 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
               <select
                 value={filters.sort || 'newest'}
                 onChange={(e) => handleFilterChange('sort', e.target.value)}
-                className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                aria-label="Sort jobs"
+                className="h-full w-full cursor-pointer appearance-none rounded-br-2xl bg-transparent pr-8 pl-9 text-xs font-semibold text-slate-700 focus:outline-none sm:text-sm dark:text-slate-200"
               >
                 {SORT_OPTIONS.map(({ value, label }) => (
-                  <option key={value} value={value}>
+                  <option key={value} value={value} className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white">
                     {label}
                   </option>
                 ))}
               </select>
-
-              {/* View toggle */}
-              <div className="flex rounded-lg border border-slate-300 dark:border-slate-600">
-                <button
-                  onClick={() => setViewMode('grid')}
-                  className={`flex h-9 w-9 items-center justify-center rounded-l-lg transition-colors ${
-                    viewMode === 'grid'
-                      ? 'bg-primary-600 text-white'
-                      : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
-                  }`}
-                  aria-label="Grid view"
-                >
-                  <LayoutGrid className="h-4 w-4" />
-                </button>
-                <button
-                  onClick={() => setViewMode('list')}
-                  className={`flex h-9 w-9 items-center justify-center rounded-r-lg transition-colors ${
-                    viewMode === 'list'
-                      ? 'bg-primary-600 text-white'
-                      : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
-                  }`}
-                  aria-label="List view"
-                >
-                  <List className="h-4 w-4" />
-                </button>
-              </div>
+              <ChevronDown className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
             </div>
           </div>
+        </div>
+      </div>
 
-          <p className="mb-3 text-xs font-medium text-slate-500 sm:hidden dark:text-slate-400">
+      {/* Content area */}
+      <div className="flex lg:gap-8">
+        {/* Filter sidebar + mobile drawer (single instance; 0 width on mobile) */}
+        <div id="job-filters-aside" className="w-0 shrink-0 lg:w-auto">
+          <JobFilters
+            filters={sidebarFilters}
+            onFilterChange={handleSidebarFilterChange}
+            onClearAll={handleClearAll}
+            stats={stats}
+            isOpen={mobileFiltersOpen}
+            onClose={() => setMobileFiltersOpen(false)}
+          />
+        </div>
+
+        {/* Right content */}
+        <div className="min-w-0 flex-1">
+          <p className="mb-3 text-xs font-medium text-slate-500 tabular-nums sm:text-sm dark:text-slate-400">
             {loading
-              ? 'Loading...'
+              ? 'Loading jobs...'
               : `Showing ${pluralize(jobs.length, 'job')} of ${pagination.total}`}
           </p>
 
           {/* Active filter chips */}
           {activeFilterChips.length > 0 && (
-            <div className="mb-4 flex flex-wrap gap-2">
+            <div className="mb-4 flex flex-wrap items-center gap-2">
               {activeFilterChips.map(({ key, value, label }) => (
                 <span
                   key={`${key}-${value}`}
-                  className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-3 py-1.5 text-xs font-medium text-primary-700 dark:bg-primary-950/40 dark:text-primary-300"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 shadow-2xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 >
                   {label}
                   <button
+                    type="button"
                     onClick={() => handleRemoveFilter(key, value)}
-                    className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-primary-200 dark:hover:bg-primary-900"
+                    className="rounded p-0.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-700"
                     aria-label={`Remove filter ${label}`}
                   >
                     <X className="h-3 w-3" />
@@ -525,23 +524,18 @@ const JobListPage = () => {
                 </span>
               ))}
               <button
+                type="button"
                 onClick={handleClearAll}
-                className="text-xs font-medium text-primary-600 transition-colors hover:text-primary-700 dark:text-primary-400"
+                className="text-xs font-semibold text-primary-600 transition-colors hover:text-primary-700 dark:text-primary-400"
               >
-                Clear all
+                {t('clearAll')}
               </button>
             </div>
           )}
 
           {/* Job cards */}
           {loading ? (
-            <div
-              className={
-                viewMode === 'grid'
-                  ? 'grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3'
-                  : 'space-y-4'
-              }
-            >
+            <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
               <SkeletonCard count={6} />
             </div>
           ) : jobs.length === 0 ? (
@@ -554,18 +548,12 @@ const JobListPage = () => {
             />
           ) : (
             <>
-              <div
-                className={
-                  viewMode === 'grid'
-                    ? 'grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3'
-                    : 'space-y-4'
-                }
-              >
+              <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
                 {jobs.map((job) => (
                   <JobCard
                     key={job._id}
                     job={job}
-                    variant={viewMode}
+                    variant="grid"
                     isSaved={savedJobIds.has(job._id)}
                     onToggleSave={handleToggleSave}
                     showSaveButton={showSaveButton}

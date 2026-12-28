@@ -63,6 +63,18 @@ const pickFields = (body, fields) => {
  */
 export const createJob = async (req, res, next) => {
   try {
+    const isExpiredPlan =
+      req.user.adAccessExpiresAt && new Date(req.user.adAccessExpiresAt) < new Date();
+    if (!req.user.canPostJobs || isExpiredPlan) {
+      return sendError(
+        res,
+        403,
+        isExpiredPlan
+          ? 'Your ad posting plan has expired. Complete payment and contact Admin to reactivate posting access.'
+          : 'Ad posting access requires a paid plan. Pay Admin and request activation in User Settings.'
+      );
+    }
+
     const data = pickFields(req.body, JOB_WRITABLE_FIELDS);
     data.company = req.user._id;
 

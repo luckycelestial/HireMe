@@ -3,7 +3,7 @@ import { useAuth } from '../../hooks/useAuth';
 import Spinner from '../common/Spinner';
 
 const DASHBOARD_ROUTES = {
-  candidate: '/candidate/dashboard',
+  candidate: '/',
   company: '/company/dashboard',
   admin: '/admin/dashboard',
 };

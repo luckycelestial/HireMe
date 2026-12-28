@@ -27,7 +27,7 @@ import {
 } from '../../utils/constants';
 
 const DASHBOARD_ROUTES = {
-  candidate: '/candidate/dashboard',
+  candidate: '/',
   company: '/company/dashboard',
   admin: '/admin/dashboard',
 };

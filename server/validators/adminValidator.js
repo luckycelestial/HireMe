@@ -19,6 +19,15 @@ export const updateUserRoleValidator = [
     .isIn(['candidate', 'company', 'admin']).withMessage("Role must be one of: 'candidate', 'company', 'admin'"),
 ];
 
+export const updateAdAccessValidator = [
+  body('canPostJobs')
+    .notEmpty().withMessage('canPostJobs is required')
+    .isBoolean().withMessage('canPostJobs must be a boolean'),
+  body('durationDays')
+    .optional({ nullable: true })
+    .isInt({ min: 1, max: 3650 }).withMessage('durationDays must be between 1 and 3650'),
+];
+
 export const adminQueryValidator = [
   query('search')
     .optional()
