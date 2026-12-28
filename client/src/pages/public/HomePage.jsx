@@ -204,7 +204,7 @@ const HomePage = () => {
         <div className="pointer-events-none absolute -right-40 -top-40 h-[500px] w-[500px] rounded-full bg-primary-200/30 blur-3xl dark:bg-primary-800/10" />
         <div className="pointer-events-none absolute -bottom-32 -left-32 h-[400px] w-[400px] rounded-full bg-primary-300/20 blur-3xl dark:bg-primary-900/10" />
 
-        <div className="relative mx-auto flex max-w-7xl flex-col items-center gap-12 px-4 py-20 lg:flex-row lg:py-28">
+        <div className="relative mx-auto flex max-w-7xl flex-col items-center gap-8 px-4 py-8 sm:py-14 lg:flex-row lg:gap-12 lg:py-20">
           {/* Left — text */}
           <div className="flex-1 text-center lg:text-left">
             <h1 className="text-4xl font-bold leading-tight text-slate-900 dark:text-white md:text-5xl">
@@ -325,37 +325,33 @@ const HomePage = () => {
             </div>
           </div>
 
-          {/* Right — decorative illustration */}
+          {/* Right — Tamil Nadu Blue-Collar Highlights Card */}
           <div className="hidden flex-1 items-center justify-center lg:flex">
-            <div className="relative h-[380px] w-[380px]">
-              <div className="absolute inset-0 animate-pulse rounded-full bg-linear-to-tr from-primary-400/20 to-primary-600/20 blur-2xl" />
-              <div className="absolute left-6 top-6 h-44 w-44 rounded-2xl bg-linear-to-br from-primary-500 to-primary-700 opacity-90 shadow-2xl" />
-              <div className="absolute bottom-10 right-4 h-36 w-52 rounded-2xl bg-linear-to-br from-primary-300 to-primary-500 opacity-80 shadow-xl" />
-              <div className="absolute right-12 top-16 h-28 w-28 rounded-xl bg-linear-to-br from-primary-200 to-primary-400 opacity-70 shadow-lg" />
-              <div className="absolute bottom-28 left-16 h-20 w-20 rounded-lg bg-linear-to-br from-primary-600 to-primary-800 opacity-60 shadow-md" />
-
-              {/* Floating cards */}
-              <div className="absolute left-0 top-1/2 -translate-y-1/2 rounded-lg border border-white/20 bg-white/90 px-4 py-3 shadow-lg backdrop-blur dark:bg-slate-800/90">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-success-100 text-success-600">
-                    <CheckCircle className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Application Sent</p>
-                    <p className="text-[10px] text-slate-400">Just now</p>
-                  </div>
-                </div>
+            <div className="w-full max-w-md rounded-2xl border border-slate-200/80 bg-white/90 p-6 shadow-xl backdrop-blur dark:border-slate-700 dark:bg-slate-800/90">
+              <div className="mb-4 flex items-center justify-between">
+                <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                  100% Free • Zero Resume
+                </span>
+                <span className="text-xs font-medium text-slate-400">38 TN Districts</span>
               </div>
-              <div className="absolute bottom-4 right-0 rounded-lg border border-white/20 bg-white/90 px-4 py-3 shadow-lg backdrop-blur dark:bg-slate-800/90">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-100 text-primary-600">
-                    <Briefcase className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">New Job Posted</p>
-                    <p className="text-[10px] text-slate-400">5 min ago</p>
-                  </div>
-                </div>
+              <div className="space-y-3">
+                {[
+                  { title: 'Showroom Sales Girl', loc: 'T. Nagar, Chennai', pay: '₹15,000 – ₹23,000/mo', tag: 'Female • Free Food' },
+                  { title: 'Delivery Executive / Rider', loc: 'Guindy, Chennai', pay: '₹18,000 – ₹26,000/mo', tag: 'Urgent • Petrol' },
+                  { title: 'CNC Operator / Electrician', loc: 'Peelamedu, Coimbatore', pay: '₹18,000 – ₹32,000/mo', tag: 'ITI • Room + PF' },
+                ].map((item) => (
+                  <Link
+                    key={item.title}
+                    to={`/jobs?search=${encodeURIComponent(item.title.split(' ')[0])}`}
+                    className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 transition-colors hover:border-primary-300 hover:bg-primary-50/40 dark:border-slate-700 dark:bg-slate-900/60"
+                  >
+                    <div className="min-w-0 pr-3">
+                      <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{item.title}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{item.loc} • {item.tag}</p>
+                    </div>
+                    <span className="shrink-0 text-xs font-bold text-emerald-700 dark:text-emerald-400">{item.pay}</span>
+                  </Link>
+                ))}
               </div>
             </div>
           </div>
@@ -367,10 +363,10 @@ const HomePage = () => {
         <div className="mx-auto max-w-7xl px-4">
           <div className="mb-10 text-center">
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white md:text-3xl">
-              Featured Opportunities
+              {t('featuredJobs')}
             </h2>
             <p className="mt-2 text-slate-500 dark:text-slate-400">
-              Explore hand-picked positions from top companies
+              {t('featuredJobsSub')}
             </p>
           </div>
 
@@ -395,7 +391,7 @@ const HomePage = () => {
               to="/jobs"
               className="inline-flex items-center gap-2 rounded-lg border border-primary-200 px-6 py-2.5 text-sm font-medium text-primary-600 transition-colors hover:bg-primary-50 dark:border-primary-800 dark:text-primary-400 dark:hover:bg-primary-950/40"
             >
-              View All Jobs
+              {t('viewAllJobs')}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>

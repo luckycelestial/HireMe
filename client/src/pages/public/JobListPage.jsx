@@ -18,7 +18,8 @@ import { useT } from '../../utils/i18n';
 import useDebounce from '../../hooks/useDebounce';
 import { SORT_OPTIONS } from '../../utils/constants';
 import { pluralize } from '../../utils/helpers';
-import { resolveLocationAlias } from '../../utils/locationAliases';
+import { resolveLocationAlias, getKeywordSuggestions } from '../../utils/locationAliases';
+import { MapPin, Briefcase } from 'lucide-react';
 
 const ITEMS_PER_PAGE = 12;
 
@@ -85,6 +86,7 @@ const JobListPage = () => {
   // UI state
   const [viewMode, setViewMode] = useState('grid');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   // Data state
   const [jobs, setJobs] = useState([]);
@@ -320,14 +322,54 @@ const JobListPage = () => {
           )}
         </div>
 
-        {/* Search bar */}
-        <div className="max-w-2xl">
+        {/* Search bar with instant TN district/job autocomplete */}
+        <div
+          className="relative max-w-2xl"
+          onFocus={() => setShowSuggestions(true)}
+          onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+        >
           <SearchInput
             value={searchInput}
-            onChange={setSearchInput}
-            placeholder="Search jobs by title, skill, or cbe / chn..."
+            onChange={(val) => {
+              setSearchInput(val);
+              setShowSuggestions(true);
+            }}
+            placeholder={t('searchPlaceholder')}
             isLoading={loading && !!searchInput}
           />
+          {showSuggestions && searchInput.trim().length > 0 && (() => {
+            const suggestions = getKeywordSuggestions(searchInput);
+            if (suggestions.length === 0) return null;
+            return (
+              <div className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800">
+                {suggestions.map((item) => (
+                  <button
+                    key={`${item.type}-${item.label}`}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setShowSuggestions(false);
+                      if (item.type === 'district') {
+                        setSearchInput('');
+                        handleFilterChange('district', [item.label]);
+                      } else {
+                        setSearchInput(item.label);
+                        handleFilterChange('search', item.label);
+                      }
+                    }}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 hover:bg-primary-50 dark:text-slate-200 dark:hover:bg-slate-700"
+                  >
+                    {item.type === 'district' ? (
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-primary-500" />
+                    ) : (
+                      <Briefcase className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                    )}
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                ))}
+              </div>
+            );
+          })()}
         </div>
 
         {/* One-tap quick filter chips for mobile & fast TN blue-collar discovery */}
