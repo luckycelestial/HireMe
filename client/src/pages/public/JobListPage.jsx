@@ -308,10 +308,10 @@ const JobListPage = () => {
   const showSaveButton = isAuthenticated && isCandidate;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
       {/* Page Header */}
-      <div className="mb-8">
-        <div className="mb-4 flex items-center gap-3">
+      <div className="mb-5 sm:mb-8">
+        <div className="mb-3 flex items-center gap-3 sm:mb-4">
           <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">
             {t('findJobs')}
           </h1>
@@ -373,7 +373,7 @@ const JobListPage = () => {
         </div>
 
         {/* One-tap quick filter chips for mobile & fast TN blue-collar discovery */}
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">
           <button
             type="button"
             onClick={() => handleFilterChange('urgent', filters.urgent === 'true' ? '' : 'true')}
@@ -469,12 +469,12 @@ const JobListPage = () => {
         {/* Right content */}
         <div className="min-w-0 flex-1">
           {/* Toolbar */}
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4">
             <div className="flex items-center gap-3">
               {/* Mobile filter toggle */}
               <button
                 onClick={() => setMobileFiltersOpen(true)}
-                className="flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 lg:hidden dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+                className="flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 lg:hidden dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
               >
                 <SlidersHorizontal className="h-4 w-4" />
                 Filters
@@ -485,7 +485,7 @@ const JobListPage = () => {
                 )}
               </button>
 
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="hidden text-sm text-slate-500 sm:block dark:text-slate-400">
                 {loading
                   ? 'Loading...'
                   : `Showing ${pluralize(jobs.length, 'job')} of ${pagination.total}`}
@@ -497,7 +497,7 @@ const JobListPage = () => {
               <select
                 value={filters.sort || 'newest'}
                 onChange={(e) => handleFilterChange('sort', e.target.value)}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300"
               >
                 {SORT_OPTIONS.map(({ value, label }) => (
                   <option key={value} value={value}>
@@ -533,6 +533,12 @@ const JobListPage = () => {
               </div>
             </div>
           </div>
+
+          <p className="mb-3 text-xs font-medium text-slate-500 sm:hidden dark:text-slate-400">
+            {loading
+              ? 'Loading...'
+              : `Showing ${pluralize(jobs.length, 'job')} of ${pagination.total}`}
+          </p>
 
           {/* Active filter chips */}
           {activeFilterChips.length > 0 && (

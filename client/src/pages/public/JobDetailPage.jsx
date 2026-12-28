@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   MapPin,
@@ -271,7 +272,7 @@ const JobDetailPage = () => {
 
   return (
     <>
-      <div className="mx-auto max-w-6xl px-4 py-8">
+      <div className="mx-auto max-w-6xl px-4 py-5 pb-24 sm:py-8 lg:pb-8">
         {/* ─── Breadcrumb ─── */}
         <nav className="mb-6 flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400">
           {isOwner ? (
@@ -528,6 +529,51 @@ const JobDetailPage = () => {
           </div>
         </div>
 
+        {/* ─── Mobile-First Direct Contact & Walk-in Strip (immediately visible above description) ─── */}
+        {!isOwner && (job.contactOptions?.allowPhone || job.contactOptions?.allowWhatsapp || job.contactOptions?.isWalkIn) && (
+          <div className="mb-6 rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 lg:hidden dark:border-emerald-800/50 dark:bg-emerald-950/20">
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Direct Employer Contact
+              </h2>
+              {job.district && (
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  {job.district}{job.city ? `, ${job.city}` : ''}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {job.contactOptions?.allowPhone && job.contactOptions?.phone && (
+                <a
+                  href={`tel:${job.contactOptions.phone}`}
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-primary-700"
+                >
+                  <Phone className="h-3.5 w-3.5" />
+                  Call {job.contactOptions.phone}
+                </a>
+              )}
+              {job.contactOptions?.allowWhatsapp && job.contactOptions?.whatsapp && (
+                <a
+                  href={`https://wa.me/${job.contactOptions.whatsapp.replace(/\D/g, '')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  WhatsApp
+                </a>
+              )}
+            </div>
+            {job.contactOptions?.isWalkIn && (
+              <div className="mt-2.5 rounded-lg bg-white/80 p-2.5 text-xs text-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
+                <p className="font-semibold text-amber-700 dark:text-amber-300">Walk-in Interview</p>
+                {job.contactOptions.walkInAddress && <p className="mt-0.5">{job.contactOptions.walkInAddress}</p>}
+                {job.contactOptions.walkInTiming && <p className="mt-0.5 text-slate-500 dark:text-slate-400">{job.contactOptions.walkInTiming}</p>}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* ─── Content (Two-Column) ─── */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px]">
           {/* Main column */}
@@ -767,13 +813,13 @@ const JobDetailPage = () => {
                   Copy Link
                 </button>
                 <a
-                  href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(window.location.href)}`}
+                  href={`https://wa.me/?text=${encodeURIComponent(`${job.title} - ${window.location.href}`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#0A66C2] px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
                 >
-                  Share on LinkedIn
-                  <ExternalLink className="h-3.5 w-3.5" />
+                  <MessageCircle className="h-4 w-4" />
+                  Share on WhatsApp
                 </a>
               </div>
             </div>
@@ -794,8 +840,11 @@ const JobDetailPage = () => {
       </div>
 
       {/* ─── Sticky Mobile Action Bar (Blue-collar 1-tap Call / WhatsApp / Apply) ─── */}
-      {!isCompany && (
-        <div className="fixed inset-x-0 bottom-16 z-20 flex items-center gap-2 border-t border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur lg:hidden dark:border-slate-700 dark:bg-slate-900/95">
+      {!isCompany && typeof document !== 'undefined' && createPortal(
+        <div
+          className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-slate-200 bg-white/95 px-3 py-2.5 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] backdrop-blur lg:hidden dark:border-slate-700 dark:bg-slate-900/95"
+          style={{ paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}
+        >
           {job.contactOptions?.allowPhone && job.contactOptions?.phone && (
             <a
               href={`tel:${job.contactOptions.phone}`}
@@ -840,7 +889,8 @@ const JobDetailPage = () => {
               Login to Apply
             </Link>
           ) : null}
-        </div>
+        </div>,
+        document.body,
       )}
 
       {/* ─── Apply Modal ─── */}

@@ -63,6 +63,11 @@ const MobileBottomNav = () => {
   const { language } = usePreferences();
   const t = useT(language);
 
+  // Job detail page renders its own focused Call/WhatsApp/Apply bottom CTA bar on mobile
+  if (pathname.startsWith('/jobs/') && pathname !== '/jobs') {
+    return null;
+  }
+
   let items = GUEST_ITEMS;
   if (isAuthenticated) {
     if (isAdmin) items = ADMIN_ITEMS;

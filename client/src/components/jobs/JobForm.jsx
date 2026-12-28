@@ -21,9 +21,9 @@ const DRAFT_KEY = 'jb_job_draft';
 const AUTO_SAVE_INTERVAL = 30_000;
 
 const POPULAR_SKILLS = [
-  'JavaScript', 'TypeScript', 'React', 'Node.js', 'Python',
-  'Java', 'SQL', 'AWS', 'Docker', 'Git',
-  'CSS', 'HTML', 'MongoDB', 'PostgreSQL', 'GraphQL',
+  'Customer Service', 'Sales', 'Billing', 'Inventory', 'Delivery',
+  'Two-Wheeler Driving', 'Four-Wheeler Driving', 'CNC Operating', 'Electrician', 'Plumbing',
+  'Welding', 'Tailoring', 'Housekeeping', 'Data Entry', 'Tamil',
 ];
 
 const INITIAL_STATE = {
@@ -123,7 +123,7 @@ const validate = (form) => {
 
   if (!form.title.trim()) errors.title = 'Title is required';
   if (!form.description.trim()) errors.description = 'Description is required';
-  else if (form.description.trim().length < 50) errors.description = 'Description must be at least 50 characters';
+  else if (form.description.trim().length < 20) errors.description = 'Description must be at least 20 characters';
 
   if (!form.type) errors.type = 'Job type is required';
   if (!form.location.trim()) errors.location = 'Location is required';
@@ -333,7 +333,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                   value={form.title}
                   onChange={(e) => handleChange('title', e.target.value)}
                   onBlur={() => handleBlur('title')}
-                  placeholder="e.g. Senior Frontend Developer"
+                  placeholder="e.g. Showroom Sales Girl / Delivery Rider"
                   className={getInputClass('title')}
                   {...ariaProps('title', true)}
                 />
@@ -351,7 +351,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                   value={form.description}
                   onChange={(e) => handleChange('description', e.target.value)}
                   onBlur={() => handleBlur('description')}
-                  placeholder="Describe the role, expectations and company culture..."
+                  placeholder="Describe work timings, duties, weekly off, and any overtime or bonus details..."
                   className={`resize-y ${getInputClass('description')}`}
                   maxLength={DESCRIPTION_MAX}
                   {...ariaProps('description', true)}

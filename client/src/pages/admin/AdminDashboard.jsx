@@ -422,7 +422,7 @@ const AdminDashboard = () => {
       </div>
 
       {/* 2. Stats grid (3x2) */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
         <StatCard
           title="Total Users"
           value={totalUsers}

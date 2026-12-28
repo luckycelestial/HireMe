@@ -32,11 +32,12 @@ const APPLICATION_STATUS_COLORS = {
 
 const PROFILE_CHECKLIST = [
   { key: 'basicInfo', label: 'Basic info', anchor: 'firstName', check: (u) => u?.firstName && u?.lastName },
-  { key: 'title', label: 'Add professional title', anchor: 'title', check: (u) => !!u?.title },
+  { key: 'title', label: 'Add job role / title', anchor: 'title', check: (u) => !!u?.title },
   { key: 'skills', label: 'Add skills', anchor: 'title', check: (u) => u?.skills?.length > 0 },
-  { key: 'bio', label: 'Write a bio', anchor: 'bio', check: (u) => !!u?.bio },
+  { key: 'bio', label: 'Write about yourself', anchor: 'bio', check: (u) => !!u?.bio },
   { key: 'experience', label: 'Set experience level', anchor: 'experience', check: (u) => !!u?.experience },
-  { key: 'location', label: 'Set location', anchor: 'location', check: (u) => !!u?.location },
+  { key: 'location', label: 'Set location / district', anchor: 'location', check: (u) => !!u?.location },
+  { key: 'phone', label: 'Add mobile number', anchor: 'phone', check: (u) => !!u?.phone },
 ];
 
 /* ─────────────────── Skeleton Loader ─────────────────── */
@@ -523,7 +524,7 @@ const CandidateDashboard = () => {
       )}
 
       {/* 2. Stats grid */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard
           title="Total Applications"
           value={totalApplications}

@@ -18,9 +18,9 @@ const BIO_MAX = 2000;
 const ABOUT_MAX = 3000;
 
 const POPULAR_SKILLS = [
-  'JavaScript', 'TypeScript', 'React', 'Node.js', 'Python',
-  'Java', 'SQL', 'AWS', 'Docker', 'Git',
-  'CSS', 'HTML', 'MongoDB', 'PostgreSQL', 'GraphQL',
+  'Customer Service', 'Sales', 'Billing', 'Inventory', 'Delivery',
+  'Two-Wheeler Driving', 'Four-Wheeler Driving', 'CNC Operating', 'Electrician', 'Plumbing',
+  'Welding', 'Tailoring', 'Housekeeping', 'Data Entry', 'Tamil',
 ];
 
 const inputClass =
@@ -364,7 +364,7 @@ const ProfileSettingsPage = () => {
               value={formData.phone || ''}
               onChange={handleChange}
               className={inputClass}
-              placeholder="+1 (555) 000-0000"
+              placeholder="+91 98400 00000"
             />
           </div>
           <div>
@@ -376,7 +376,7 @@ const ProfileSettingsPage = () => {
               value={formData.location || ''}
               onChange={handleChange}
               className={inputClass}
-              placeholder="City, Country"
+              placeholder="e.g. Guindy, Chennai"
             />
           </div>
         </div>
@@ -399,7 +399,7 @@ const ProfileSettingsPage = () => {
                 value={formData.title || ''}
                 onChange={handleChange}
                 className={inputClass}
-                placeholder="e.g. Senior Frontend Developer"
+                placeholder="e.g. Showroom Sales Executive / CNC Operator"
               />
             </div>
 
@@ -416,7 +416,7 @@ const ProfileSettingsPage = () => {
                 onChange={handleChange}
                 maxLength={BIO_MAX}
                 className={`${inputClass} resize-none`}
-                placeholder="Tell employers about yourself..."
+                placeholder="Tell employers about your work experience and preferred shift..."
               />
             </div>
 
@@ -650,7 +650,7 @@ const ProfileSettingsPage = () => {
                   value={formData.companyLocation || ''}
                   onChange={handleChange}
                   className={inputClass}
-                  placeholder="City, Country"
+                  placeholder="e.g. Guindy, Chennai"
                 />
               </div>
             </div>

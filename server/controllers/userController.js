@@ -40,13 +40,7 @@ const CANDIDATE_COMPLETENESS_FIELDS = [
   'skills',
   'experience',
   'location',
-  'avatar',
-  'cvUrl',
   'phone',
-  'linkedinUrl',
-  'githubUrl',
-  'portfolioUrl',
-  'desiredSalary',
 ];
 
 const ALL_APPLICATION_STATUSES = [

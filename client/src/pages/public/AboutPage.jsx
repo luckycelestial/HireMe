@@ -29,15 +29,14 @@ const AboutPage = () => (
       <div className="mx-auto max-w-4xl text-center">
         <span className="inline-flex items-center gap-2 rounded-full bg-primary-100 px-3 py-1 text-xs font-medium text-primary-700 dark:bg-primary-900/40 dark:text-primary-300">
           <Briefcase className="h-3.5 w-3.5" />
-          About JobBoard
+          About HireMe
         </span>
-        <h1 className="mt-4 text-4xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-5xl">
-          Helping talent find work that matters.
+        <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-5xl">
+          Helping Tamil Nadu talent find local work that matters.
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-base text-slate-600 dark:text-slate-300">
-          JobBoard is a modern recruiting platform that gives candidates a clean
-          way to discover roles and gives companies a focused space to publish jobs
-          and manage applications.
+          HireMe is a mobile-first Tamil Nadu job platform connecting job seekers across
+          all 38 districts with trusted local employers — without requiring a resume.
         </p>
       </div>
     </section>

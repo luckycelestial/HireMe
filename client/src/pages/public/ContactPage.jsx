@@ -6,8 +6,8 @@ const CONTACT_INFO = [
   {
     icon: Mail,
     label: 'Email',
-    value: 'support@jobboard.dev',
-    href: 'mailto:support@jobboard.dev',
+    value: 'support@hiremetn.in',
+    href: 'mailto:support@hiremetn.in',
   },
   {
     icon: MessageSquare,
@@ -17,7 +17,7 @@ const CONTACT_INFO = [
   {
     icon: MapPin,
     label: 'Location',
-    value: 'Remote · Worldwide',
+    value: 'Chennai, Tamil Nadu',
   },
 ];
 

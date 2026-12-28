@@ -104,12 +104,12 @@ const useCountUp = (target, duration = 1500) => {
 const AnimatedStat = ({ value, label, icon: Icon }) => {
   const { count, ref } = useCountUp(value);
   return (
-    <div ref={ref} className="flex flex-col items-center gap-1 text-center">
-      <Icon className="mb-1 h-6 w-6 text-primary-500" />
-      <span className="text-2xl font-bold text-slate-900 dark:text-white md:text-3xl">
+    <div ref={ref} className="flex flex-col items-center gap-0.5 text-center sm:gap-1">
+      <Icon className="mb-0.5 h-4 w-4 text-primary-500 sm:mb-1 sm:h-6 sm:w-6" />
+      <span className="text-lg font-bold text-slate-900 sm:text-2xl md:text-3xl dark:text-white">
         {count.toLocaleString()}+
       </span>
-      <span className="text-sm text-slate-500 dark:text-slate-400">{label}</span>
+      <span className="text-xs text-slate-500 sm:text-sm dark:text-slate-400">{label}</span>
     </div>
   );
 };
@@ -207,23 +207,23 @@ const HomePage = () => {
         <div className="pointer-events-none absolute -right-40 -top-40 h-[500px] w-[500px] rounded-full bg-primary-200/30 blur-3xl dark:bg-primary-800/10" />
         <div className="pointer-events-none absolute -bottom-32 -left-32 h-[400px] w-[400px] rounded-full bg-primary-300/20 blur-3xl dark:bg-primary-900/10" />
 
-        <div className="relative mx-auto flex max-w-7xl flex-col items-center gap-8 px-4 py-8 sm:py-14 lg:flex-row lg:gap-12 lg:py-20">
+        <div className="relative mx-auto flex max-w-7xl flex-col items-center gap-6 px-4 py-6 sm:py-12 lg:flex-row lg:gap-12 lg:py-20">
           {/* Left — text */}
-          <div className="flex-1 text-center lg:text-left">
-            <h1 className="text-4xl font-bold leading-tight text-slate-900 dark:text-white md:text-5xl">
+          <div className="w-full min-w-0 flex-1 text-center lg:text-left">
+            <h1 className="text-[1.75rem] font-bold leading-tight text-slate-900 sm:text-4xl md:text-5xl dark:text-white">
               {t('heroTitlePrefix')}{' '}
               <span className="bg-linear-to-r from-primary-600 to-primary-400 bg-clip-text text-transparent">
                 {t('heroTitleAccent')}
               </span>
             </h1>
-            <p className="mt-5 max-w-xl text-lg text-slate-600 dark:text-slate-400 lg:mx-0 mx-auto">
+            <p className="mx-auto mt-3 max-w-xl text-sm text-slate-600 sm:mt-4 sm:text-lg lg:mx-0 dark:text-slate-400">
               {t('heroSubtitle')}
             </p>
 
             {/* Quick search bar */}
             <form
               onSubmit={handleSearch}
-              className="mt-8 flex flex-col gap-3 rounded-xl bg-white p-3 shadow-lg dark:bg-slate-800 sm:flex-row sm:items-center"
+              className="mt-5 flex flex-col gap-2.5 rounded-xl bg-white p-2.5 shadow-lg sm:mt-8 sm:flex-row sm:items-center sm:gap-3 sm:p-3 dark:bg-slate-800"
             >
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -281,47 +281,47 @@ const HomePage = () => {
             </form>
 
             {/* Quick filter pills for mobile-first TN blue-collar discovery */}
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+            <div className="no-scrollbar mt-3 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:mt-4 sm:flex-wrap sm:justify-center lg:justify-start">
               <Link
                 to="/jobs?urgent=true"
-                className="rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
+                className="shrink-0 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
               >
                 Urgent Hiring
               </Link>
               <Link
                 to="/jobs?gender=female"
-                className="rounded-full border border-pink-200 bg-pink-50 px-3.5 py-1.5 text-xs font-semibold text-pink-700 transition-colors hover:bg-pink-100 dark:border-pink-800 dark:bg-pink-950/40 dark:text-pink-300"
+                className="shrink-0 rounded-full border border-pink-200 bg-pink-50 px-3.5 py-1.5 text-xs font-semibold text-pink-700 transition-colors hover:bg-pink-100 dark:border-pink-800 dark:bg-pink-950/40 dark:text-pink-300"
               >
                 Women / Sales Girl
               </Link>
               <Link
                 to="/jobs?walkIn=true"
-                className="rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
               >
                 Walk-in Interview
               </Link>
               <Link
                 to="/jobs?fresher=true"
-                className="rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
               >
                 {t('fresherJobs')}
               </Link>
               <Link
                 to="/jobs?qualification=below-10th,10th,12th"
-                className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-primary-300 hover:text-primary-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                className="shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-primary-300 hover:text-primary-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
               >
                 {t('tenthTwelfth')}
               </Link>
               <Link
                 to="/jobs?qualification=iti,diploma"
-                className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-primary-300 hover:text-primary-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                className="shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-primary-300 hover:text-primary-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
               >
                 {t('itiDiploma')}
               </Link>
             </div>
 
             {/* Animated stats */}
-            <div className="mt-10 flex justify-center gap-10 lg:justify-start">
+            <div className="mt-5 grid grid-cols-3 gap-2 border-t border-slate-200/70 pt-4 sm:mt-9 sm:flex sm:justify-center sm:gap-10 sm:border-0 sm:pt-0 lg:justify-start dark:border-slate-800">
               <AnimatedStat value={totalJobs} label="Active Jobs" icon={Briefcase} />
               <AnimatedStat value={totalCompanies} label="Companies" icon={Building2} />
               <AnimatedStat value={totalCandidates} label="Candidates" icon={Users} />

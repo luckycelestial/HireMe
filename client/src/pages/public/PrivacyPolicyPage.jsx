@@ -29,7 +29,7 @@ preferences such as theme. We do not use cross-site advertising trackers.`,
     title: '5. Your rights',
     body: `You can update or delete your data at any time from Settings → Account.
 Deletion removes your profile and applications irreversibly. For any privacy request
-that you cannot complete in-app, contact support@jobboard.dev.`,
+that you cannot complete in-app, contact support@hiremetn.in.`,
   },
   {
     title: '6. Data retention',
@@ -67,7 +67,7 @@ const PrivacyPolicyPage = () => (
       </div>
 
       <p className="text-base text-slate-700 dark:text-slate-300">
-        This Privacy Policy explains how JobBoard collects, uses, and protects your
+        This Privacy Policy explains how HireMe collects, uses, and protects your
         personal information. We aim to be transparent and to give you control over
         your data.
       </p>
@@ -88,10 +88,10 @@ const PrivacyPolicyPage = () => (
       <div className="mt-12 rounded-xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
         Have a question about your data? Reach out at{' '}
         <a
-          href="mailto:support@jobboard.dev"
+          href="mailto:support@hiremetn.in"
           className="font-medium text-primary-600 hover:underline dark:text-primary-300"
         >
-          support@jobboard.dev
+          support@hiremetn.in
         </a>
         .
       </div>

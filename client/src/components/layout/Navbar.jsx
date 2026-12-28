@@ -109,7 +109,7 @@ const Navbar = () => {
       <header className={`fixed top-0 right-0 left-0 z-40 border-b border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 ${sidebarOffsetClass}`}>
         <nav
           aria-label="Main navigation"
-          className={`flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8 ${
+          className={`flex h-16 items-center justify-between px-3 sm:px-6 lg:px-8 ${
             hasSidebar ? 'w-full' : 'mx-auto max-w-7xl'
           }`}
         >
@@ -132,7 +132,7 @@ const Navbar = () => {
           </Link>
         </div>
 
-        {/* Center — Persistent search bar (public inner pages only so mobile dashboard headers never squish) */}
+        {/* Center — Persistent search bar (hidden on mobile detail/sidebar screens so header stays clean) */}
         {!isCompany && !isAdmin && !hasSidebar && pathname !== '/' && pathname !== '/jobs' && !pathname.startsWith('/login') && !pathname.startsWith('/register') && (
           <form
             onSubmit={(e) => {
@@ -144,7 +144,7 @@ const Navbar = () => {
                 navigate('/jobs');
               }
             }}
-            className="mx-2 flex max-w-xs flex-1 items-center sm:max-w-sm"
+            className="mx-2 hidden max-w-xs flex-1 items-center sm:flex sm:max-w-sm"
           >
             <div className="relative w-full">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -161,7 +161,7 @@ const Navbar = () => {
         )}
 
         {/* Right */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           {/* EN / Tamil language toggle */}
           <button
             type="button"
@@ -212,7 +212,7 @@ const Navbar = () => {
               </div>
 
               {/* User avatar dropdown */}
-              <div className="relative hidden md:block" ref={userDropdownRef}>
+              <div className="relative" ref={userDropdownRef}>
                 <button
                   onClick={() => {
                     setUserDropdownOpen((prev) => !prev);
@@ -297,16 +297,18 @@ const Navbar = () => {
             </div>
           )}
 
-          {/* Mobile hamburger */}
-          <button
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="mobile-menu"
-            className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 md:hidden dark:text-slate-400 dark:hover:bg-slate-800"
-          >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          {/* Mobile hamburger (guests only; authenticated users have sidebar drawer + avatar menu + bottom nav) */}
+          {!isAuthenticated && (
+            <button
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-menu"
+              className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 md:hidden dark:text-slate-400 dark:hover:bg-slate-800"
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          )}
         </div>
         </nav>
       </header>
