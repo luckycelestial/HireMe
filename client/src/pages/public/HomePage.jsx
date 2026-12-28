@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { resolveLocationAlias } from '../../utils/locationAliases';
 import {
   Search,
   MapPin,
@@ -154,8 +155,10 @@ const HomePage = () => {
     (e) => {
       e.preventDefault();
       const params = new URLSearchParams();
-      if (keyword.trim()) params.set('search', keyword.trim());
-      if (location.trim()) params.set('location', location.trim());
+      const resolvedKeyword = resolveLocationAlias(keyword);
+      const resolvedLocation = resolveLocationAlias(location);
+      if (resolvedKeyword) params.set('search', resolvedKeyword);
+      if (resolvedLocation) params.set('location', resolvedLocation);
       navigate(`/jobs?${params.toString()}`);
     },
     [keyword, location, navigate],

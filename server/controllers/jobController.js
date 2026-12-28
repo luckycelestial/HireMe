@@ -6,6 +6,7 @@ import JobReport from '../models/JobReport.js';
 import { sendSuccess, sendError, sendPaginated } from '../utils/apiResponse.js';
 import escapeRegex from '../utils/escapeRegex.js';
 import createNotification from '../utils/createNotification.js';
+import { expandLocationTerms } from '../utils/tnData.js';
 
 const JOB_WRITABLE_FIELDS = [
   'title',
@@ -129,13 +130,21 @@ export const getAllJobs = async (req, res, next) => {
       approvalStatus: { $in: ['approved', null] },
     };
 
-    // Full-text search on title and description
+    const andClauses = [];
+
+    // Full-text search on title, description, location, district & city (with TN aliases)
     if (req.query.search) {
-      const escaped = escapeRegex(req.query.search.trim());
-      filter.$or = [
-        { title: { $regex: escaped, $options: 'i' } },
-        { description: { $regex: escaped, $options: 'i' } },
-      ];
+      const terms = expandLocationTerms(req.query.search);
+      const searchRegexes = terms.map((t) => new RegExp(escapeRegex(t), 'i'));
+      andClauses.push({
+        $or: searchRegexes.flatMap((rx) => [
+          { title: rx },
+          { description: rx },
+          { location: rx },
+          { district: rx },
+          { city: rx },
+        ]),
+      });
     }
 
     // Job type filter (comma-separated support)
@@ -144,10 +153,21 @@ export const getAllJobs = async (req, res, next) => {
       filter.type = { $in: types };
     }
 
-    // Location filter (partial match)
+    // Location filter (partial match across location, district & city with TN aliases)
     if (req.query.location) {
-      const escaped = escapeRegex(req.query.location.trim());
-      filter.location = { $regex: escaped, $options: 'i' };
+      const terms = expandLocationTerms(req.query.location);
+      const locRegexes = terms.map((t) => new RegExp(escapeRegex(t), 'i'));
+      andClauses.push({
+        $or: locRegexes.flatMap((rx) => [
+          { location: rx },
+          { district: rx },
+          { city: rx },
+        ]),
+      });
+    }
+
+    if (andClauses.length > 0) {
+      filter.$and = andClauses;
     }
 
     // Tamil Nadu District, City, Category, Qualification & Fresher filters

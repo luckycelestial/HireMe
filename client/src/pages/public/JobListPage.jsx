@@ -16,6 +16,7 @@ import { useAuth } from '../../hooks/useAuth';
 import useDebounce from '../../hooks/useDebounce';
 import { SORT_OPTIONS } from '../../utils/constants';
 import { pluralize } from '../../utils/helpers';
+import { resolveLocationAlias } from '../../utils/locationAliases';
 
 const ITEMS_PER_PAGE = 12;
 
@@ -88,19 +89,27 @@ const JobListPage = () => {
   const [stats, setStats] = useState({});
   const [savedJobIds, setSavedJobIds] = useState(new Set());
 
-  // Sync debounced text inputs → URL
+  // Sync debounced text inputs → URL (resolving TN abbreviations like cbe, chn, mdu)
   useEffect(() => {
+    const resolved = resolveLocationAlias(debouncedSearch);
+    if (resolved && resolved !== debouncedSearch) {
+      setSearchInput(resolved);
+    }
     const currentSearch = filters.search || '';
-    if (debouncedSearch !== currentSearch) {
-      handleFilterChange('search', debouncedSearch);
+    if (resolved !== currentSearch) {
+      handleFilterChange('search', resolved);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch]);
 
   useEffect(() => {
+    const resolved = resolveLocationAlias(debouncedLocation);
+    if (resolved && resolved !== debouncedLocation) {
+      setLocationInput(resolved);
+    }
     const currentLocation = filters.location || '';
-    if (debouncedLocation !== currentLocation) {
-      handleFilterChange('location', debouncedLocation);
+    if (resolved !== currentLocation) {
+      handleFilterChange('location', resolved);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedLocation]);
