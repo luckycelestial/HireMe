@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+@layer base {
+  html,
+  body,
+  button,
+  input,
+  select,
+  textarea {
+    font-family: 'Noto Sans Tamil', 'Lohit Tamil', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+}
+
 /* Enable class-based dark mode (Tailwind v4).
    Without this, `dark:` variants follow the OS `prefers-color-scheme`
    and ignore the `.dark` class toggled by PreferencesContext. */

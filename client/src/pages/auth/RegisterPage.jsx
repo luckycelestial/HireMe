@@ -16,6 +16,7 @@ import {
   MapPin,
   Globe,
   Info,
+  Phone,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
@@ -146,6 +147,7 @@ const RegisterPage = () => {
     companyLocation: '',
     companyAbout: '',
     location: '',
+    phone: '',
     title: '',
     experienceLevel: '',
   });
@@ -246,13 +248,14 @@ const RegisterPage = () => {
       } else {
         if (formData.title) payload.title = formData.title;
         if (formData.location) payload.location = formData.location;
+        if (formData.phone) payload.phone = formData.phone;
         if (formData.experienceLevel) payload.experience = formData.experienceLevel;
       }
 
       const data = await register(payload);
       const role = data?.user?.role;
       navigate(DASHBOARD_ROUTES[role] || '/', { replace: true });
-      toast.success('Welcome to JobBoard!');
+      toast.success('Welcome to HireMe!');
     } catch (err) {
       const message = err.response?.data?.message || 'Registration failed. Please try again.';
       toast.error(message);
@@ -576,19 +579,30 @@ const RegisterPage = () => {
       <FormInput
         id="title"
         name="title"
-        label="Professional Title"
+        label="Job Role / Skill"
         icon={Briefcase}
-        placeholder="e.g., Frontend Developer"
+        placeholder="e.g., Sales Girl, Delivery Rider, Electrician"
         value={formData.title}
+        onChange={handleChange}
+      />
+
+      <FormInput
+        id="phone"
+        name="phone"
+        type="tel"
+        label="Mobile Number (for HR Call / WhatsApp)"
+        icon={Phone}
+        placeholder="e.g., +91 98400 12345"
+        value={formData.phone}
         onChange={handleChange}
       />
 
       <FormInput
         id="location"
         name="location"
-        label="Location"
+        label="District / City"
         icon={MapPin}
-        placeholder="San Francisco, CA"
+        placeholder="e.g., Guindy, Chennai"
         value={formData.location}
         onChange={handleChange}
       />

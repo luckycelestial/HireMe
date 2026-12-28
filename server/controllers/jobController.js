@@ -7,6 +7,7 @@ import { sendSuccess, sendError, sendPaginated } from '../utils/apiResponse.js';
 import escapeRegex from '../utils/escapeRegex.js';
 import createNotification from '../utils/createNotification.js';
 import { expandLocationTerms } from '../utils/tnData.js';
+import { getJobBloomFilter, invalidateJobBloomFilter } from '../utils/bloomFilter.js';
 
 const JOB_WRITABLE_FIELDS = [
   'title',
@@ -20,6 +21,10 @@ const JOB_WRITABLE_FIELDS = [
   'category',
   'qualification',
   'isFresherFriendly',
+  'isUrgent',
+  'shift',
+  'genderPreference',
+  'perks',
   'requireCv',
   'contactOptions',
   'type',
@@ -78,6 +83,7 @@ export const createJob = async (req, res, next) => {
       COMPANY_POPULATE_FIELDS
     );
 
+    invalidateJobBloomFilter();
     sendSuccess(res, 201, { job: populatedJob }, 'Job created successfully');
   } catch (error) {
     next(error);
@@ -131,6 +137,36 @@ export const getAllJobs = async (req, res, next) => {
     };
 
     const andClauses = [];
+
+    // Bloom Filter fast pre-check: skip MongoDB regex scan if term is definitely absent
+    if (req.query.search || req.query.location) {
+      const bf = await getJobBloomFilter(Job);
+      const termsToCheck = [
+        ...expandLocationTerms(req.query.search),
+        ...expandLocationTerms(req.query.location),
+      ].filter((t) => t.length >= 3);
+
+      const anySearchPossible =
+        !req.query.search ||
+        expandLocationTerms(req.query.search).some((t) =>
+          t.split(/\s+/).every((word) => word.length < 3 || bf.mightContain(word))
+        );
+      const anyLocPossible =
+        !req.query.location ||
+        expandLocationTerms(req.query.location).some((t) =>
+          t.split(/\s+/).every((word) => word.length < 3 || bf.mightContain(word))
+        );
+
+      if (termsToCheck.length > 0 && (!anySearchPossible || !anyLocPossible)) {
+        return sendPaginated(res, [], {
+          page,
+          limit,
+          total: 0,
+          totalPages: 0,
+          bloomShortCircuit: true,
+        });
+      }
+    }
 
     // Full-text search on title, description, location, district & city (with TN aliases)
     if (req.query.search) {
@@ -202,6 +238,19 @@ export const getAllJobs = async (req, res, next) => {
 
     if (req.query.noCv === 'true') {
       filter.requireCv = false;
+    }
+
+    if (req.query.urgent === 'true') {
+      filter.isUrgent = true;
+    }
+
+    if (typeof req.query.shift === 'string' && req.query.shift.trim()) {
+      const shifts = req.query.shift.split(',').map((s) => s.trim()).filter(Boolean);
+      if (shifts.length > 0) filter.shift = { $in: shifts };
+    }
+
+    if (typeof req.query.gender === 'string' && ['female', 'male'].includes(req.query.gender.trim())) {
+      filter.genderPreference = { $in: [req.query.gender.trim(), 'any'] };
     }
 
     // Skills filter (supports both ?skill= and ?skills=, comma-separated, case-insensitive)
@@ -548,6 +597,7 @@ export const updateJob = async (req, res, next) => {
       COMPANY_POPULATE_FIELDS
     );
 
+    invalidateJobBloomFilter();
     sendSuccess(res, 200, { job: updatedJob }, 'Job updated successfully');
   } catch (error) {
     next(error);
@@ -591,6 +641,7 @@ export const deleteJob = async (req, res, next) => {
     } catch { /* Model not yet created */ }
 
     await Job.findByIdAndDelete(job._id);
+    invalidateJobBloomFilter();
 
     sendSuccess(res, 200, null, 'Job deleted successfully');
   } catch (error) {

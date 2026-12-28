@@ -180,9 +180,22 @@ const ApplicationDetailModal = ({ isOpen, onClose, application, onStatusUpdate }
                     </a>
                   )}
                   {candidate.phone && (
-                    <span className="inline-flex items-center gap-1">
-                      <Phone className="h-3.5 w-3.5" /> {candidate.phone}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={`tel:${candidate.phone}`}
+                        className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300"
+                      >
+                        <Phone className="h-3 w-3" /> Call {candidate.phone}
+                      </a>
+                      <a
+                        href={`https://wa.me/${candidate.phone.replace(/\D/g, '')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-700 hover:bg-green-100 dark:bg-green-950/40 dark:text-green-300"
+                      >
+                        WhatsApp
+                      </a>
+                    </div>
                   )}
                 </div>
 

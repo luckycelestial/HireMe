@@ -58,7 +58,7 @@ const jobSchema = new mongoose.Schema(
       max: Number,
       currency: {
         type: String,
-        default: 'USD',
+        default: 'INR',
       },
       period: {
         type: String,
@@ -114,9 +114,35 @@ const jobSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    isUrgent: {
+      type: Boolean,
+      default: false,
+    },
+    shift: {
+      type: String,
+      enum: {
+        values: ['day', 'night', 'rotational', 'flexible'],
+        message: '{VALUE} is not a valid shift',
+      },
+      default: 'day',
+    },
+    genderPreference: {
+      type: String,
+      enum: {
+        values: ['any', 'female', 'male'],
+        message: '{VALUE} is not a valid gender preference',
+      },
+      default: 'any',
+    },
+    perks: {
+      foodProvided: { type: Boolean, default: false },
+      accommodationProvided: { type: Boolean, default: false },
+      pfEsi: { type: Boolean, default: false },
+      travelAllowance: { type: Boolean, default: false },
+    },
     requireCv: {
       type: Boolean,
-      default: true,
+      default: false,
     },
     contactOptions: {
       allowPhone: { type: Boolean, default: false },

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Briefcase,
   Bell,
@@ -11,7 +11,9 @@ import {
   LayoutDashboard,
   Settings,
   LogOut,
+  Search,
 } from 'lucide-react';
+import { resolveLocationAlias } from '../../utils/locationAliases';
 import { useAuth } from '../../hooks/useAuth';
 import { usePreferences } from '../../hooks/usePreferences';
 import { useNotifications } from '../../hooks/useNotifications';
@@ -32,7 +34,9 @@ const Navbar = () => {
   const { unreadCount } = useNotifications();
   const { openSidebar } = useSidebar();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
 
+  const [navSearch, setNavSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
@@ -128,16 +132,32 @@ const Navbar = () => {
           </Link>
         </div>
 
-        {/* Center — Desktop nav (guests only; authenticated users have the sidebar) */}
-        {!hasSidebar && !isCompany && (
-          <div className="hidden md:flex md:items-center md:gap-6">
-            <Link
-              to="/jobs"
-              className="text-sm font-medium text-slate-600 transition-colors hover:text-primary-600 dark:text-slate-300 dark:hover:text-primary-400"
-            >
-              Find Jobs
-            </Link>
-          </div>
+        {/* Center — Persistent search bar (inner pages only; Home & /jobs have their own hero/main search) */}
+        {!isCompany && !isAdmin && pathname !== '/' && pathname !== '/jobs' && !pathname.startsWith('/login') && !pathname.startsWith('/register') && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const resolved = resolveLocationAlias(navSearch);
+              if (resolved) {
+                navigate(`/jobs?search=${encodeURIComponent(resolved)}`);
+              } else {
+                navigate('/jobs');
+              }
+            }}
+            className="mx-2 flex max-w-xs flex-1 items-center sm:max-w-sm"
+          >
+            <div className="relative w-full">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={navSearch}
+                onChange={(e) => setNavSearch(e.target.value)}
+                placeholder={language === 'ta' ? 'வேலை / நகரம் (cbe, chn)...' : 'Search jobs, cbe, chn...'}
+                aria-label="Search jobs"
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-primary-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white sm:text-sm"
+              />
+            </div>
+          </form>
         )}
 
         {/* Right */}

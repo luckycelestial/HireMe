@@ -14,6 +14,8 @@ import {
 import { formatSalary, getJobTypeColor, truncateText } from '../../utils/helpers';
 import { formatDate, formatRelativeDate, isExpired, daysUntil } from '../../utils/formatDate';
 import { EXPERIENCE_LEVELS, JOB_TYPES, TN_QUALIFICATIONS } from '../../utils/constants';
+import { usePreferences } from '../../hooks/usePreferences';
+import { useT } from '../../utils/i18n';
 
 const getExperienceLabel = (value) =>
   EXPERIENCE_LEVELS.find((e) => e.value === value)?.label || value;
@@ -41,6 +43,8 @@ const SaveButton = ({ isSaved, isAnimating, onClick }) => (
 );
 
 const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSaveButton = false }) => {
+  const { language } = usePreferences();
+  const t = useT(language);
   const {
     _id,
     title,
@@ -54,6 +58,10 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
     experience,
     qualification,
     isFresherFriendly,
+    isUrgent,
+    shift,
+    genderPreference,
+    perks,
     contactOptions,
     skills = [],
     description,
@@ -253,9 +261,24 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
 
       {/* Badges */}
       <div className="mb-3 flex flex-wrap gap-1.5">
+        {isUrgent && (
+          <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+            Urgent
+          </span>
+        )}
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${getJobTypeColor(type)}`}>
           {getTypeLabel(type)}
         </span>
+        {genderPreference === 'female' && (
+          <span className="rounded-full bg-pink-50 px-2.5 py-0.5 text-xs font-medium text-pink-700 dark:bg-pink-950/40 dark:text-pink-300">
+            Female Only
+          </span>
+        )}
+        {genderPreference === 'male' && (
+          <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+            Male Only
+          </span>
+        )}
         {isFresherFriendly && (
           <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
             Fresher
@@ -266,47 +289,69 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
             Walk-in
           </span>
         )}
-        {!isFresherFriendly && experience && experience !== 'any' && (
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-            {getExperienceLabel(experience)}
+        {shift && shift !== 'day' && (
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium capitalize text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+            {shift} shift
           </span>
         )}
       </div>
 
-      {/* Meta info */}
-      <div className="mb-3 space-y-1.5 text-sm text-slate-500 dark:text-slate-400">
-        <span className="flex items-center gap-1.5">
-          <MapPin className="h-3.5 w-3.5 shrink-0 text-primary-500" />
-          {truncateText(displayLocation, 28)}
-        </span>
-        <span className="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200">
-          <IndianRupee className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-          {formatSalary(salary)}
-        </span>
-        {qualification && qualification !== 'any' && (
-          <span className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-            <GraduationCap className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
-            {getQualificationLabel(qualification)}
+      {/* Meta info — Salary & Location highlighted for blue-collar scannability */}
+      <div className="mb-3 space-y-2">
+        <div className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1 text-sm font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+          <IndianRupee className="h-4 w-4 shrink-0" />
+          <span>{formatSalary(salary)}</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+          <span className="flex items-center gap-1 font-medium">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-primary-500" />
+            {truncateText(displayLocation, 28)}
           </span>
-        )}
+          {qualification && qualification !== 'any' && (
+            <span className="flex items-center gap-1 text-indigo-600 dark:text-indigo-400">
+              <GraduationCap className="h-3.5 w-3.5 shrink-0" />
+              {getQualificationLabel(qualification)}
+            </span>
+          )}
+        </div>
       </div>
 
-      {/* Skills */}
-      <div className="mb-4 flex flex-wrap gap-1.5">
-        {skills.slice(0, 3).map((skill) => (
-          <span
-            key={skill}
-            className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300"
-          >
-            {skill}
-          </span>
-        ))}
-        {skills.length > 3 && (
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-400 dark:bg-slate-700 dark:text-slate-500">
-            +{skills.length - 3}
-          </span>
-        )}
-      </div>
+      {/* Perks / Facilities (Blue-collar highlights) */}
+      {(perks?.foodProvided || perks?.accommodationProvided || perks?.pfEsi || perks?.travelAllowance) ? (
+        <div className="mb-4 flex flex-wrap gap-1.5">
+          {perks.foodProvided && (
+            <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-xs font-medium text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">
+              Free Food
+            </span>
+          )}
+          {perks.accommodationProvided && (
+            <span className="rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-700 dark:bg-violet-950/40 dark:text-violet-300">
+              Room Provided
+            </span>
+          )}
+          {perks.pfEsi && (
+            <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-700 dark:bg-teal-950/40 dark:text-teal-300">
+              PF / ESI
+            </span>
+          )}
+          {perks.travelAllowance && (
+            <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">
+              Petrol / Travel
+            </span>
+          )}
+        </div>
+      ) : (
+        <div className="mb-4 flex flex-wrap gap-1.5">
+          {skills.slice(0, 3).map((skill) => (
+            <span
+              key={skill}
+              className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300"
+            >
+              {skill}
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* Footer */}
       <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-700">
@@ -338,15 +383,15 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
         </div>
       </Link>
       {(hasDirectCall || hasWhatsapp) && (
-        <div className="flex items-center gap-2 border-t border-slate-100 px-4 py-2.5 dark:border-slate-700">
+        <div className="flex items-center gap-2 border-t border-slate-100 px-4 py-3 dark:border-slate-700">
           {hasDirectCall && (
             <a
               href={`tel:${contactOptions.phone}`}
               onClick={(e) => e.stopPropagation()}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-50 py-2 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300"
+              className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
             >
               <Phone className="h-3.5 w-3.5" />
-              Call
+              {t('callHr')}
             </a>
           )}
           {hasWhatsapp && (
@@ -355,10 +400,10 @@ const JobCard = ({ job, variant = 'grid', isSaved = false, onToggleSave, showSav
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-green-50 py-2 text-xs font-semibold text-green-700 transition-colors hover:bg-green-100 dark:bg-green-950/40 dark:text-green-300"
+              className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-green-50 py-2 text-xs font-semibold text-green-700 ring-1 ring-green-200 transition-colors hover:bg-green-100 dark:bg-green-950/40 dark:text-green-300 dark:ring-green-800"
             >
               <MessageCircle className="h-3.5 w-3.5" />
-              WhatsApp
+              {t('whatsapp')}
             </a>
           )}
         </div>

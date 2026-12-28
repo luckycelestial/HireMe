@@ -39,6 +39,15 @@ const INITIAL_STATE = {
   category: 'other',
   qualification: 'any',
   isFresherFriendly: false,
+  isUrgent: false,
+  shift: 'day',
+  genderPreference: 'any',
+  perks: {
+    foodProvided: false,
+    accommodationProvided: false,
+    pfEsi: false,
+    travelAllowance: false,
+  },
   requireCv: false,
   contactOptions: {
     allowPhone: false,
@@ -73,7 +82,16 @@ const buildInitialState = (data) => {
     category: data.category || 'other',
     qualification: data.qualification || 'any',
     isFresherFriendly: Boolean(data.isFresherFriendly),
-    requireCv: data.requireCv !== false,
+    isUrgent: Boolean(data.isUrgent),
+    shift: data.shift || 'day',
+    genderPreference: data.genderPreference || 'any',
+    perks: {
+      foodProvided: Boolean(data.perks?.foodProvided),
+      accommodationProvided: Boolean(data.perks?.accommodationProvided),
+      pfEsi: Boolean(data.perks?.pfEsi),
+      travelAllowance: Boolean(data.perks?.travelAllowance),
+    },
+    requireCv: Boolean(data.requireCv),
     contactOptions: {
       allowPhone: Boolean(data.contactOptions?.allowPhone),
       phone: data.contactOptions?.phone || '',
@@ -516,7 +534,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                 </div>
               </div>
 
-              {/* Fresher Toggle */}
+              {/* Fresher & Urgent Toggles */}
               <div className="mb-4 space-y-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-700/40">
                 <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700 dark:text-slate-200">
                   <input
@@ -527,6 +545,77 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                   />
                   <span>Fresher Friendly Job</span>
                 </label>
+                <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700 dark:text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={form.isUrgent}
+                    onChange={(e) => handleChange('isUrgent', e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+                  />
+                  <span>Urgent Hiring</span>
+                </label>
+              </div>
+
+              {/* Shift & Gender Preference */}
+              <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="shift" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Work Shift
+                  </label>
+                  <select
+                    id="shift"
+                    value={form.shift}
+                    onChange={(e) => handleChange('shift', e.target.value)}
+                    className={`${inputBase} ${inputNormal}`}
+                  >
+                    <option value="day">Day Shift</option>
+                    <option value="night">Night Shift</option>
+                    <option value="rotational">Rotational Shift</option>
+                    <option value="flexible">Flexible Timing</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="genderPreference" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Gender Preference
+                  </label>
+                  <select
+                    id="genderPreference"
+                    value={form.genderPreference}
+                    onChange={(e) => handleChange('genderPreference', e.target.value)}
+                    className={`${inputBase} ${inputNormal}`}
+                  >
+                    <option value="any">Any (Male / Female)</option>
+                    <option value="female">Female Only (e.g. Sales Girl)</option>
+                    <option value="male">Male Only</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Blue-collar Perks */}
+              <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-700/40">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  Facilities / Perks
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { key: 'foodProvided', label: 'Free Food' },
+                    { key: 'accommodationProvided', label: 'Room / Hostel' },
+                    { key: 'pfEsi', label: 'PF / ESI' },
+                    { key: 'travelAllowance', label: 'Petrol / Travel' },
+                  ].map(({ key, label }) => (
+                    <label key={key} className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(form.perks?.[key])}
+                        onChange={(e) =>
+                          handleChange('perks', { ...form.perks, [key]: e.target.checked })
+                        }
+                        className="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                </div>
               </div>
 
               {/* Experience Level */}

@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { X, Loader2, Calendar, IndianRupee } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { usePreferences } from '../../hooks/usePreferences';
+import { useT } from '../../utils/i18n';
 import * as applicationService from '../../api/applicationService';
 import CharacterCounter from '../common/CharacterCounter';
 import ModalPortal from '../common/ModalPortal';
@@ -8,6 +10,8 @@ import ModalPortal from '../common/ModalPortal';
 const COVER_LETTER_MAX = 5000;
 
 const ApplyModal = ({ isOpen, onClose, job, onSuccess }) => {
+  const { language } = usePreferences();
+  const t = useT(language);
   const [coverLetter, setCoverLetter] = useState('');
   const [expectedSalary, setExpectedSalary] = useState({ min: '', max: '', currency: 'INR' });
   const [availableFrom, setAvailableFrom] = useState('');
@@ -186,7 +190,7 @@ const ApplyModal = ({ isOpen, onClose, job, onSuccess }) => {
               disabled={submitting}
               className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-40 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
             >
-              Cancel
+              {t('cancel')}
             </button>
             <button
               type="submit"
@@ -199,7 +203,7 @@ const ApplyModal = ({ isOpen, onClose, job, onSuccess }) => {
                   Submitting...
                 </>
               ) : (
-                'Submit Application'
+                t('submitApplication')
               )}
             </button>
           </div>

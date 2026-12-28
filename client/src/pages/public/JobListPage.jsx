@@ -13,6 +13,8 @@ import EmptyState from '../../components/common/EmptyState';
 import { getAllJobs, getJobStats } from '../../api/jobService';
 import { checkSavedStatus, toggleSaveJob } from '../../api/savedJobService';
 import { useAuth } from '../../hooks/useAuth';
+import { usePreferences } from '../../hooks/usePreferences';
+import { useT } from '../../utils/i18n';
 import useDebounce from '../../hooks/useDebounce';
 import { SORT_OPTIONS } from '../../utils/constants';
 import { pluralize } from '../../utils/helpers';
@@ -43,7 +45,7 @@ const parseFiltersFromURL = (searchParams) => {
       (key === 'skills' ? searchParams.get('skill') : null);
     if (raw) filters[key] = raw.split(',').filter(Boolean);
   }
-  const textKeys = ['search', 'location', 'salaryMin', 'salaryMax', 'postedWithin', 'sort', 'fresher', 'walkIn'];
+  const textKeys = ['search', 'location', 'salaryMin', 'salaryMax', 'postedWithin', 'sort', 'fresher', 'walkIn', 'urgent', 'gender'];
   for (const key of textKeys) {
     const raw = searchParams.get(key);
     if (raw) filters[key] = raw;
@@ -66,6 +68,8 @@ const filtersToSearchParams = (filters) => {
 const JobListPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { isAuthenticated, isCandidate } = useAuth();
+  const { language } = usePreferences();
+  const t = useT(language);
 
   // Filters derived from URL
   const filters = useMemo(() => parseFiltersFromURL(searchParams), [searchParams]);
@@ -274,6 +278,9 @@ const JobListPage = () => {
     if (filters.salaryMax) chips.push({ key: 'salaryMax', value: filters.salaryMax, label: `Max ₹${filters.salaryMax}` });
     if (filters.fresher === 'true') chips.push({ key: 'fresher', value: 'true', label: 'Fresher Friendly' });
     if (filters.walkIn === 'true') chips.push({ key: 'walkIn', value: 'true', label: 'Walk-in Interview' });
+    if (filters.urgent === 'true') chips.push({ key: 'urgent', value: 'true', label: 'Urgent Hiring' });
+    if (filters.gender === 'female') chips.push({ key: 'gender', value: 'female', label: 'Women / Sales Girl' });
+    if (filters.gender === 'male') chips.push({ key: 'gender', value: 'male', label: 'Men Only' });
     if (filters.postedWithin) chips.push({ key: 'postedWithin', value: filters.postedWithin, label: `Within ${filters.postedWithin}` });
     return chips;
   }, [filters]);
@@ -304,7 +311,7 @@ const JobListPage = () => {
       <div className="mb-8">
         <div className="mb-4 flex items-center gap-3">
           <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">
-            Find Jobs
+            {t('findJobs')}
           </h1>
           {pagination.total > 0 && (
             <span className="rounded-full bg-primary-100 px-3 py-1 text-sm font-semibold text-primary-700 dark:bg-primary-950 dark:text-primary-300">
@@ -327,6 +334,28 @@ const JobListPage = () => {
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
           <button
             type="button"
+            onClick={() => handleFilterChange('urgent', filters.urgent === 'true' ? '' : 'true')}
+            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+              filters.urgent === 'true'
+                ? 'border-rose-600 bg-rose-600 text-white'
+                : 'border-slate-200 bg-white text-slate-700 hover:border-rose-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+            }`}
+          >
+            {t('urgent')}
+          </button>
+          <button
+            type="button"
+            onClick={() => handleFilterChange('gender', filters.gender === 'female' ? '' : 'female')}
+            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+              filters.gender === 'female'
+                ? 'border-pink-600 bg-pink-600 text-white'
+                : 'border-slate-200 bg-white text-slate-700 hover:border-pink-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+            }`}
+          >
+            {t('womenSalesGirl')}
+          </button>
+          <button
+            type="button"
             onClick={() => handleFilterChange('walkIn', filters.walkIn === 'true' ? '' : 'true')}
             className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
               filters.walkIn === 'true'
@@ -334,7 +363,7 @@ const JobListPage = () => {
                 : 'border-slate-200 bg-white text-slate-700 hover:border-amber-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
             }`}
           >
-            Walk-in
+            {t('walkIn')}
           </button>
           <button
             type="button"

@@ -40,3 +40,64 @@ export const resolveLocationAlias = (raw) => {
   if (!trimmed) return '';
   return TN_LOCATION_ALIASES[trimmed.toLowerCase()] || trimmed;
 };
+
+export const TN_SEARCH_DISTRICTS = [
+  'Chennai',
+  'Coimbatore',
+  'Madurai',
+  'Tiruchirappalli',
+  'Salem',
+  'Tiruppur',
+  'Erode',
+  'Vellore',
+  'Thoothukudi',
+  'Dindigul',
+  'Thanjavur',
+  'Chengalpattu',
+  'Kancheepuram',
+  'Tirunelveli',
+  'Hosur / Krishnagiri',
+  'Namakkal',
+  'Karur',
+  'Cuddalore',
+  'Kanyakumari',
+  'The Nilgiris',
+];
+
+export const BLUE_COLLAR_TITLES = [
+  'Delivery Executive / Bike Rider',
+  'CNC Machine Operator',
+  'Electrician',
+  'LMV / HMV Driver',
+  'Garment Tailor',
+  'AC Mechanic & Plumber',
+  'Warehouse Packer & Loader',
+  'Showroom Sales & Billing',
+  'Security Guard',
+  'Hotel Cook & Kitchen Helper',
+  'Civil Site Supervisor',
+  'Office & Tally Assistant',
+  'Clinic & Pharmacy Helper',
+];
+
+export const getLocationSuggestions = (query) => {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return [];
+  const resolved = TN_LOCATION_ALIASES[q];
+  const matches = TN_SEARCH_DISTRICTS.filter((d) => d.toLowerCase().includes(q));
+  if (resolved && !matches.includes(resolved)) {
+    return [resolved, ...matches].slice(0, 6);
+  }
+  return matches.slice(0, 6);
+};
+
+export const getKeywordSuggestions = (query) => {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return [];
+  const locMatches = getLocationSuggestions(q).map((loc) => ({ type: 'district', label: loc }));
+  const titleMatches = BLUE_COLLAR_TITLES.filter((t) => t.toLowerCase().includes(q)).map((t) => ({
+    type: 'job',
+    label: t,
+  }));
+  return [...locMatches, ...titleMatches].slice(0, 6);
+};

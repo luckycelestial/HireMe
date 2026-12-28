@@ -754,12 +754,61 @@ const JobDetailPage = () => {
         )}
       </div>
 
+      {/* ─── Sticky Mobile Action Bar (Blue-collar 1-tap Call / WhatsApp / Apply) ─── */}
+      {!isCompany && (
+        <div className="fixed inset-x-0 bottom-16 z-20 flex items-center gap-2 border-t border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur lg:hidden dark:border-slate-700 dark:bg-slate-900/95">
+          {job.contactOptions?.allowPhone && job.contactOptions?.phone && (
+            <a
+              href={`tel:${job.contactOptions.phone}`}
+              className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
+            >
+              <Phone className="h-4 w-4" />
+              Call
+            </a>
+          )}
+          {job.contactOptions?.allowWhatsapp && job.contactOptions?.whatsapp && (
+            <a
+              href={`https://wa.me/${job.contactOptions.whatsapp.replace(/\D/g, '')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-green-50 px-3.5 text-xs font-semibold text-green-700 ring-1 ring-green-200 dark:bg-green-950/40 dark:text-green-300 dark:ring-green-800"
+            >
+              <MessageCircle className="h-4 w-4" />
+              WhatsApp
+            </a>
+          )}
+          {isCandidate && isAuthenticated ? (
+            hasApplied ? (
+              <span className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-50 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                <CheckCircle2 className="h-4 w-4" />
+                Applied
+              </span>
+            ) : (
+              <button
+                type="button"
+                disabled={expired}
+                onClick={() => setShowApplyModal(true)}
+                className="flex min-h-[42px] flex-1 items-center justify-center rounded-lg bg-primary-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-primary-700 disabled:opacity-50"
+              >
+                {expired ? 'Closed' : 'Quick Apply'}
+              </button>
+            )
+          ) : !isAuthenticated ? (
+            <Link
+              to="/login"
+              className="flex min-h-[42px] flex-1 items-center justify-center rounded-lg bg-primary-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-primary-700"
+            >
+              Login to Apply
+            </Link>
+          ) : null}
+        </div>
+      )}
+
       {/* ─── Apply Modal ─── */}
       <ApplyModal
         isOpen={showApplyModal}
         onClose={() => setShowApplyModal(false)}
         job={job}
-        userCvUrl={user?.cvUrl}
         onSuccess={handleApplySuccess}
       />
 
@@ -772,7 +821,7 @@ const JobDetailPage = () => {
           >
             <h3 className="text-lg font-bold text-slate-900 dark:text-white">Report Job</h3>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Help keep JobBoard safe by reporting suspicious or inaccurate listings.
+              Help keep HireMe safe by reporting suspicious or inaccurate listings.
             </p>
             <div className="mt-4 space-y-3">
               <div>

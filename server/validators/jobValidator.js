@@ -88,6 +88,19 @@ export const createJobValidator = [
   body('isFresherFriendly')
     .optional()
     .isBoolean().withMessage('isFresherFriendly must be a boolean'),
+  body('isUrgent')
+    .optional()
+    .isBoolean().withMessage('isUrgent must be a boolean'),
+  body('shift')
+    .optional({ values: 'falsy' })
+    .isIn(['day', 'night', 'rotational', 'flexible']).withMessage('Invalid shift'),
+  body('genderPreference')
+    .optional({ values: 'falsy' })
+    .isIn(['any', 'female', 'male']).withMessage('Invalid gender preference'),
+  body('perks.foodProvided').optional().isBoolean(),
+  body('perks.accommodationProvided').optional().isBoolean(),
+  body('perks.pfEsi').optional().isBoolean(),
+  body('perks.travelAllowance').optional().isBoolean(),
   body('requireCv')
     .optional()
     .isBoolean().withMessage('requireCv must be a boolean'),
@@ -196,6 +209,19 @@ export const updateJobValidator = [
   body('isFresherFriendly')
     .optional()
     .isBoolean().withMessage('isFresherFriendly must be a boolean'),
+  body('isUrgent')
+    .optional()
+    .isBoolean().withMessage('isUrgent must be a boolean'),
+  body('shift')
+    .optional({ values: 'falsy' })
+    .isIn(['day', 'night', 'rotational', 'flexible']).withMessage('Invalid shift'),
+  body('genderPreference')
+    .optional({ values: 'falsy' })
+    .isIn(['any', 'female', 'male']).withMessage('Invalid gender preference'),
+  body('perks.foodProvided').optional().isBoolean(),
+  body('perks.accommodationProvided').optional().isBoolean(),
+  body('perks.pfEsi').optional().isBoolean(),
+  body('perks.travelAllowance').optional().isBoolean(),
   body('requireCv')
     .optional()
     .isBoolean().withMessage('requireCv must be a boolean'),

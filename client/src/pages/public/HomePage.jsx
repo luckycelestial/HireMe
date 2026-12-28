@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { resolveLocationAlias } from '../../utils/locationAliases';
+import { resolveLocationAlias, getKeywordSuggestions, getLocationSuggestions } from '../../utils/locationAliases';
 import {
   Search,
   MapPin,
@@ -139,6 +139,8 @@ const HomePage = () => {
 
   const [keyword, setKeyword] = useState('');
   const [location, setLocation] = useState('');
+  const [showKeywordMenu, setShowKeywordMenu] = useState(false);
+  const [showLocationMenu, setShowLocationMenu] = useState(false);
   const [featuredJobs, setFeaturedJobs] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -230,9 +232,45 @@ const HomePage = () => {
                   type="text"
                   placeholder={t('searchPlaceholder')}
                   value={keyword}
-                  onChange={(e) => setKeyword(e.target.value)}
+                  onFocus={() => setShowKeywordMenu(true)}
+                  onBlur={() => setTimeout(() => setShowKeywordMenu(false), 150)}
+                  onChange={(e) => {
+                    setKeyword(e.target.value);
+                    setShowKeywordMenu(true);
+                  }}
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm outline-none transition-colors focus:border-primary-400 focus:ring-2 focus:ring-primary-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:focus:ring-primary-900"
                 />
+                {showKeywordMenu && keyword.trim().length > 0 && (() => {
+                  const suggestions = getKeywordSuggestions(keyword);
+                  if (suggestions.length === 0) return null;
+                  return (
+                    <div className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800">
+                      {suggestions.map((item) => (
+                        <button
+                          key={`${item.type}-${item.label}`}
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            setShowKeywordMenu(false);
+                            if (item.type === 'district') {
+                              navigate(`/jobs?district=${encodeURIComponent(item.label)}`);
+                            } else {
+                              navigate(`/jobs?search=${encodeURIComponent(item.label)}`);
+                            }
+                          }}
+                          className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 hover:bg-primary-50 dark:text-slate-200 dark:hover:bg-slate-700"
+                        >
+                          {item.type === 'district' ? (
+                            <MapPin className="h-3.5 w-3.5 shrink-0 text-primary-500" />
+                          ) : (
+                            <Briefcase className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                          )}
+                          <span className="truncate">{item.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
               <div className="relative flex-1">
                 <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -240,9 +278,38 @@ const HomePage = () => {
                   type="text"
                   placeholder={t('locationPlaceholder')}
                   value={location}
-                  onChange={(e) => setLocation(e.target.value)}
+                  onFocus={() => setShowLocationMenu(true)}
+                  onBlur={() => setTimeout(() => setShowLocationMenu(false), 150)}
+                  onChange={(e) => {
+                    setLocation(e.target.value);
+                    setShowLocationMenu(true);
+                  }}
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm outline-none transition-colors focus:border-primary-400 focus:ring-2 focus:ring-primary-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:focus:ring-primary-900"
                 />
+                {showLocationMenu && location.trim().length > 0 && (() => {
+                  const suggestions = getLocationSuggestions(location);
+                  if (suggestions.length === 0) return null;
+                  return (
+                    <div className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800">
+                      {suggestions.map((loc) => (
+                        <button
+                          key={loc}
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            setLocation(loc);
+                            setShowLocationMenu(false);
+                            navigate(`/jobs?district=${encodeURIComponent(loc)}`);
+                          }}
+                          className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 hover:bg-primary-50 dark:text-slate-200 dark:hover:bg-slate-700"
+                        >
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-primary-500" />
+                          <span className="truncate">{loc}</span>
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
               <button
                 type="submit"
@@ -255,6 +322,18 @@ const HomePage = () => {
 
             {/* Quick filter pills for mobile-first TN blue-collar discovery */}
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+              <Link
+                to="/jobs?urgent=true"
+                className="rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
+              >
+                Urgent Hiring
+              </Link>
+              <Link
+                to="/jobs?gender=female"
+                className="rounded-full border border-pink-200 bg-pink-50 px-3.5 py-1.5 text-xs font-semibold text-pink-700 transition-colors hover:bg-pink-100 dark:border-pink-800 dark:bg-pink-950/40 dark:text-pink-300"
+              >
+                Women / Sales Girl
+              </Link>
               <Link
                 to="/jobs?walkIn=true"
                 className="rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"

@@ -51,6 +51,7 @@ const CANDIDATE_POPULATE_FIELDS =
  */
 const pickFields = (body, fields) => {
   const result = {};
+  if (!body || typeof body !== 'object') return result;
   for (const field of fields) {
     if (body[field] !== undefined) {
       result[field] = body[field];
