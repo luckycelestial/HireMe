@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
+import { TAMIL_FONTS } from '../../constants/i18n';
 import { usePreferencesStore } from '../../store/preferences.store';
 
 interface TabBarProps {
@@ -37,6 +38,8 @@ const VISIBLE_TABS: Record<
 };
 
 function CurvedTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
+  const language = usePreferencesStore((s) => s.language);
+  const isTa = language === 'ta';
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, 6);
@@ -128,7 +131,11 @@ function CurvedTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProp
               />
               <Text
                 numberOfLines={1}
-                style={[styles.tabLabel, isFocused && styles.tabLabelActive]}
+                style={[
+                  styles.tabLabel,
+                  isTa && { fontFamily: TAMIL_FONTS.semibold },
+                  isFocused && styles.tabLabelActive,
+                ]}
               >
                 {label}
               </Text>
@@ -141,7 +148,8 @@ function CurvedTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProp
 }
 
 export default function TabsLayout() {
-  usePreferencesStore((s) => s.language);
+  const language = usePreferencesStore((s) => s.language);
+  const isTa = language === 'ta';
   const t = usePreferencesStore((s) => s.t);
 
   return (
@@ -150,7 +158,11 @@ export default function TabsLayout() {
       screenOptions={{
         sceneStyle: { backgroundColor: '#F8FAFC' },
         headerStyle: { backgroundColor: COLORS.surface },
-        headerTitleStyle: { fontWeight: '700', color: COLORS.text },
+        headerTitleStyle: {
+          fontWeight: '700',
+          color: COLORS.text,
+          ...(isTa ? { fontFamily: TAMIL_FONTS.bold } : {}),
+        },
       }}
     >
       <Tabs.Screen name="index" options={{ title: t('home'), headerShown: false }} />
