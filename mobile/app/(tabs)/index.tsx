@@ -267,7 +267,7 @@ export default function HomeScreen() {
             {/* Transparent Floating Top Bar (borderless logo left, language toggle right) */}
             <View style={styles.topBar}>
               <View style={styles.brandWrap}>
-                <Ionicons name="briefcase-outline" size={22} color="#FAF6EE" />
+                <Ionicons name="briefcase-outline" size={22} color="#FCF9F3" />
                 <Text style={styles.brandText}>{t('appTitle')}</Text>
               </View>
 
@@ -466,7 +466,7 @@ export default function HomeScreen() {
                     <Ionicons
                       name="location-outline"
                       size={16}
-                      color={isUlloorActive ? '#FAF6EE' : '#9E1B24'}
+                      color={isUlloorActive ? '#FCF9F3' : '#9E1B24'}
                     />
                     <Text style={[styles.quickPillText, isUlloorActive && styles.quickPillTextActive]}>
                       {language === 'ta'
@@ -488,7 +488,7 @@ export default function HomeScreen() {
                     <Ionicons
                       name="sparkles-outline"
                       size={16}
-                      color={isThagunthaActive ? '#FAF6EE' : '#059669'}
+                      color={isThagunthaActive ? '#FCF9F3' : '#059669'}
                     />
                     <Text
                       style={[styles.quickPillText, isThagunthaActive && styles.quickPillTextActive]}
@@ -504,7 +504,7 @@ export default function HomeScreen() {
                     <Ionicons
                       name="walk-outline"
                       size={16}
-                      color={walkInOnly ? '#FAF6EE' : '#D97706'}
+                      color={walkInOnly ? '#FCF9F3' : '#D97706'}
                     />
                     <Text style={[styles.quickPillText, walkInOnly && styles.quickPillTextActive]}>
                       {t('walkIn')}
@@ -518,7 +518,7 @@ export default function HomeScreen() {
                     <Ionicons
                       name="ribbon-outline"
                       size={16}
-                      color={fresherOnly ? '#FAF6EE' : '#059669'}
+                      color={fresherOnly ? '#FCF9F3' : '#059669'}
                     />
                     <Text style={[styles.quickPillText, fresherOnly && styles.quickPillTextActive]}>
                       {t('fresherOnly')}
@@ -767,7 +767,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#EFE6D5' },
+  root: { flex: 1, backgroundColor: '#F3ECE0' },
   hero: {
     paddingHorizontal: 16,
     paddingBottom: 24,
@@ -780,7 +780,7 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   brandWrap: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brandText: { fontSize: 19, fontWeight: '800', color: '#FAF6EE' },
+  brandText: { fontSize: 19, fontWeight: '800', color: '#FCF9F3' },
   langPill: {
     height: 34,
     paddingHorizontal: 14,
@@ -791,7 +791,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  langPillText: { fontSize: 12, fontWeight: '700', color: '#FAF6EE' },
+  langPillText: { fontSize: 12, fontWeight: '700', color: '#FCF9F3' },
   heroContent: {
     paddingTop: 8,
     paddingBottom: 0,
@@ -801,7 +801,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontSize: 27,
     fontWeight: '800',
-    color: '#FAF6EE',
+    color: '#FCF9F3',
     lineHeight: 33,
   },
   heroImgWrap: {
@@ -815,17 +815,17 @@ const styles = StyleSheet.create({
   },
   stickySheetHeader: {
     marginTop: -24,
-    backgroundColor: '#EFE6D5',
+    backgroundColor: '#F3ECE0',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
   discoveryBox: {
-    backgroundColor: '#FAF6EE',
+    backgroundColor: '#FCF9F3',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#DFD3BE',
+    borderColor: '#DDD0BA',
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.06,
@@ -886,7 +886,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 5,
   },
-  countBadgeText: { fontSize: 10, fontWeight: '800', color: '#FAF6EE' },
+  countBadgeText: { fontSize: 10, fontWeight: '800', color: '#FCF9F3' },
   quickStrip: {
     gap: 10,
     paddingTop: 12,
@@ -900,7 +900,7 @@ const styles = StyleSheet.create({
     height: 40,
     paddingHorizontal: 14,
     borderRadius: 14,
-    backgroundColor: '#FAF6EE',
+    backgroundColor: '#FCF9F3',
     borderWidth: 1.2,
     borderColor: '#CBD5E1',
     shadowColor: '#0F172A',
@@ -921,7 +921,7 @@ const styles = StyleSheet.create({
     color: '#0F172A',
   },
   quickPillTextActive: {
-    color: '#FAF6EE',
+    color: '#FCF9F3',
   },
   feedBody: {
     paddingHorizontal: 16,
@@ -948,7 +948,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   modalSheet: {
-    backgroundColor: '#FAF6EE',
+    backgroundColor: '#FCF9F3',
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
     maxHeight: '84%',
@@ -971,7 +971,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     borderColor: '#CBD5E1',
-    backgroundColor: '#EFE6D5',
+    backgroundColor: '#F3ECE0',
     paddingHorizontal: 12,
     fontSize: 13,
     color: '#0F172A',
@@ -982,15 +982,15 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#DFD3BE',
-    backgroundColor: '#EFE6D5',
+    borderColor: '#DDD0BA',
+    backgroundColor: '#F3ECE0',
   },
   filterChipActive: {
     backgroundColor: '#9E1B24',
     borderColor: '#9E1B24',
   },
   filterChipText: { fontSize: 13, fontWeight: '600', color: '#334155' },
-  filterChipTextActive: { color: '#FAF6EE' },
+  filterChipTextActive: { color: '#FCF9F3' },
   modalFooter: {
     flexDirection: 'row',
     gap: 12,
@@ -1017,9 +1017,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  applyBtnText: { fontSize: 14, fontWeight: '700', color: '#FAF6EE' },
+  applyBtnText: { fontSize: 14, fontWeight: '700', color: '#FCF9F3' },
   sortSheet: {
-    backgroundColor: '#FAF6EE',
+    backgroundColor: '#FCF9F3',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingBottom: 28,
@@ -1035,9 +1035,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderRadius: 14,
-    backgroundColor: '#EFE6D5',
+    backgroundColor: '#F3ECE0',
     borderWidth: 1,
-    borderColor: '#DFD3BE',
+    borderColor: '#DDD0BA',
     gap: 10,
   },
   sortOptionLeft: {
@@ -1050,9 +1050,9 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: '#FAF6EE',
+    backgroundColor: '#FCF9F3',
     borderWidth: 1,
-    borderColor: '#DFD3BE',
+    borderColor: '#DDD0BA',
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -441,9 +441,9 @@ export default function ProfileScreen() {
               )}
               <View style={styles.camBadge}>
                 {uploadingPhoto ? (
-                  <ActivityIndicator size="small" color="#FAF6EE" />
+                  <ActivityIndicator size="small" color="#FCF9F3" />
                 ) : (
-                  <Ionicons name="camera" size={12} color="#FAF6EE" />
+                  <Ionicons name="camera" size={12} color="#FCF9F3" />
                 )}
               </View>
             </Pressable>
@@ -547,7 +547,7 @@ export default function ProfileScreen() {
                 style={styles.manualBtn}
                 onPress={() => openSheet('location')}
               >
-                <Ionicons name="location-sharp" size={16} color="#FAF6EE" />
+                <Ionicons name="location-sharp" size={16} color="#FCF9F3" />
                 <Text style={styles.manualBtnText}>
                   {isTa ? 'கைமுறையாக உள்ளிடவும்' : 'Enter Manually'}
                 </Text>
@@ -561,7 +561,7 @@ export default function ProfileScreen() {
               style={styles.editProfileBtn}
               onPress={() => openSheet('editProfile')}
             >
-              <Ionicons name="pencil" size={16} color="#FAF6EE" />
+              <Ionicons name="pencil" size={16} color="#FCF9F3" />
               <Text style={styles.actionBtnText} numberOfLines={1}>
                 {isTa ? 'சுயவிவரம் திருத்து' : 'Edit Profile'}
               </Text>
@@ -745,7 +745,7 @@ export default function ProfileScreen() {
                 disabled={uploadingCv}
               >
                 {uploadingCv ? (
-                  <ActivityIndicator color="#FAF6EE" />
+                  <ActivityIndicator color="#FCF9F3" />
                 ) : (
                   <Text style={styles.saveBtnText}>
                     {user?.cvUrl
@@ -883,7 +883,7 @@ export default function ProfileScreen() {
                       });
                     }}
                   >
-                    {saving ? <ActivityIndicator color="#FAF6EE" /> : <Text style={styles.saveBtnText}>{isTa ? 'சேமிக்கவும்' : 'Save Profile'}</Text>}
+                    {saving ? <ActivityIndicator color="#FCF9F3" /> : <Text style={styles.saveBtnText}>{isTa ? 'சேமிக்கவும்' : 'Save Profile'}</Text>}
                   </Pressable>
                 </>
               )}
@@ -904,7 +904,7 @@ export default function ProfileScreen() {
                     disabled={saving}
                     onPress={() => saveProfilePatch({ phone: phoneInput.trim() })}
                   >
-                    {saving ? <ActivityIndicator color="#FAF6EE" /> : <Text style={styles.saveBtnText}>{isTa ? 'எண்ணைச் சேமி' : 'Save Number'}</Text>}
+                    {saving ? <ActivityIndicator color="#FCF9F3" /> : <Text style={styles.saveBtnText}>{isTa ? 'எண்ணைச் சேமி' : 'Save Number'}</Text>}
                   </Pressable>
                 </>
               )}
@@ -948,7 +948,7 @@ export default function ProfileScreen() {
                       })
                     }
                   >
-                    {saving ? <ActivityIndicator color="#FAF6EE" /> : <Text style={styles.saveBtnText}>{isTa ? 'இருப்பிடம் சேமி' : 'Save Location'}</Text>}
+                    {saving ? <ActivityIndicator color="#FCF9F3" /> : <Text style={styles.saveBtnText}>{isTa ? 'இருப்பிடம் சேமி' : 'Save Location'}</Text>}
                   </Pressable>
                 </>
               )}
@@ -961,7 +961,7 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#EFE6D5' },
+  root: { flex: 1, backgroundColor: '#F3ECE0' },
   scrollContent: { gap: 14 },
   topBand: {
     height: 54,
@@ -971,9 +971,9 @@ const styles = StyleSheet.create({
     marginTop: -36,
     marginHorizontal: 14,
     borderRadius: 20,
-    backgroundColor: '#FAF6EE',
+    backgroundColor: '#FCF9F3',
     borderWidth: 1,
-    borderColor: '#DFD3BE',
+    borderColor: '#DDD0BA',
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 18,
@@ -983,12 +983,12 @@ const styles = StyleSheet.create({
     width: 84,
     height: 84,
     borderRadius: 42,
-    backgroundColor: '#FAF6EE',
+    backgroundColor: '#FCF9F3',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: -46,
     borderWidth: 3,
-    borderColor: '#FAF6EE',
+    borderColor: '#FCF9F3',
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
@@ -1015,7 +1015,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#9E1B24',
     borderWidth: 2,
-    borderColor: '#FAF6EE',
+    borderColor: '#FCF9F3',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1056,8 +1056,8 @@ const styles = StyleSheet.create({
     marginTop: 14,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#DFD3BE',
-    backgroundColor: '#EFE6D5',
+    borderColor: '#DDD0BA',
+    backgroundColor: '#F3ECE0',
     padding: 14,
     gap: 10,
   },
@@ -1071,7 +1071,7 @@ const styles = StyleSheet.create({
   clLabel: { fontSize: 11, fontWeight: '600', color: '#64748B' },
   clValue: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
   clAction: { fontSize: 12, fontWeight: '700', color: '#9E1B24' },
-  clDivider: { height: 1, backgroundColor: '#DFD3BE' },
+  clDivider: { height: 1, backgroundColor: '#DDD0BA' },
   orRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1091,7 +1091,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     height: 40,
   },
-  manualBtnText: { color: '#FAF6EE', fontSize: 13, fontWeight: '700' },
+  manualBtnText: { color: '#FCF9F3', fontSize: 13, fontWeight: '700' },
 
   actionButtonsRow: {
     width: '100%',
@@ -1121,17 +1121,17 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
   },
-  actionBtnText: { color: '#FAF6EE', fontSize: 13, fontWeight: '700' },
+  actionBtnText: { color: '#FCF9F3', fontSize: 13, fontWeight: '700' },
 
   menuGroup: {
     marginHorizontal: 14,
     gap: 12,
   },
   inlineCard: {
-    backgroundColor: '#FAF6EE',
+    backgroundColor: '#FCF9F3',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#DFD3BE',
+    borderColor: '#DDD0BA',
     padding: 16,
     gap: 12,
   },
@@ -1181,11 +1181,11 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    backgroundColor: '#FAF6EE',
+    backgroundColor: '#FCF9F3',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderTopWidth: 1,
-    borderColor: '#DFD3BE',
+    borderColor: '#DDD0BA',
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: -6 },
     shadowOpacity: 0.14,
@@ -1212,7 +1212,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     fontSize: 15,
     color: '#0F172A',
-    backgroundColor: '#FAF6EE',
+    backgroundColor: '#FCF9F3',
   },
   pillGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   selectPill: {
@@ -1221,7 +1221,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     borderColor: '#CBD5E1',
-    backgroundColor: '#EFE6D5',
+    backgroundColor: '#F3ECE0',
   },
   selectPillActive: {
     borderColor: '#9E1B24',
@@ -1238,7 +1238,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  addBtnText: { color: '#FAF6EE', fontSize: 22, fontWeight: '700' },
+  addBtnText: { color: '#FCF9F3', fontSize: 22, fontWeight: '700' },
   saveBtn: {
     marginTop: 12,
     minHeight: 48,
@@ -1247,7 +1247,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  saveBtnText: { color: '#FAF6EE', fontSize: 15, fontWeight: '700' },
+  saveBtnText: { color: '#FCF9F3', fontSize: 15, fontWeight: '700' },
   resumeNote: { fontSize: 13, lineHeight: 19, color: '#475569' },
   viewCvBtn: {
     flexDirection: 'row',

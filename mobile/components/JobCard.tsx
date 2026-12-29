@@ -225,11 +225,11 @@ export function JobCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#FAF6EE',
+    backgroundColor: '#FCF9F3',
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#DFD3BE',
+    borderColor: '#DDD0BA',
     marginBottom: 14,
     gap: 12,
   },
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#F1F5F9',
     borderWidth: 1,
-    borderColor: '#DFD3BE',
+    borderColor: '#DDD0BA',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   },
   specBox: {
     flexDirection: 'row',
-    backgroundColor: '#EFE6D5',
+    backgroundColor: '#F3ECE0',
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#F1F5F9',
@@ -374,13 +374,13 @@ const styles = StyleSheet.create({
   callBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#FAF6EE',
+    color: '#FCF9F3',
   },
   waBtn: {
     flex: 1,
     height: 42,
     borderRadius: 12,
-    backgroundColor: '#FAF6EE',
+    backgroundColor: '#FCF9F3',
     borderWidth: 1,
     borderColor: '#CBD5E1',
     flexDirection: 'row',

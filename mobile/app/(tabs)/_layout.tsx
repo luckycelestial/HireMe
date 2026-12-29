@@ -75,7 +75,7 @@ function CurvedTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProp
         style={styles.svgBg}
         pointerEvents="none"
       >
-        <Path d={pathData} fill="#FAF6EE" stroke="#EEF2F6" strokeWidth={1} />
+        <Path d={pathData} fill="#FCF9F3" stroke="#EEF2F6" strokeWidth={1} />
       </Svg>
 
       <View style={[styles.row, { paddingBottom: bottomPad }]}>
@@ -110,7 +110,7 @@ function CurvedTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProp
                     pressed && { transform: [{ scale: 0.95 }] },
                   ]}
                 >
-                  <Ionicons name="person" size={24} color="#FAF6EE" />
+                  <Ionicons name="person" size={24} color="#FCF9F3" />
                 </Pressable>
               </View>
             );
@@ -156,7 +156,7 @@ export default function TabsLayout() {
     <Tabs
       tabBar={(props) => <CurvedTabBar {...props} />}
       screenOptions={{
-        sceneStyle: { backgroundColor: '#EFE6D5' },
+        sceneStyle: { backgroundColor: '#F3ECE0' },
         headerStyle: { backgroundColor: COLORS.surface },
         headerTitleStyle: {
           fontWeight: '700',

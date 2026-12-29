@@ -101,7 +101,7 @@ export const CompanySidebar = () => {
                   active
                     ? 'bg-blue-50/90 font-semibold text-blue-700 ring-1 ring-blue-100'
                     : highlight
-                      ? 'mt-1 bg-slate-950 font-semibold text-white shadow-xs hover:bg-blue-700'
+                      ? 'mt-1 bg-primary-700 font-semibold text-white shadow-xs hover:bg-primary-800'
                       : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-950'
                 }`}
               >
