@@ -137,7 +137,8 @@ export default function ProfileScreen() {
     } else if (sheet === 'location') {
       setCityInput(user?.city || '');
       setDistrictInput(user?.district || '');
-      setAddressInput(user?.location || '');
+      const autoFormatted = [user?.city, user?.district].filter(Boolean).join(', ');
+      setAddressInput(user?.location && user.location !== autoFormatted ? user.location : '');
     }
     setActiveSheet(sheet);
   };
@@ -419,14 +420,12 @@ export default function ProfileScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Top Accent Header Band */}
-        <View style={styles.topBand} />
+        <View style={[styles.topBand, { height: Math.max(insets.top + 96, 114) }]} />
 
         {/* Overlapping Profile Summary Card */}
         <View style={styles.heroCard}>
-          {/* Centered Avatar with Tri-tone Completeness Ring */}
+          {/* Centered Avatar */}
           <View style={styles.avatarRingOuter}>
-            <View style={styles.avatarRingAccentBlue} />
-            <View style={styles.avatarRingAccentEmerald} />
             <Pressable
               onPress={handlePickPhoto}
               disabled={uploadingPhoto}
@@ -554,18 +553,8 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          {/* Primary Actions: Applied Jobs & Edit Profile */}
+          {/* Primary Action: Edit Profile */}
           <View style={styles.actionButtonsRow}>
-            <Pressable
-              style={styles.appliedJobsBtn}
-              onPress={() => router.push('/(tabs)/applications')}
-            >
-              <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
-              <Text style={styles.actionBtnText} numberOfLines={1}>
-                {isTa ? `விண்ணப்பங்கள் (${totalApplied})` : `Applied Jobs${totalApplied > 0 ? ` (${totalApplied})` : ''}`}
-              </Text>
-            </Pressable>
-
             <Pressable
               style={styles.editProfileBtn}
               onPress={() => openSheet('editProfile')}
@@ -951,9 +940,9 @@ export default function ProfileScreen() {
                       saveProfilePatch({
                         city: cityInput.trim(),
                         district: districtInput.trim(),
-                        location:
-                          addressInput.trim() ||
-                          [cityInput.trim(), districtInput.trim()].filter(Boolean).join(', '),
+                        location: [addressInput.trim(), cityInput.trim(), districtInput.trim()]
+                          .filter(Boolean)
+                          .join(', '),
                       })
                     }
                   >
@@ -989,28 +978,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   avatarRingOuter: {
-    width: 86,
-    height: 86,
-    borderRadius: 43,
+    width: 84,
+    height: 84,
+    borderRadius: 42,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: -46,
     borderWidth: 3,
-    borderColor: '#2563EB',
+    borderColor: '#FFFFFF',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
     position: 'relative',
   },
-  avatarRingAccentBlue: {
-    position: 'absolute',
-    inset: -3,
-    borderRadius: 46,
-    borderWidth: 3,
-    borderTopColor: '#2563EB',
-    borderRightColor: '#059669',
-    borderBottomColor: '#059669',
-    borderLeftColor: '#CBD5E1',
-  },
-  avatarRingAccentEmerald: { display: 'none' },
   avatarCircle: {
     width: 74,
     height: 74,
@@ -1192,13 +1175,20 @@ const styles = StyleSheet.create({
 
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15,23,42,0.45)',
+    backgroundColor: 'rgba(15,23,42,0.35)',
     justifyContent: 'flex-end',
   },
   modalSheet: {
     backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
+    borderTopWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: -6 },
+    shadowOpacity: 0.14,
+    shadowRadius: 20,
+    elevation: 16,
     maxHeight: '85%',
   },
   modalHeader: {

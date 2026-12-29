@@ -465,13 +465,13 @@ export default function HomeScreen() {
                   >
                     <Ionicons
                       name="location-outline"
-                      size={14}
+                      size={16}
                       color={isUlloorActive ? '#FFFFFF' : '#2563EB'}
                     />
                     <Text style={[styles.quickPillText, isUlloorActive && styles.quickPillTextActive]}>
                       {language === 'ta'
                         ? `உள்ளூர் வேலை${userDist ? ` · ${userDist}` : ''}`
-                        : `Ulloor Velai${userDist ? ` · ${userDist}` : ''}`}
+                        : `Nearby Jobs${userDist ? ` · ${userDist}` : ''}`}
                     </Text>
                   </Pressable>
 
@@ -487,13 +487,13 @@ export default function HomeScreen() {
                   >
                     <Ionicons
                       name="sparkles-outline"
-                      size={14}
+                      size={16}
                       color={isThagunthaActive ? '#FFFFFF' : '#059669'}
                     />
                     <Text
                       style={[styles.quickPillText, isThagunthaActive && styles.quickPillTextActive]}
                     >
-                      {language === 'ta' ? 'தகுந்த வேலை' : 'Thaguntha Velai'}
+                      {language === 'ta' ? 'தகுந்த வேலை' : 'Matching Jobs'}
                     </Text>
                   </Pressable>
 
@@ -503,7 +503,7 @@ export default function HomeScreen() {
                   >
                     <Ionicons
                       name="walk-outline"
-                      size={14}
+                      size={16}
                       color={walkInOnly ? '#FFFFFF' : '#D97706'}
                     />
                     <Text style={[styles.quickPillText, walkInOnly && styles.quickPillTextActive]}>
@@ -517,7 +517,7 @@ export default function HomeScreen() {
                   >
                     <Ionicons
                       name="ribbon-outline"
-                      size={14}
+                      size={16}
                       color={fresherOnly ? '#FFFFFF' : '#059669'}
                     />
                     <Text style={[styles.quickPillText, fresherOnly && styles.quickPillTextActive]}>
@@ -884,29 +884,37 @@ const styles = StyleSheet.create({
   },
   countBadgeText: { fontSize: 10, fontWeight: '800', color: '#FFFFFF' },
   quickStrip: {
-    gap: 8,
-    paddingTop: 10,
-    paddingBottom: 2,
+    gap: 10,
+    paddingTop: 12,
+    paddingBottom: 6,
+    paddingHorizontal: 2,
   },
   quickPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    height: 34,
-    paddingHorizontal: 12,
-    borderRadius: 12,
+    gap: 7,
+    height: 40,
+    paddingHorizontal: 14,
+    borderRadius: 14,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderWidth: 1.2,
+    borderColor: '#CBD5E1',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
   },
   quickPillActive: {
-    backgroundColor: '#0F172A',
-    borderColor: '#0F172A',
+    backgroundColor: '#2563EB',
+    borderColor: '#2563EB',
+    shadowColor: '#2563EB',
+    shadowOpacity: 0.22,
   },
   quickPillText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#334155',
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0F172A',
   },
   quickPillTextActive: {
     color: '#FFFFFF',

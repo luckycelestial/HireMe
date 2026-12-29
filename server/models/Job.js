@@ -69,6 +69,11 @@ const jobSchema = new mongoose.Schema(
         },
         default: 'monthly',
       },
+      note: {
+        type: String,
+        trim: true,
+        maxlength: [140, 'Salary note cannot exceed 140 characters'],
+      },
     },
     skills: {
       type: [String],

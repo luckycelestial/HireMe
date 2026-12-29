@@ -104,7 +104,7 @@ const INITIAL_STATE = {
   education: 'any',
   department: '',
   positions: 1,
-  salary: { min: 12000, max: 20000, currency: 'INR', period: 'monthly' },
+  salary: { min: 12000, max: 20000, currency: 'INR', period: 'monthly', note: '' },
   skills: [],
   deadline: '',
 };
@@ -152,6 +152,7 @@ const buildInitialState = (data) => {
       max: data.salary?.max ?? '',
       currency: data.salary?.currency || 'INR',
       period: data.salary?.period || 'monthly',
+      note: data.salary?.note || '',
     },
     skills: data.skills || [],
     deadline: data.deadline ? data.deadline.slice(0, 10) : '',
@@ -333,6 +334,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
         max: form.salary.max ? Number(form.salary.max) : undefined,
         currency: form.salary.currency || 'INR',
         period: form.salary.period || 'monthly',
+        note: form.salary.note?.trim() || undefined,
       },
       skills: form.skills,
       deadline: form.deadline || undefined,
@@ -371,6 +373,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
           max: Number(form.salary.max) || undefined,
           currency: form.salary.currency || 'INR',
           period: form.salary.period || 'monthly',
+          note: form.salary.note?.trim() || undefined,
         }
       : null,
   );
@@ -686,6 +689,20 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                       ))}
                     </select>
                   </div>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold tracking-wide text-slate-700 uppercase">
+                    Incentives / Bonus / Extra Pay (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={140}
+                    value={form.salary.note || ''}
+                    onChange={(e) => handleSalaryChange('note', e.target.value)}
+                    placeholder="e.g. + Weekly incentives, festival bonus, petrol allowance"
+                    className={inputBase}
+                  />
                 </div>
 
                 {form.salary.period === 'monthly' && (

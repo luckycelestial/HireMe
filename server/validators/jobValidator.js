@@ -65,6 +65,9 @@ export const createJobValidator = [
   body('salary.period')
     .optional()
     .isIn(SALARY_PERIODS).withMessage(`Salary period must be one of: ${SALARY_PERIODS.join(', ')}`),
+  body('salary.note')
+    .optional({ values: 'falsy' })
+    .isString().trim().isLength({ max: 140 }).withMessage('Salary note cannot exceed 140 characters'),
   body('skills')
     .optional()
     .isArray({ min: 0, max: 15 }).withMessage('Skills must be an array of at most 15 items'),
@@ -191,6 +194,9 @@ export const updateJobValidator = [
   body('salary.period')
     .optional()
     .isIn(SALARY_PERIODS).withMessage(`Salary period must be one of: ${SALARY_PERIODS.join(', ')}`),
+  body('salary.note')
+    .optional({ values: 'falsy' })
+    .isString().trim().isLength({ max: 140 }).withMessage('Salary note cannot exceed 140 characters'),
   body('skills')
     .optional()
     .isArray({ min: 0, max: 15 }).withMessage('Skills must be an array of at most 15 items'),
