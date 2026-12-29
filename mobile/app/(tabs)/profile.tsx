@@ -312,7 +312,7 @@ export default function ProfileScreen() {
       ? `${user.city}, ${user.district.toUpperCase()}`
       : user?.district
         ? user.district.toUpperCase()
-        : user?.location || (isTa ? 'தமிழ்நாடு' : 'Tamil Nadu');
+        : user?.location || 'Tamil Nadu';
 
   const genderLabel =
     user?.gender === 'female'
@@ -643,7 +643,7 @@ export default function ProfileScreen() {
                     style={[styles.selectPill, active && styles.selectPillActive]}
                   >
                     <Text style={[styles.selectPillText, active && styles.selectPillTextActive]}>
-                      {isTa ? q.labelTa : q.label}
+                      {q.label}
                     </Text>
                   </Pressable>
                 );

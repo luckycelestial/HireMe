@@ -621,7 +621,7 @@ export default function HomeScreen() {
                       onPress={() => setSelectedQualification(active ? '' : q.value)}
                     >
                       <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
-                        {language === 'ta' ? q.labelTa : q.label}
+                        {q.label}
                       </Text>
                     </Pressable>
                   );
@@ -677,7 +677,7 @@ export default function HomeScreen() {
                           }}
                         >
                           <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
-                            {language === 'ta' ? d.nameTa || d.name : d.name}
+                            {d.name}
                           </Text>
                         </Pressable>
                       );

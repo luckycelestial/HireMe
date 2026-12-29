@@ -37,6 +37,7 @@ function getInitials(name: string): string {
 
 const QUAL_LABELS: Record<string, string> = {
   below_10th: 'Below 10th',
+  'below-10th': 'Below 10th',
   '10th': '10th Pass (SSLC)',
   '12th': '12th Pass (HSC)',
   iti: 'ITI',
@@ -70,22 +71,10 @@ export function JobCard({
 
   const locationLabel = job.district
     ? `${job.city ? `${job.city}, ` : ''}${job.district}`
-    : job.location || (isTa ? 'தமிழ்நாடு' : 'Tamil Nadu');
+    : job.location || 'Tamil Nadu';
 
-  const QUAL_LABELS_TA: Record<string, string> = {
-    below_10th: '10ம் கீழ்',
-    '10th': '10ம் வகுப்பு',
-    '12th': '12ம் வகுப்பு',
-    iti: 'ITI',
-    diploma: 'டிப்ளமோ',
-    ug: 'பட்டதாரி',
-    pg: 'முதுகலை',
-    any: 'எந்த தகுதியும்',
-  };
-
-  const qualLabel = isTa
-    ? QUAL_LABELS_TA[job.qualification || 'any'] || job.qualification || 'எந்த தகுதியும்'
-    : QUAL_LABELS[job.qualification || 'any'] || job.qualification || 'Any Qual.';
+  const qualLabel =
+    QUAL_LABELS[job.qualification || 'any'] || job.qualification || 'Any Qual.';
 
   const genderPref = job.genderPreference || job.genderEligibility;
   const genderInfo =
