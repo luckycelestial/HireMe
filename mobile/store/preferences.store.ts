@@ -36,7 +36,7 @@ interface PreferencesState {
 }
 
 export const usePreferencesStore = create<PreferencesState>((set, get) => ({
-  language: 'en',
+  language: 'ta',
   setLanguage: (language) => {
     set({ language });
     saveLanguage(language);

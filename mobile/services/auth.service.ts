@@ -16,6 +16,7 @@ export interface RegisterPayload {
   location?: string;
   district?: string;
   qualification?: string;
+  preferredLanguage?: 'en' | 'ta';
 }
 
 export const authService = {
@@ -52,5 +53,28 @@ export const authService = {
   changePassword: async (currentPassword: string, newPassword: string) => {
     const res = await api.put('/auth/change-password', { currentPassword, newPassword });
     return res.data as { success: boolean; message: string };
+  },
+
+  startWhatsappLogin: async (payload: { role?: 'candidate' | 'company'; preferredLanguage?: 'en' | 'ta' }) => {
+    const res = await api.post('/auth/whatsapp/start', payload);
+    return res.data.data as {
+      sessionId: string;
+      code: string;
+      prefillText: string;
+      waUrl: string | null;
+      expiresAt: string;
+      configured: boolean;
+    };
+  },
+
+  getWhatsappLoginStatus: async (sessionId: string) => {
+    const res = await api.get(`/auth/whatsapp/status/${sessionId}`);
+    return res.data.data as {
+      status: 'pending' | 'authenticated' | 'consumed' | 'expired';
+      user?: User;
+      accessToken?: string;
+      refreshToken?: string;
+      isNewUser?: boolean;
+    };
   },
 };

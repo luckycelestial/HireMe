@@ -62,7 +62,6 @@ export const TN_QUALIFICATIONS = [
   { value: 'diploma', label: 'Diploma / Polytechnic', labelTa: 'டிப்ளமோ / பாலிடெக்னிக்' },
   { value: 'ug', label: 'Undergraduate / Degree', labelTa: 'இளங்கலை பட்டம்' },
   { value: 'pg', label: 'Postgraduate / Master', labelTa: 'முதுகலை பட்டம்' },
-  { value: 'doctorate', label: 'Doctorate / PhD', labelTa: 'முனைவர் பட்டம்' },
 ];
 
 export const TN_CATEGORY_VALUES = TN_JOB_CATEGORIES.map((c) => c.value);

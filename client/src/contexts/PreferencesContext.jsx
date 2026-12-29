@@ -18,7 +18,7 @@ export const PreferencesProvider = ({ children }) => {
     return localStorage.getItem('jb_theme') || 'system';
   });
   const [language, setLanguageState] = useState(() => {
-    return localStorage.getItem('jb_lang') || 'en';
+    return localStorage.getItem('jb_lang') || 'ta';
   });
   const [sidebarCollapsed, setSidebarCollapsedState] = useState(() => {
     return localStorage.getItem('jb_sidebar_collapsed') === 'true';

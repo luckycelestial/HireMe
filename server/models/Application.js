@@ -21,14 +21,10 @@ const applicationSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
-    coverLetter: {
-      type: String,
-      maxlength: [5000, 'Cover letter cannot exceed 5000 characters'],
-    },
     expectedSalary: {
       min: Number,
       max: Number,
-      currency: { type: String, default: 'USD' },
+      currency: { type: String, default: 'INR' },
     },
     availableFrom: {
       type: Date,
@@ -38,11 +34,13 @@ const applicationSchema = new mongoose.Schema(
       enum: {
         values: [
           'pending',
+          'contacted',
+          'hired',
+          'not_selected',
           'reviewed',
           'shortlisted',
           'interviewed',
           'offered',
-          'hired',
           'rejected',
           'withdrawn',
         ],

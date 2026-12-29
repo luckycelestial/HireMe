@@ -129,6 +129,12 @@ export const AuthProvider = ({ children }) => {
     }
   }, [clearTokens, navigate]);
 
+  const completeSession = useCallback((userData, accessToken, refreshToken) => {
+    localStorage.setItem('jb_access_token', accessToken);
+    localStorage.setItem('jb_refresh_token', refreshToken);
+    setUser(userData);
+  }, []);
+
   const updateUser = useCallback((updatedUser) => {
     setUser((prev) => ({ ...prev, ...updatedUser }));
   }, []);
@@ -147,6 +153,7 @@ export const AuthProvider = ({ children }) => {
         register,
         logout,
         logoutAll,
+        completeSession,
         updateUser,
         isAuthenticated,
         isCompany,

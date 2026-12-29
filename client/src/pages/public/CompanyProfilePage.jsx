@@ -234,8 +234,6 @@ const CompanyProfilePage = () => {
     ? getLabel(COMPANY_INDUSTRIES, company.companyIndustry)
     : null;
 
-  const socials = company.companySocials || {};
-
   return (
     <div>
       {/* ─── Breadcrumb ─── */}
@@ -330,14 +328,6 @@ const CompanyProfilePage = () => {
                 )}
               </div>
 
-              {/* Social links */}
-              {(socials.linkedin || socials.twitter || socials.facebook) && (
-                <div className="mt-3 flex gap-2">
-                  <SocialLink href={socials.linkedin} icon={Linkedin} label="LinkedIn" />
-                  <SocialLink href={socials.twitter} icon={Twitter} label="Twitter" />
-                  <SocialLink href={socials.facebook} icon={Facebook} label="Facebook" />
-                </div>
-              )}
             </div>
           </div>
         </div>

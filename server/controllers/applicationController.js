@@ -9,19 +9,23 @@ import sendEmail from '../services/emailService.js';
 import applicationReceivedEmail from '../templates/emails/applicationReceivedEmail.js';
 import statusUpdateEmail from '../templates/emails/statusUpdateEmail.js';
 
-const APPLICATION_ALLOWED_FIELDS = ['cvUrl', 'coverLetter', 'expectedSalary', 'availableFrom'];
+const APPLICATION_ALLOWED_FIELDS = ['cvUrl', 'expectedSalary', 'availableFrom'];
 
 /**
  * State machine for application status transitions.
- * Terminal states (hired, rejected, withdrawn) have no outgoing transitions.
+ * Simplified local-hiring workflow:
+ *   pending (Applied) -> contacted (Contacted / Interview) -> hired | not_selected
+ * Legacy statuses remain supported so existing database records transition cleanly.
  */
 const STATUS_TRANSITIONS = {
-  pending: ['reviewed', 'rejected'],
-  reviewed: ['shortlisted', 'rejected'],
-  shortlisted: ['interviewed', 'rejected'],
-  interviewed: ['offered', 'rejected'],
-  offered: ['hired', 'rejected'],
+  pending: ['contacted', 'hired', 'not_selected'],
+  contacted: ['hired', 'not_selected'],
+  reviewed: ['contacted', 'shortlisted', 'hired', 'not_selected', 'rejected'],
+  shortlisted: ['contacted', 'interviewed', 'hired', 'not_selected', 'rejected'],
+  interviewed: ['contacted', 'offered', 'hired', 'not_selected', 'rejected'],
+  offered: ['hired', 'not_selected', 'rejected'],
   hired: [],
+  not_selected: [],
   rejected: [],
   withdrawn: [],
 };
@@ -44,7 +48,7 @@ const resolveApplicationSort = (sortKey) =>
 const JOB_POPULATE_FIELDS = 'title slug location district city type isActive company salary deadline';
 
 const CANDIDATE_POPULATE_FIELDS =
-  'firstName lastName email title avatar skills experience location phone linkedinUrl githubUrl portfolioUrl';
+  'firstName lastName email title avatar skills experience location phone district city qualification age gender maritalStatus';
 
 /**
  * Picks only allowed fields from the request body.
@@ -351,12 +355,12 @@ export const withdrawApplication = async (req, res, next) => {
       return sendError(res, 403, "You don't have permission to withdraw this application.");
     }
 
-    const withdrawableStatuses = ['pending', 'reviewed', 'shortlisted'];
+    const withdrawableStatuses = ['pending', 'contacted', 'reviewed', 'shortlisted'];
     if (!withdrawableStatuses.includes(application.status)) {
       return sendError(
         res,
         400,
-        `Cannot withdraw application with status "${application.status}". Only pending, reviewed, or shortlisted applications can be withdrawn.`
+        `Cannot withdraw application with status "${application.status}".`
       );
     }
 
@@ -571,11 +575,13 @@ export const getApplicationStats = async (req, res, next) => {
 
     const statusBreakdown = {
       pending: 0,
+      contacted: 0,
+      hired: 0,
+      not_selected: 0,
       reviewed: 0,
       shortlisted: 0,
       interviewed: 0,
       offered: 0,
-      hired: 0,
       rejected: 0,
       withdrawn: 0,
     };

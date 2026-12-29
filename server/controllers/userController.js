@@ -14,9 +14,6 @@ const CANDIDATE_PROFILE_FIELDS = [
   'location',
   'avatar',
   'cvUrl',
-  'portfolioUrl',
-  'linkedinUrl',
-  'githubUrl',
 ];
 
 const COMPANY_PUBLIC_FIELDS = [
@@ -28,7 +25,6 @@ const COMPANY_PUBLIC_FIELDS = [
   'companyAbout',
   'companyIndustry',
   'companyFounded',
-  'companySocials',
   'createdAt',
 ];
 
@@ -45,11 +41,13 @@ const CANDIDATE_COMPLETENESS_FIELDS = [
 
 const ALL_APPLICATION_STATUSES = [
   'pending',
+  'contacted',
+  'hired',
+  'not_selected',
   'reviewed',
   'shortlisted',
   'interviewed',
   'offered',
-  'hired',
   'rejected',
   'withdrawn',
 ];
@@ -441,15 +439,8 @@ export const getCompanyAnalytics = async (req, res, next) => {
       Job.countDocuments({ company: companyId }),
     ]);
 
-    // Build hiring funnel with conversion rates
-    const funnelStages = [
-      'pending',
-      'reviewed',
-      'shortlisted',
-      'interviewed',
-      'offered',
-      'hired',
-    ];
+    // Build simplified hiring funnel with conversion rates
+    const funnelStages = ['pending', 'contacted', 'hired'];
     const funnelMap = {};
     let totalApplications = 0;
     for (const item of hiringFunnelResult) {

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
+import { usePreferences } from '../../hooks/usePreferences';
 import {
   COMPANY_INDUSTRIES,
   COMPANY_SIZES,
@@ -124,6 +125,7 @@ const FormSelect = ({ id, label, options, required, className = '', ...rest }) =
 
 const RegisterPage = () => {
   const { register } = useAuth();
+  const { language, setLanguage } = usePreferences();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -236,6 +238,7 @@ const RegisterPage = () => {
         email: formData.email,
         password: formData.password,
         role: formData.role,
+        preferredLanguage: language,
       };
 
       if (formData.role === 'company') {
@@ -275,10 +278,39 @@ const RegisterPage = () => {
 
   const renderStepOne = () => (
     <div className="step-content">
+      <div className="mb-6 flex items-center justify-center gap-2 rounded-xl border border-stone-200 bg-stone-50 p-1">
+        <button
+          type="button"
+          onClick={() => setLanguage('ta')}
+          className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-bold transition-colors ${
+            language === 'ta'
+              ? 'bg-primary-700 text-white shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          தமிழ்
+        </button>
+        <button
+          type="button"
+          onClick={() => setLanguage('en')}
+          className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-bold transition-colors ${
+            language === 'en'
+              ? 'bg-primary-700 text-white shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          English
+        </button>
+      </div>
+
       <div className="mb-8 text-center">
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Join HireMe</h1>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+          {language === 'ta' ? 'HireMe-இல் இணையுங்கள்' : 'Join HireMe'}
+        </h1>
         <p className="mt-2 text-slate-500 dark:text-slate-400">
-          Choose how you want to use HireMe
+          {language === 'ta'
+            ? 'உங்கள் மொழியையும் பயன்பாட்டு வகையையும் தேர்ந்தெடுக்கவும்'
+            : 'Choose your language and how you want to use HireMe'}
         </p>
       </div>
 

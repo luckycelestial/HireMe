@@ -36,3 +36,9 @@ export const forgotPassword = (email) =>
 
 export const resetPassword = (data) =>
   axiosInstance.post('/auth/reset-password', data).then((res) => res.data);
+
+export const startWhatsappLogin = (data) =>
+  axiosInstance.post('/auth/whatsapp/start', data).then((res) => res.data);
+
+export const getWhatsappLoginStatus = (sessionId) =>
+  axiosInstance.get(`/auth/whatsapp/status/${sessionId}`).then((res) => res.data);

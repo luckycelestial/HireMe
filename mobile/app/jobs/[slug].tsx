@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Linking,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -24,6 +25,15 @@ import { usePreferencesStore } from '../../store/preferences.store';
 import { formatJobSalary } from '../../components/JobCard';
 import { ErrorView, LoadingView } from '../../components/StateView';
 
+const REPORT_REASONS = [
+  { value: 'fake-job', label: 'Fake Job / Misleading', labelTa: 'போலி வேலை' },
+  { value: 'scam-fee', label: 'Asking for Money / Scam', labelTa: 'பணம் கேட்கிறார்கள் / மோசடி' },
+  { value: 'wrong-salary', label: 'Wrong Salary / Terms', labelTa: 'தவறான சம்பளம்' },
+  { value: 'expired', label: 'Position Already Filled', labelTa: 'காலிப் பணியிடம் முடிந்தது' },
+  { value: 'inappropriate', label: 'Inappropriate Content', labelTa: 'தவறான உள்ளடக்கம்' },
+  { value: 'other', label: 'Other', labelTa: 'பிற' },
+] as const;
+
 export default function JobDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const insets = useSafeAreaInsets();
@@ -33,9 +43,9 @@ export default function JobDetailScreen() {
   const t = usePreferencesStore((s) => s.t);
   const isTa = language === 'ta';
 
-  const [coverLetter, setCoverLetter] = useState('');
-  const [uploadedCvUrl, setUploadedCvUrl] = useState<string | null>(null);
-  const [uploadingCv, setUploadingCv] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState<(typeof REPORT_REASONS)[number]['value']>('fake-job');
+  const [reportDesc, setReportDesc] = useState('');
 
   const jobQuery = useQuery({
     queryKey: ['job-detail', slug],
@@ -72,24 +82,44 @@ export default function JobDetailScreen() {
   });
 
   const applyMutation = useMutation({
-    mutationFn: (payload: { cvUrl?: string; coverLetter?: string }) =>
+    mutationFn: (payload: { cvUrl?: string }) =>
       applicationService.applyToJob(job!._id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-applications-check'] });
       queryClient.invalidateQueries({ queryKey: ['my-applications'] });
       queryClient.invalidateQueries({ queryKey: ['my-application-stats'] });
-      Alert.alert('Application Sent', 'Your application has been submitted to the employer.');
+      Alert.alert(
+        isTa ? 'விண்ணப்பம் அனுப்பப்பட்டது' : 'Application Sent',
+        isTa ? 'உங்கள் விண்ணப்பம் நிறுவனத்திற்கு அனுப்பப்பட்டது.' : 'Your application has been submitted to the employer.'
+      );
     },
     onError: (err) => {
       Alert.alert('Application Failed', err instanceof Error ? err.message : 'Could not apply');
     },
   });
 
+  const reportMutation = useMutation({
+    mutationFn: () =>
+      jobService.reportJob(job!._id, {
+        reason: reportReason,
+        ...(reportDesc.trim() ? { description: reportDesc.trim() } : {}),
+      }),
+    onSuccess: () => {
+      setReportOpen(false);
+      setReportDesc('');
+      Alert.alert(
+        isTa ? 'புகார் பதிவு செய்யப்பட்டது' : 'Report Submitted',
+        isTa ? 'பாதுகாப்பான வேலை தளத்தை உருவாக்க உதவியதற்கு நன்றி.' : 'Thank you for helping keep HireMe safe.'
+      );
+    },
+    onError: (err) => {
+      Alert.alert('Report Failed', err instanceof Error ? err.message : 'Could not submit report');
+    },
+  });
+
   const handleApply = () => {
     if (!job) return;
-    applyMutation.mutate({
-      ...(coverLetter.trim() ? { coverLetter: coverLetter.trim() } : {}),
-    });
+    applyMutation.mutate({});
   };
 
   if (jobQuery.isLoading) {
@@ -109,11 +139,18 @@ export default function JobDetailScreen() {
     `${job.company?.firstName || ''} ${job.company?.lastName || ''}`.trim() ||
     'Local Employer';
   const contact = job.contactOptions;
-  const activeCvUrl = uploadedCvUrl || user?.cvUrl;
 
-  const hasCall = Boolean(contact?.allowPhone !== false && contact?.phone);
-  const hasWhatsapp = Boolean(contact?.allowWhatsapp !== false && (contact?.whatsapp || contact?.phone));
+  // Strict privacy parity with Web: expose direct contact ONLY when employer explicitly enables it
+  const hasCall = Boolean(contact?.allowPhone === true && contact?.phone);
+  const hasWhatsapp = Boolean(contact?.allowWhatsapp === true && (contact?.whatsapp || contact?.phone));
   const whatsappNumber = contact?.whatsapp || contact?.phone || '';
+
+  const perkItems = [
+    job.perks?.foodProvided ? { icon: 'restaurant-outline' as const, label: isTa ? 'இலவச உணவு' : 'Free Food' } : null,
+    job.perks?.accommodationProvided ? { icon: 'home-outline' as const, label: isTa ? 'தங்கும் வசதி' : 'Room / Stay' } : null,
+    job.perks?.pfEsi ? { icon: 'shield-checkmark-outline' as const, label: 'PF / ESI' } : null,
+    job.perks?.travelAllowance ? { icon: 'car-outline' as const, label: isTa ? 'பயணப் படி' : 'Travel Allowance' } : null,
+  ].filter(Boolean) as Array<{ icon: keyof typeof Ionicons.glyphMap; label: string }>;
 
   return (
     <View style={styles.screenWrap}>
@@ -151,6 +188,12 @@ export default function JobDetailScreen() {
           {job.isFresherFriendly && (
             <Text style={styles.badgeGreen}>{t('fresherOnly')}</Text>
           )}
+          {perkItems.map((perk) => (
+            <View key={perk.label} style={styles.perkBadge}>
+              <Ionicons name={perk.icon} size={13} color={COLORS.primary} />
+              <Text style={styles.perkBadgeText}>{perk.label}</Text>
+            </View>
+          ))}
         </View>
       </View>
 
@@ -190,15 +233,6 @@ export default function JobDetailScreen() {
             </View>
           ) : (
             <>
-              <TextInput
-                style={styles.noteInput}
-                placeholder={t('notePlaceholder')}
-                placeholderTextColor={COLORS.textMuted}
-                value={coverLetter}
-                onChangeText={setCoverLetter}
-                multiline
-              />
-
               <Pressable
                 style={[styles.applyBtn, applyMutation.isPending && { opacity: 0.6 }]}
                 onPress={handleApply}
@@ -214,7 +248,75 @@ export default function JobDetailScreen() {
           )}
         </View>
       )}
+
+      {/* Report Job (Trust & Anti-Scam) */}
+      <Pressable style={styles.reportBtn} onPress={() => setReportOpen(true)}>
+        <Ionicons name="flag-outline" size={16} color={COLORS.danger} />
+        <Text style={styles.reportBtnText}>
+          {isTa ? 'சந்தேகத்திற்குரிய வேலையா? புகார் செய்' : 'Report this job (Fake / Scam)'}
+        </Text>
+      </Pressable>
       </ScrollView>
+
+      <Modal
+        visible={reportOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setReportOpen(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalSheet}>
+            <Text style={styles.modalTitle}>
+              {isTa ? 'வேலை மீது புகார்' : 'Report Job Listing'}
+            </Text>
+            <Text style={styles.meta}>
+              {isTa
+                ? 'போலி வேலை அல்லது பணம் கேட்கும் விளம்பரத்தைத் தெரியப்படுத்துங்கள்.'
+                : 'Help keep HireMe safe by reporting misleading or scam listings.'}
+            </Text>
+            <View style={styles.reasonWrap}>
+              {REPORT_REASONS.map((r) => {
+                const active = reportReason === r.value;
+                return (
+                  <Pressable
+                    key={r.value}
+                    onPress={() => setReportReason(r.value)}
+                    style={[styles.reasonChip, active && styles.reasonChipActive]}
+                  >
+                    <Text style={[styles.reasonChipText, active && styles.reasonChipTextActive]}>
+                      {isTa ? r.labelTa : r.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <TextInput
+              style={styles.noteInput}
+              placeholder={isTa ? 'கூடுதல் விவரம் (விருப்பம்)...' : 'Describe what looks wrong (optional)...'}
+              placeholderTextColor={COLORS.textMuted}
+              value={reportDesc}
+              onChangeText={setReportDesc}
+              multiline
+            />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Pressable style={styles.cancelBtn} onPress={() => setReportOpen(false)}>
+                <Text style={styles.cancelBtnText}>{isTa ? 'ரத்து' : 'Cancel'}</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.submitReportBtn, reportMutation.isPending && { opacity: 0.6 }]}
+                onPress={() => reportMutation.mutate()}
+                disabled={reportMutation.isPending}
+              >
+                {reportMutation.isPending ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.applyBtnText}>{isTa ? 'புகார் அனுப்பு' : 'Submit Report'}</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       {/* Fixed Bottom Call HR & WhatsApp Bar */}
       {(hasCall || hasWhatsapp) && (
@@ -377,4 +479,71 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   applyBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  perkBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: '#FFFFFF',
+  },
+  perkBadgeText: { fontSize: 12, fontWeight: '600', color: COLORS.text },
+  reportBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    backgroundColor: '#FEF2F2',
+  },
+  reportBtnText: { fontSize: 13, fontWeight: '700', color: COLORS.danger },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: SPACING.lg,
+    gap: SPACING.md,
+  },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: COLORS.text },
+  reasonWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  reasonChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: '#F8FAFC',
+  },
+  reasonChipActive: { borderColor: COLORS.danger, backgroundColor: '#FEE2E2' },
+  reasonChipText: { fontSize: 12, fontWeight: '600', color: COLORS.textSecondary },
+  reasonChipTextActive: { color: COLORS.danger },
+  cancelBtn: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelBtnText: { fontSize: 15, fontWeight: '700', color: COLORS.textSecondary },
+  submitReportBtn: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 12,
+    backgroundColor: COLORS.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

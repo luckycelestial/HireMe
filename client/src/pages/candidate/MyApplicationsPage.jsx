@@ -110,17 +110,6 @@ const ApplicationDetailPanel = ({ application, onWithdraw }) => {
             </div>
           </div>
 
-          {application.coverLetter && (
-            <div>
-              <h4 className="mb-1 text-xs font-bold tracking-wider text-slate-500 uppercase">
-                Your Note
-              </h4>
-              <p className="text-sm leading-relaxed text-slate-700">
-                {application.coverLetter}
-              </p>
-            </div>
-          )}
-
           {application.cvUrl && (
             <button
               type="button"

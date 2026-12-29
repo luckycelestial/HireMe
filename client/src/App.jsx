@@ -91,15 +91,21 @@ const App = () => {
 
       <Suspense fallback={<PageFallback />}>
         <Routes>
-        {/* Public routes — web home showcases About HireMe while mobile app lives in /mobile */}
+        {/* Public routes — guests see About page + blurred teasers only */}
         <Route element={<MainLayout />}>
           <Route path="/" element={<AboutPage />} />
-          <Route path="/jobs" element={<JobListPage />} />
-          <Route path="/jobs/:slug" element={<JobDetailPage />} />
-          <Route path="/company/:id" element={<CompanyProfilePage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
+        </Route>
+
+        {/* Authenticated-only job discovery & company profiles */}
+        <Route element={<ProtectedRoute />}>
+          <Route element={<MainLayout />}>
+            <Route path="/jobs" element={<JobListPage />} />
+            <Route path="/jobs/:slug" element={<JobDetailPage />} />
+            <Route path="/company/:id" element={<CompanyProfilePage />} />
+          </Route>
         </Route>
 
         {/* Guest only routes */}

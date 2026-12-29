@@ -39,11 +39,20 @@ describe('HireMe API Integration Tests', () => {
     assert.ok(body.data.qualifications.length >= 8);
   });
 
-  it('GET /api/jobs supports skills + multi-select experience filters', async () => {
-    const { status, body } = await jsonFetch('/jobs?skills=React&experience=mid,senior');
-    assert.equal(status, 200);
-    assert.equal(body.success, true);
-    assert.ok(Array.isArray(body.data));
+  it('GET /api/jobs requires auth; GET /api/jobs/teasers is public and sanitized', async () => {
+    const anon = await jsonFetch('/jobs?skills=React&experience=mid,senior');
+    assert.equal(anon.status, 401);
+
+    const teaserRes = await jsonFetch('/jobs/teasers?limit=4');
+    assert.equal(teaserRes.status, 200);
+    assert.equal(teaserRes.body.success, true);
+    assert.ok(Array.isArray(teaserRes.body.data));
+    if (teaserRes.body.data.length > 0) {
+      const sample = teaserRes.body.data[0];
+      assert.equal(sample.contactOptions, undefined);
+      assert.equal(sample.salary, undefined);
+      assert.equal(sample.description, undefined);
+    }
   });
 
   it('Auth, single-use refresh token rotation, and RBAC/IDOR guards work', async () => {

@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, Loader2, User, Building2, ShieldCheck } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, Loader2, User, Building2, ShieldCheck, MessageCircle, ExternalLink, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
 import { usePreferences } from '../../hooks/usePreferences';
+import * as authService from '../../api/authService';
 
 const DASHBOARD_ROUTES = {
   candidate: '/jobs',
@@ -36,11 +37,70 @@ const DEMO_ACCOUNTS = [
 ];
 
 const LoginPage = () => {
-  const { login } = useAuth();
-  const { language } = usePreferences();
+  const { login, updateUser, completeSession } = useAuth();
+  const { language, setLanguage } = usePreferences();
   const isTa = language === 'ta';
   const navigate = useNavigate();
   const location = useLocation();
+  const [waSession, setWaSession] = useState(null);
+  const [waLoading, setWaLoading] = useState(false);
+  const pollRef = useRef(null);
+
+  const stopWaPolling = () => {
+    if (pollRef.current) {
+      clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+  };
+
+  useEffect(() => () => stopWaPolling(), []);
+
+  const handleStartWhatsappLogin = async () => {
+    setWaLoading(true);
+    stopWaPolling();
+    try {
+      const res = await authService.startWhatsappLogin({
+        role: 'candidate',
+        preferredLanguage: language,
+      });
+      const session = res?.data;
+      if (!session?.sessionId) throw new Error('Could not start WhatsApp verification.');
+      setWaSession(session);
+
+      if (session.configured && session.sessionId) {
+        pollRef.current = setInterval(async () => {
+          try {
+            const statusRes = await authService.getWhatsappLoginStatus(session.sessionId);
+            const data = statusRes?.data;
+            if (data?.status === 'authenticated' && data?.accessToken && data?.user) {
+              stopWaPolling();
+              setWaSession(null);
+              completeSession(data.user, data.accessToken, data.refreshToken);
+              toast.success(
+                isTa ? 'வாட்ஸ்அப் மூலம் உள்நுழைந்தீர்கள்!' : 'Signed in via WhatsApp!'
+              );
+              const nextPath = data.isNewUser
+                ? '/settings/profile'
+                : location.state?.from?.pathname || DASHBOARD_ROUTES[data.user.role] || '/';
+              navigate(nextPath, { replace: true });
+            } else if (data?.status === 'expired' || data?.status === 'consumed') {
+              stopWaPolling();
+              toast.error(
+                isTa ? 'குறியீடு காலாவதியானது. மீண்டும் முயற்சிக்கவும்.' : 'Code expired. Please try again.'
+              );
+              setWaSession(null);
+            }
+          } catch {
+            // keep polling quietly until expiry
+          }
+        }, 2500);
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not start WhatsApp login.');
+    } finally {
+      setWaLoading(false);
+    }
+  };
 
   const [formData, setFormData] = useState({
     email: '',
@@ -70,6 +130,12 @@ const LoginPage = () => {
     try {
       const data = await login(credentials);
       const user = data.user;
+      if (user?.preferredLanguage !== language) {
+        authService.updateProfile({ preferredLanguage: language }).then((res) => {
+          const updated = res?.data?.user || res?.user;
+          if (updated) updateUser(updated);
+        }).catch(() => {});
+      }
       toast.success(isTa ? `வரவேற்கிறோம், ${user.firstName}!` : `Welcome back, ${user.firstName}!`);
 
       const redirectTo = location.state?.from?.pathname
@@ -107,6 +173,32 @@ const LoginPage = () => {
       <div
         className={`w-full max-w-[440px] rounded-2xl bg-white p-8 shadow-xl dark:bg-slate-800 ${shakeForm ? 'animate-shake' : ''}`}
       >
+        {/* Language Prompt */}
+        <div className="mb-5 flex items-center justify-center gap-2 rounded-xl border border-stone-200 bg-stone-50 p-1">
+          <button
+            type="button"
+            onClick={() => setLanguage('ta')}
+            className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-bold transition-colors ${
+              language === 'ta'
+                ? 'bg-primary-700 text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            தமிழ்
+          </button>
+          <button
+            type="button"
+            onClick={() => setLanguage('en')}
+            className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-bold transition-colors ${
+              language === 'en'
+                ? 'bg-primary-700 text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            English
+          </button>
+        </div>
+
         {/* Header */}
         <div className="mb-8 text-center">
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
@@ -211,6 +303,82 @@ const LoginPage = () => {
                 : 'Sign In'}
           </button>
         </form>
+
+        {/* Free User-Initiated WhatsApp Login */}
+        <div className="mt-5">
+          <button
+            type="button"
+            disabled={isLoading || waLoading}
+            onClick={handleStartWhatsappLogin}
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-600 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 disabled:opacity-60"
+          >
+            {waLoading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <MessageCircle className="h-4 w-4" />
+            )}
+            <span>
+              {isTa ? 'WhatsApp மூலம் இலவச உள்நுழைவு' : 'Continue with WhatsApp (Free)'}
+            </span>
+          </button>
+        </div>
+
+        {waSession && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+            <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+              <button
+                type="button"
+                onClick={() => {
+                  stopWaPolling();
+                  setWaSession(null);
+                }}
+                className="absolute right-3 top-3 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <h2 className="text-lg font-bold text-slate-900">
+                {isTa ? 'WhatsApp சரிபார்ப்பு' : 'Verify via WhatsApp'}
+              </h2>
+              <p className="mt-1.5 text-sm text-slate-600">
+                {isTa
+                  ? 'கீழே உள்ள குறியீட்டை எங்கள் WhatsApp எண்ணிற்கு அனுப்பவும். உடனடியாக உள்நுழையலாம்.'
+                  : 'Send the prefilled code below to our WhatsApp number — you will be signed in automatically.'}
+              </p>
+              <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center">
+                <p className="text-xs font-semibold tracking-wider text-emerald-700 uppercase">
+                  {isTa ? 'அனுப்ப வேண்டிய செய்தி' : 'Message to send'}
+                </p>
+                <p className="mt-1 text-2xl font-extrabold tracking-widest text-emerald-900">
+                  {waSession.prefillText}
+                </p>
+              </div>
+              {waSession.configured && waSession.waUrl ? (
+                <>
+                  <a
+                    href={waSession.waUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    {isTa ? 'WhatsApp திறக்க' : 'Open WhatsApp'}
+                  </a>
+                  <p className="mt-3 flex items-center justify-center gap-2 text-xs text-slate-500">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-600" />
+                    {isTa ? 'உங்கள் செய்திக்காகக் காத்திருக்கிறது...' : 'Waiting for your WhatsApp message...'}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
+                  {isTa
+                    ? 'WhatsApp வணிக எண் இன்னும் இணைக்கப்படவில்லை. WHATSAPP_BUSINESS_NUMBER அமைக்கவும்.'
+                    : 'Set WHATSAPP_BUSINESS_NUMBER, WHATSAPP_VERIFY_TOKEN, and WHATSAPP_APP_SECRET in server/.env to enable live WhatsApp sign-in.'}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Demo Login */}
         <div className="mt-6">

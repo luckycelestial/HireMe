@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
+  Linking,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -12,6 +14,7 @@ import {
 } from 'react-native';
 import { Link } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -36,6 +39,58 @@ export default function LoginScreen() {
   const isTa = language === 'ta';
   const [serverError, setServerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [waLoading, setWaLoading] = useState(false);
+  const [waSession, setWaSession] = useState<{
+    sessionId: string;
+    prefillText: string;
+    waUrl: string | null;
+    configured: boolean;
+  } | null>(null);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const stopWaPolling = () => {
+    if (pollRef.current) {
+      clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+  };
+
+  useEffect(() => () => stopWaPolling(), []);
+
+  const handleStartWhatsappLogin = async () => {
+    setServerError(null);
+    setWaLoading(true);
+    stopWaPolling();
+    try {
+      const session = await authService.startWhatsappLogin({
+        role: 'candidate',
+        preferredLanguage: language,
+      });
+      setWaSession(session);
+      if (session.configured) {
+        pollRef.current = setInterval(async () => {
+          try {
+            const data = await authService.getWhatsappLoginStatus(session.sessionId);
+            if (data.status === 'authenticated' && data.accessToken && data.refreshToken && data.user) {
+              stopWaPolling();
+              setWaSession(null);
+              await setSession(data.user, data.accessToken, data.refreshToken);
+            } else if (data.status === 'expired' || data.status === 'consumed') {
+              stopWaPolling();
+              setWaSession(null);
+              setServerError(isTa ? 'குறியீடு காலாவதியானது. மீண்டும் முயற்சிக்கவும்.' : 'Code expired. Please try again.');
+            }
+          } catch {
+            // keep polling quietly
+          }
+        }, 2500);
+      }
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : 'Could not start WhatsApp login.');
+    } finally {
+      setWaLoading(false);
+    }
+  };
 
   const {
     control,
@@ -53,6 +108,9 @@ export default function LoginScreen() {
     try {
       const data = await authService.login({ ...values, rememberMe: true });
       await setSession(data.user, data.accessToken, data.refreshToken);
+      if (data.user?.preferredLanguage !== language) {
+        authService.updateProfile({ preferredLanguage: language }).catch(() => {});
+      }
     } catch (err) {
       setServerError(err instanceof Error ? err.message : 'Login failed. Please try again.');
     } finally {
@@ -174,6 +232,23 @@ export default function LoginScreen() {
           </Pressable>
 
           <Pressable
+            style={[styles.waBtn, (loading || waLoading) && styles.disabledBtn]}
+            onPress={handleStartWhatsappLogin}
+            disabled={loading || waLoading}
+          >
+            {waLoading ? (
+              <ActivityIndicator color="#047857" />
+            ) : (
+              <>
+                <Ionicons name="logo-whatsapp" size={18} color="#047857" />
+                <Text style={[styles.waBtnText, isTa && { fontFamily: TAMIL_FONTS.bold }]}>
+                  {isTa ? 'WhatsApp மூலம் இலவச உள்நுழைவு' : 'Continue with WhatsApp (Free)'}
+                </Text>
+              </>
+            )}
+          </Pressable>
+
+          <Pressable
             style={[styles.demoBtn, loading && styles.disabledBtn]}
             onPress={handleDemoCandidate}
             disabled={loading}
@@ -182,6 +257,66 @@ export default function LoginScreen() {
               {t('quickDemo')}
             </Text>
           </Pressable>
+
+          <Modal
+            visible={Boolean(waSession)}
+            transparent
+            animationType="slide"
+            onRequestClose={() => {
+              stopWaPolling();
+              setWaSession(null);
+            }}
+          >
+            <View style={styles.waBackdrop}>
+              <View style={styles.waSheet}>
+                <Text style={[styles.waTitle, isTa && { fontFamily: TAMIL_FONTS.bold }]}>
+                  {isTa ? 'WhatsApp சரிபார்ப்பு' : 'Verify via WhatsApp'}
+                </Text>
+                <Text style={styles.subtitle}>
+                  {isTa
+                    ? 'கீழே உள்ள குறியீட்டை எங்கள் WhatsApp எண்ணிற்கு அனுப்பவும்.'
+                    : 'Send this prefilled code to our WhatsApp number to sign in automatically.'}
+                </Text>
+                <View style={styles.waCodeBox}>
+                  <Text style={styles.waCodeText}>{waSession?.prefillText}</Text>
+                </View>
+                {waSession?.configured && waSession.waUrl ? (
+                  <>
+                    <Pressable
+                      style={styles.waOpenBtn}
+                      onPress={() => Linking.openURL(waSession.waUrl!)}
+                    >
+                      <Ionicons name="logo-whatsapp" size={18} color="#FFFFFF" />
+                      <Text style={styles.primaryBtnText}>
+                        {isTa ? 'WhatsApp திறக்க' : 'Open WhatsApp'}
+                      </Text>
+                    </Pressable>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                      <ActivityIndicator size="small" color="#059669" />
+                      <Text style={{ fontSize: 12, color: COLORS.textSecondary }}>
+                        {isTa ? 'உங்கள் செய்திக்காகக் காத்திருக்கிறது...' : 'Waiting for your WhatsApp message...'}
+                      </Text>
+                    </View>
+                  </>
+                ) : (
+                  <Text style={{ fontSize: 12, color: '#92400E', backgroundColor: '#FEF3C7', padding: 10, borderRadius: 10 }}>
+                    {isTa
+                      ? 'WhatsApp வணிக எண் இன்னும் அமைக்கப்படவில்லை (WHATSAPP_BUSINESS_NUMBER).'
+                      : 'Set WHATSAPP_BUSINESS_NUMBER, WHATSAPP_VERIFY_TOKEN & WHATSAPP_APP_SECRET in server/.env to enable live WhatsApp sign-in.'}
+                  </Text>
+                )}
+                <Pressable
+                  style={styles.waCloseBtn}
+                  onPress={() => {
+                    stopWaPolling();
+                    setWaSession(null);
+                  }}
+                >
+                  <Text style={styles.demoBtnText}>{isTa ? 'மூடு' : 'Close'}</Text>
+                </Pressable>
+              </View>
+            </View>
+          </Modal>
 
           <View style={styles.footer}>
             <Text style={[styles.footerText, isTa && { fontFamily: TAMIL_FONTS.regular }]}>
@@ -256,4 +391,55 @@ const styles = StyleSheet.create({
   },
   footerText: { fontSize: 15, color: COLORS.textSecondary },
   footerLink: { fontSize: 15, fontWeight: '700', color: COLORS.primary },
+  waBtn: {
+    minHeight: TOUCH_MIN,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#059669',
+    backgroundColor: '#ECFDF5',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  waBtnText: { color: '#047857', fontSize: 15, fontWeight: '700' },
+  waBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  waSheet: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: SPACING.xl,
+    gap: SPACING.md,
+  },
+  waTitle: { fontSize: 20, fontWeight: '800', color: COLORS.text },
+  waCodeBox: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    backgroundColor: '#ECFDF5',
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  waCodeText: { fontSize: 24, fontWeight: '800', letterSpacing: 2, color: '#065F46' },
+  waOpenBtn: {
+    minHeight: 50,
+    borderRadius: 12,
+    backgroundColor: '#059669',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  waCloseBtn: {
+    minHeight: 44,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

@@ -198,43 +198,6 @@ const ApplicationDetailModal = ({ isOpen, onClose, application, onStatusUpdate }
                     </div>
                   )}
                 </div>
-
-                {/* Social links */}
-                <div className="mt-2 flex gap-2">
-                  {candidate.linkedinUrl && (
-                    <a
-                      href={candidate.linkedinUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950/30 dark:hover:text-blue-400"
-                      aria-label="LinkedIn"
-                    >
-                      <Linkedin className="h-4 w-4" />
-                    </a>
-                  )}
-                  {candidate.githubUrl && (
-                    <a
-                      href={candidate.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-700 dark:hover:text-white"
-                      aria-label="GitHub"
-                    >
-                      <Github className="h-4 w-4" />
-                    </a>
-                  )}
-                  {candidate.portfolioUrl && (
-                    <a
-                      href={candidate.portfolioUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-emerald-50 hover:text-emerald-600 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-400"
-                      aria-label="Portfolio"
-                    >
-                      <Globe className="h-4 w-4" />
-                    </a>
-                  )}
-                </div>
               </div>
             </div>
           </section>
@@ -297,19 +260,7 @@ const ApplicationDetailModal = ({ isOpen, onClose, application, onStatusUpdate }
             </div>
           </section>
 
-          {/* 3. Cover Letter */}
-          {application.coverLetter && (
-            <section>
-              <h4 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Cover Letter
-              </h4>
-              <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed whitespace-pre-wrap text-slate-700 dark:border-slate-700 dark:bg-slate-700/40 dark:text-slate-300">
-                {application.coverLetter}
-              </div>
-            </section>
-          )}
-
-          {/* 4. CV */}
+          {/* 3. CV */}
           {application.cvUrl && (
             <section>
               <h4 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">

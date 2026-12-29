@@ -36,6 +36,10 @@ export const register = async (req, res, next) => {
       companyIndustry,
       title,
       location,
+      district,
+      city,
+      qualification,
+      preferredLanguage,
       experience,
     } = req.body;
 
@@ -70,6 +74,10 @@ export const register = async (req, res, next) => {
       companyIndustry,
       title,
       location,
+      district,
+      city,
+      qualification,
+      preferredLanguage: preferredLanguage === 'en' ? 'en' : 'ta',
       experience,
     });
 
@@ -340,9 +348,6 @@ export const updateProfile = async (req, res, next) => {
       'preferredJobTitles',
       'experience',
       'cvUrl',
-      'portfolioUrl',
-      'linkedinUrl',
-      'githubUrl',
       'desiredSalary',
       'jobPreferences',
     ];
@@ -355,7 +360,6 @@ export const updateProfile = async (req, res, next) => {
       'companyAbout',
       'companyIndustry',
       'companyFounded',
-      'companySocials',
     ];
 
     let allowedFields = [...commonFields, 'notificationPrefs'];

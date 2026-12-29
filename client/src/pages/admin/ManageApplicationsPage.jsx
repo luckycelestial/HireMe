@@ -130,17 +130,6 @@ const ApplicationDetailDrawer = ({ application, onClose }) => {
             </div>
           </div>
 
-          {application.coverLetter && (
-            <div>
-              <h5 className="text-xs font-bold tracking-wider text-slate-400 uppercase">
-                Applicant Note / Cover Letter
-              </h5>
-              <p className="mt-1.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 whitespace-pre-line text-sm leading-relaxed text-slate-700">
-                {application.coverLetter}
-              </p>
-            </div>
-          )}
-
           {application.employerNotes && (
             <div>
               <h5 className="text-xs font-bold tracking-wider text-slate-400 uppercase">

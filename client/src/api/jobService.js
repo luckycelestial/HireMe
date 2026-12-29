@@ -9,6 +9,9 @@ export const getJobBySlug = (slug) =>
 export const getJobStats = () =>
   axiosInstance.get('/jobs/stats').then((res) => res.data);
 
+export const getJobTeasers = (params) =>
+  axiosInstance.get('/jobs/teasers', { params }).then((res) => res.data);
+
 export const getMyJobs = (params) =>
   axiosInstance.get('/jobs/my-jobs', { params }).then((res) => res.data);
 

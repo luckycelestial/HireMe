@@ -4,6 +4,7 @@ import {
   getAllJobs,
   getJobBySlug,
   getJobStats,
+  getJobTeasers,
   getMyJobs,
   updateJob,
   deleteJob,
@@ -11,7 +12,7 @@ import {
   getSimilarJobs,
   reportJob,
 } from '../controllers/jobController.js';
-import { protect, requireRole, optionalAuth } from '../middlewares/auth.js';
+import { protect, requireRole } from '../middlewares/auth.js';
 import { searchLimiter } from '../middlewares/rateLimiter.js';
 import validate from '../middlewares/validate.js';
 import {
@@ -27,13 +28,14 @@ const router = Router();
 router.post('/', protect, requireRole('company'), createJobValidator, validate, createJob);
 router.get('/my-jobs', protect, requireRole('company'), getMyJobs);
 
-// Public routes (static paths BEFORE parametric)
-router.get('/', optionalAuth, searchLimiter, jobQueryValidator, validate, getAllJobs);
+// Public preview & aggregate stats only (logged-out users cannot view full jobs or contact info)
 router.get('/stats', getJobStats);
+router.get('/teasers', getJobTeasers);
 
-// Parametric routes
-router.get('/:slug', optionalAuth, getJobBySlug);
-router.get('/:slug/similar', getSimilarJobs);
+// Authenticated-only job discovery & details
+router.get('/', protect, searchLimiter, jobQueryValidator, validate, getAllJobs);
+router.get('/:slug', protect, getJobBySlug);
+router.get('/:slug/similar', protect, getSimilarJobs);
 
 // Protected company routes (by ID)
 router.put('/:id', protect, requireRole('company', 'admin'), updateJobValidator, validate, updateJob);

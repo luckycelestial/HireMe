@@ -44,7 +44,7 @@ const COMPANY_POPULATE_FIELDS =
   'companyName companyLogo companyLocation companyIndustry verificationStatus firstName lastName';
 
 const COMPANY_POPULATE_FULL =
-  'companyName companyLogo companyWebsite companyLocation companySize companyAbout companyIndustry companyFounded companySocials verificationStatus firstName lastName avatar';
+  'companyName companyLogo companyWebsite companyLocation companySize companyAbout companyIndustry companyFounded verificationStatus firstName lastName avatar';
 
 /**
  * Picks only allowed fields from the request body.
@@ -80,8 +80,17 @@ export const createJob = async (req, res, next) => {
 
     const data = pickFields(req.body, JOB_WRITABLE_FIELDS);
     data.company = req.user._id;
+    // Trust-first rule: verified employers go live immediately; unverified wait for Admin approval
+    data.approvalStatus = req.user.verificationStatus === 'verified' ? 'approved' : 'pending';
     if (!data.titleTa && data.title) {
       data.titleTa = await translateJobTitleToTamil(data.title);
+    }
+
+    const hasSalaryAmount =
+      (data.salary?.min !== undefined && data.salary?.min !== null && data.salary?.min !== '') ||
+      (data.salary?.max !== undefined && data.salary?.max !== null && data.salary?.max !== '');
+    if (!data.salary?.negotiable && !hasSalaryAmount) {
+      return sendError(res, 400, 'Please provide a salary amount or choose "As per experience / Interview".');
     }
 
     if (data.salary && data.salary.min != null && data.salary.max != null) {
@@ -102,7 +111,11 @@ export const createJob = async (req, res, next) => {
     );
 
     invalidateJobBloomFilter();
-    sendSuccess(res, 201, { job: populatedJob }, 'Job created successfully');
+    const message =
+      job.approvalStatus === 'approved'
+        ? 'Job published live'
+        : 'Job submitted for Admin approval. Verify your company to publish jobs instantly.';
+    sendSuccess(res, 201, { job: populatedJob }, message);
   } catch (error) {
     next(error);
   }
@@ -110,7 +123,7 @@ export const createJob = async (req, res, next) => {
 
 // Valid enum values for filter validation
 const VALID_EXPERIENCE = ['entry', 'junior', 'mid', 'senior', 'lead', 'manager', 'any'];
-const VALID_EDUCATION = ['none', 'high-school', 'associate', 'bachelor', 'master', 'doctorate', 'any'];
+const VALID_EDUCATION = ['none', 'high-school', 'bachelor', 'master', 'any'];
 
 const SORT_OPTIONS = {
   newest: { isFeatured: -1, createdAt: -1 },
@@ -879,6 +892,45 @@ export const getSimilarJobs = async (req, res, next) => {
     });
 
     sendSuccess(res, 200, { jobs: populatedJobs }, 'Similar jobs retrieved successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Public teaser preview cards for logged-out visitors (NO contact info, salary, or description)
+ * @route   GET /api/jobs/teasers
+ * @access  Public
+ */
+export const getJobTeasers = async (req, res, next) => {
+  try {
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 6, 1), 12);
+    const jobs = await Job.find({
+      isActive: true,
+      approvalStatus: { $in: ['approved', null] },
+    })
+      .sort({ isFeatured: -1, createdAt: -1 })
+      .limit(limit)
+      .select('title titleTa district city category qualification type isFresherFriendly isUrgent createdAt company')
+      .populate('company', 'verificationStatus')
+      .lean();
+
+    const teasers = jobs.map((j) => ({
+      _id: j._id,
+      title: j.title,
+      titleTa: j.titleTa || '',
+      district: j.district || '',
+      city: j.city || '',
+      category: j.category || 'other',
+      qualification: j.qualification || 'any',
+      type: j.type || 'full-time',
+      isFresherFriendly: Boolean(j.isFresherFriendly),
+      isUrgent: Boolean(j.isUrgent),
+      isVerifiedEmployer: j.company?.verificationStatus === 'verified',
+      createdAt: j.createdAt,
+    }));
+
+    sendSuccess(res, 200, teasers, 'Job teasers retrieved');
   } catch (error) {
     next(error);
   }

@@ -48,6 +48,15 @@ const userSchema = new mongoose.Schema(
       trim: true,
       maxlength: [20, 'Phone cannot exceed 20 characters'],
     },
+    phoneVerified: {
+      type: Boolean,
+      default: false,
+    },
+    authMethod: {
+      type: String,
+      enum: ['email', 'whatsapp'],
+      default: 'email',
+    },
     gender: {
       type: String,
       enum: ['male', 'female', 'other'],
@@ -109,13 +118,10 @@ const userSchema = new mongoose.Schema(
       },
     },
     cvUrl: String,
-    portfolioUrl: String,
-    linkedinUrl: String,
-    githubUrl: String,
     desiredSalary: {
       min: Number,
       max: Number,
-      currency: { type: String, default: 'USD' },
+      currency: { type: String, default: 'INR' },
     },
     jobPreferences: {
       types: [String],
@@ -172,11 +178,6 @@ const userSchema = new mongoose.Schema(
       },
     },
     companyFounded: Number,
-    companySocials: {
-      linkedin: String,
-      twitter: String,
-      facebook: String,
-    },
     district: {
       type: String,
       trim: true,
@@ -194,7 +195,7 @@ const userSchema = new mongoose.Schema(
     preferredLanguage: {
       type: String,
       enum: ['en', 'ta'],
-      default: 'en',
+      default: 'ta',
     },
     canPostJobs: {
       type: Boolean,
@@ -240,6 +241,7 @@ userSchema.index({ isActive: 1 });
 userSchema.index({ canPostJobs: 1 });
 userSchema.index({ verificationStatus: 1 });
 userSchema.index({ district: 1 });
+userSchema.index({ phone: 1 }, { sparse: true });
 userSchema.index({ skills: 1 });
 userSchema.index({ createdAt: -1 });
 userSchema.index({ lockUntil: 1 });

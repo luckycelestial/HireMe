@@ -64,4 +64,15 @@ export const jobService = {
     });
     return (res.data.data || {}) as Record<string, boolean>;
   },
+
+  reportJob: async (
+    jobId: string,
+    payload: {
+      reason: 'fake-job' | 'scam-fee' | 'wrong-salary' | 'expired' | 'inappropriate' | 'other';
+      description?: string;
+    }
+  ) => {
+    const res = await api.post(`/jobs/${jobId}/report`, payload);
+    return res.data;
+  },
 };

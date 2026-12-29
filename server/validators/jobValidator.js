@@ -3,7 +3,7 @@ import { TN_CATEGORY_VALUES, TN_QUALIFICATION_VALUES } from '../utils/tnData.js'
 
 const JOB_TYPES = ['full-time', 'part-time', 'remote', 'contract', 'internship', 'hybrid'];
 const EXPERIENCE_LEVELS = ['entry', 'junior', 'mid', 'senior', 'lead', 'manager', 'any'];
-const EDUCATION_LEVELS = ['none', 'high-school', 'associate', 'bachelor', 'master', 'doctorate', 'any'];
+const EDUCATION_LEVELS = ['none', 'high-school', 'bachelor', 'master', 'any'];
 const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'TRY'];
 const SALARY_PERIODS = ['hourly', 'monthly', 'yearly'];
 const INDUSTRIES = [
@@ -72,6 +72,19 @@ export const createJobValidator = [
   body('salary.note')
     .optional({ values: 'falsy' })
     .isString().trim().isLength({ max: 140 }).withMessage('Salary note cannot exceed 140 characters'),
+  body('salary.negotiable')
+    .optional()
+    .isBoolean().withMessage('salary.negotiable must be a boolean'),
+  body('salary')
+    .custom((value) => {
+      const hasMin = value?.min !== undefined && value?.min !== null && value?.min !== '';
+      const hasMax = value?.max !== undefined && value?.max !== null && value?.max !== '';
+      const isNegotiable = value?.negotiable === true;
+      if (!isNegotiable && !hasMin && !hasMax) {
+        throw new Error('Provide a salary amount or select "As per experience / Interview"');
+      }
+      return true;
+    }),
   body('skills')
     .optional()
     .isArray({ min: 0, max: 15 }).withMessage('Skills must be an array of at most 15 items'),
@@ -205,6 +218,20 @@ export const updateJobValidator = [
   body('salary.note')
     .optional({ values: 'falsy' })
     .isString().trim().isLength({ max: 140 }).withMessage('Salary note cannot exceed 140 characters'),
+  body('salary.negotiable')
+    .optional()
+    .isBoolean().withMessage('salary.negotiable must be a boolean'),
+  body('salary')
+    .optional()
+    .custom((value) => {
+      const hasMin = value?.min !== undefined && value?.min !== null && value?.min !== '';
+      const hasMax = value?.max !== undefined && value?.max !== null && value?.max !== '';
+      const isNegotiable = value?.negotiable === true;
+      if (!isNegotiable && !hasMin && !hasMax) {
+        throw new Error('Provide a salary amount or select "As per experience / Interview"');
+      }
+      return true;
+    }),
   body('skills')
     .optional()
     .isArray({ min: 0, max: 15 }).withMessage('Skills must be an array of at most 15 items'),

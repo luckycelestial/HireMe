@@ -25,7 +25,27 @@ const STATUS_STAGE = {
       'bg-[#B87442] text-white shadow-[0_4px_10px_-3px_rgba(184,116,66,0.4),inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-3px_5px_rgba(110,60,24,0.45)]',
     avatar:
       'bg-[#B87442] text-white shadow-[0_6px_12px_-4px_rgba(184,116,66,0.4),inset_0_3px_4px_rgba(255,255,255,0.3),inset_0_-4px_6px_rgba(110,60,24,0.45)]',
-    label: 'Pending',
+    label: 'Applied',
+  },
+  contacted: {
+    bar: 'bg-[#5C3A28] shadow-[inset_0_2px_4px_rgba(255,255,255,0.22),inset_0_-3px_5px_rgba(32,16,8,0.5)]',
+    swatch:
+      'bg-[#5C3A28] shadow-[inset_0_2px_3px_rgba(255,255,255,0.22),inset_0_-2px_4px_rgba(32,16,8,0.5)]',
+    badge:
+      'bg-[#5C3A28] text-white shadow-[0_4px_10px_-3px_rgba(92,58,40,0.4),inset_0_2px_3px_rgba(255,255,255,0.22),inset_0_-3px_5px_rgba(32,16,8,0.5)]',
+    avatar:
+      'bg-[#5C3A28] text-white shadow-[0_6px_12px_-4px_rgba(92,58,40,0.4),inset_0_3px_4px_rgba(255,255,255,0.22),inset_0_-4px_6px_rgba(32,16,8,0.5)]',
+    label: 'Contacted',
+  },
+  not_selected: {
+    bar: 'bg-[#9E8B7B] shadow-[inset_0_2px_4px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(95,78,64,0.4)]',
+    swatch:
+      'bg-[#9E8B7B] shadow-[inset_0_2px_3px_rgba(255,255,255,0.28),inset_0_-2px_4px_rgba(95,78,64,0.4)]',
+    badge:
+      'bg-[#9E8B7B] text-white shadow-[0_4px_10px_-3px_rgba(158,139,123,0.4),inset_0_2px_3px_rgba(255,255,255,0.25),inset_0_-3px_5px_rgba(95,78,64,0.4)]',
+    avatar:
+      'bg-[#9E8B7B] text-white shadow-[0_6px_12px_-4px_rgba(158,139,123,0.4),inset_0_3px_4px_rgba(255,255,255,0.25),inset_0_-4px_6px_rgba(95,78,64,0.4)]',
+    label: 'Not Selected',
   },
   reviewed: {
     bar: 'bg-[#5C3A28] shadow-[inset_0_2px_4px_rgba(255,255,255,0.22),inset_0_-3px_5px_rgba(32,16,8,0.5)]',

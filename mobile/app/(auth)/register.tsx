@@ -18,10 +18,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { COLORS, SPACING, TOUCH_MIN } from '../../constants/theme';
 import { authService } from '../../services/auth.service';
 import { useAuthStore } from '../../store/auth.store';
+import { usePreferencesStore } from '../../store/preferences.store';
 import { resolveLocationAlias, TN_FALLBACK_DISTRICTS } from '../../utils/locationAliases';
 
 const QUAL_CHOICES = [
-  { value: 'below_10th', label: 'Below 10th' },
+  { value: 'below-10th', label: 'Below 10th' },
   { value: '10th', label: '10th Pass' },
   { value: '12th', label: '12th Pass' },
   { value: 'iti', label: 'ITI' },
@@ -45,6 +46,8 @@ type RegisterForm = z.infer<typeof registerSchema>;
 
 export default function RegisterScreen() {
   const setSession = useAuthStore((s) => s.setSession);
+  const language = usePreferencesStore((s) => s.language);
+  const setLanguage = usePreferencesStore((s) => s.setLanguage);
   const [serverError, setServerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -67,6 +70,7 @@ export default function RegisterScreen() {
         location: resolvedDistrict,
         district: resolvedDistrict,
         role: 'candidate',
+        preferredLanguage: language,
       });
       await setSession(data.user, data.accessToken, data.refreshToken);
     } catch (err) {
@@ -86,6 +90,37 @@ export default function RegisterScreen() {
           contentContainerStyle={styles.container}
           keyboardShouldPersistTaps="handled"
         >
+          <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14, backgroundColor: '#F1EFEA', padding: 4, borderRadius: 12 }}>
+            <Pressable
+              onPress={() => setLanguage('ta')}
+              style={{
+                flex: 1,
+                paddingVertical: 8,
+                borderRadius: 9,
+                alignItems: 'center',
+                backgroundColor: language === 'ta' ? COLORS.primary : 'transparent',
+              }}
+            >
+              <Text style={{ fontWeight: '700', fontSize: 13, color: language === 'ta' ? '#FFFFFF' : COLORS.textSecondary }}>
+                தமிழ்
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setLanguage('en')}
+              style={{
+                flex: 1,
+                paddingVertical: 8,
+                borderRadius: 9,
+                alignItems: 'center',
+                backgroundColor: language === 'en' ? COLORS.primary : 'transparent',
+              }}
+            >
+              <Text style={{ fontWeight: '700', fontSize: 13, color: language === 'en' ? '#FFFFFF' : COLORS.textSecondary }}>
+                English
+              </Text>
+            </Pressable>
+          </View>
+
           <Text style={styles.title}>Create Candidate Account</Text>
           <Text style={styles.subtitle}>
             Find local jobs across Tamil Nadu in minutes

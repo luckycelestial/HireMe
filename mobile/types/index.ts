@@ -35,6 +35,8 @@ export interface JobSalary {
   max?: number;
   currency?: string;
   period?: 'hourly' | 'monthly' | 'yearly';
+  note?: string;
+  negotiable?: boolean;
 }
 
 export interface JobContactOptions {
@@ -70,7 +72,12 @@ export interface Job {
   isUrgent?: boolean;
   isWalkIn?: boolean;
   shiftTiming?: string;
-  perks?: string[];
+  perks?: {
+    foodProvided?: boolean;
+    accommodationProvided?: boolean;
+    pfEsi?: boolean;
+    travelAllowance?: boolean;
+  };
   requireCv?: boolean;
   contactOptions?: JobContactOptions;
   type: 'full-time' | 'part-time' | 'remote' | 'contract' | 'internship' | 'hybrid';
@@ -98,11 +105,13 @@ export interface Job {
 
 export type ApplicationStatus =
   | 'pending'
+  | 'contacted'
+  | 'hired'
+  | 'not_selected'
   | 'reviewed'
   | 'shortlisted'
   | 'interviewed'
   | 'offered'
-  | 'hired'
   | 'rejected'
   | 'withdrawn';
 
@@ -113,7 +122,6 @@ export interface Application {
     '_id' | 'title' | 'titleTa' | 'slug' | 'location' | 'district' | 'city' | 'type' | 'salary' | 'company'
   > | null;
   cvUrl?: string;
-  coverLetter?: string;
   status: ApplicationStatus;
   statusNote?: string;
   statusHistory?: Array<{ status: string; note?: string; changedAt: string }>;

@@ -1,8 +1,8 @@
 import { body, query } from 'express-validator';
 
 const APPLICATION_STATUSES = [
-  'pending', 'reviewed', 'shortlisted', 'interviewed',
-  'offered', 'hired', 'rejected', 'withdrawn',
+  'pending', 'contacted', 'hired', 'not_selected',
+  'reviewed', 'shortlisted', 'interviewed', 'offered', 'rejected', 'withdrawn',
 ];
 const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'TRY'];
 
@@ -33,11 +33,6 @@ export const applyValidator = [
   body('cvUrl')
     .optional({ values: 'falsy' })
     .isURL().withMessage('Invalid CV URL'),
-  body('coverLetter')
-    .optional()
-    .trim()
-    .isLength({ max: 5000 }).withMessage('Cover letter cannot exceed 5000 characters')
-    .escape(),
   body('expectedSalary.min')
     .optional()
     .isFloat({ min: 0 }).withMessage('Expected minimum salary must be a positive number'),

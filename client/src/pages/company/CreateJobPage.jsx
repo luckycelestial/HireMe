@@ -8,6 +8,10 @@ import * as jobService from '../../api/jobService';
 import { hasValidAdAccess } from '../../utils/helpers';
 import JobForm from '../../components/jobs/JobForm';
 
+const ADMIN_PHONE = import.meta.env.VITE_ADMIN_CONTACT_PHONE || '';
+const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_CONTACT_EMAIL || 'support@hiremetn.in';
+const ADMIN_WHATSAPP = (import.meta.env.VITE_ADMIN_WHATSAPP || '').replace(/\D/g, '');
+
 const CreateJobPage = () => {
   const navigate = useNavigate();
   const { user, updateUser } = useAuth();
@@ -107,19 +111,31 @@ const CreateJobPage = () => {
                 </ol>
 
                 <div className="mt-4 flex flex-wrap gap-2">
+                  {ADMIN_PHONE && (
+                    <a
+                      href={`tel:${ADMIN_PHONE.replace(/\s+/g, '')}`}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
+                    >
+                      <Phone className="h-3.5 w-3.5" />
+                      Call Admin ({ADMIN_PHONE})
+                    </a>
+                  )}
+                  {ADMIN_WHATSAPP && (
+                    <a
+                      href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(`Hi Admin, please activate Employer Ad Access for ${user?.email || 'my account'}.`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-green-700"
+                    >
+                      WhatsApp Admin
+                    </a>
+                  )}
                   <a
-                    href="tel:+919840000000"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
-                  >
-                    <Phone className="h-3.5 w-3.5" />
-                    Call Admin (+91 98400 00000)
-                  </a>
-                  <a
-                    href="mailto:support@hiremetn.in?subject=Activate%20Employer%20Ad%20Access"
+                    href={`mailto:${ADMIN_EMAIL}?subject=Activate%20Employer%20Ad%20Access`}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200"
                   >
                     <Mail className="h-3.5 w-3.5" />
-                    Email support@hiremetn.in
+                    Email {ADMIN_EMAIL}
                   </a>
                 </div>
               </div>

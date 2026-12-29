@@ -3,7 +3,6 @@ import type { Application, PaginationMeta } from '../types';
 
 export interface ApplyPayload {
   cvUrl?: string;
-  coverLetter?: string;
 }
 
 export const applicationService = {

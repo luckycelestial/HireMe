@@ -8,8 +8,11 @@ import type { Job } from '../types';
 
 export function formatJobSalary(salary?: Job['salary'], lang: 'en' | 'ta' = 'en'): string {
   const isTa = lang === 'ta';
+  if (salary?.negotiable) {
+    return isTa ? 'அனுபவம் / நேர்முகத் தேர்வின் அடிப்படையில்' : 'As per experience / Interview';
+  }
   if (!salary || (salary.min == null && salary.max == null)) {
-    return isTa ? 'சம்பளம் குறிப்பிடவில்லை' : 'Salary not disclosed';
+    return isTa ? 'அனுபவம் / நேர்முகத் தேர்வின் அடிப்படையில்' : 'As per experience / Interview';
   }
   const symbol = salary.currency === 'INR' || !salary.currency ? '₹' : `${salary.currency} `;
   const min = salary.min != null ? salary.min.toLocaleString('en-IN') : '';

@@ -32,12 +32,10 @@ import ApplicationDetailModal from '../../components/applications/ApplicationDet
 const ITEMS_PER_PAGE = 20;
 
 const PIPELINE_COLUMNS = [
-  { key: 'pending', label: 'New (Pending)', dot: 'bg-amber-500', headerBg: 'bg-[#B87442] text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.3),inset_0_-3px_5px_rgba(110,60,24,0.45)]' },
-  { key: 'reviewed', label: 'Reviewed', dot: 'bg-teal-500', headerBg: 'bg-[#5C3A28] text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.22),inset_0_-3px_5px_rgba(32,16,8,0.5)]' },
-  { key: 'shortlisted', label: 'Shortlisted', dot: 'bg-blue-600', headerBg: 'bg-[#9E1B24] text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.3),inset_0_-3px_5px_rgba(74,9,13,0.5)]' },
-  { key: 'interviewed', label: 'Interview Scheduled', dot: 'bg-indigo-600', headerBg: 'bg-[#3D1E10] text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.2),inset_0_-3px_5px_rgba(15,6,2,0.55)]' },
-  { key: 'offered', label: 'Offered / Hired', keys: ['offered', 'hired'], dot: 'bg-emerald-600', headerBg: 'bg-[#25643E] text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(13,46,26,0.5)]' },
-  { key: 'rejected', label: 'Rejected', dot: 'bg-rose-500', headerBg: 'bg-[#856B59] text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.25),inset_0_-3px_5px_rgba(68,52,41,0.45)]' },
+  { key: 'pending', label: 'Applied', dot: 'bg-[#B87442]', headerBg: 'bg-[#B87442] text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.3),inset_0_-3px_5px_rgba(110,60,24,0.45)]' },
+  { key: 'contacted', label: 'Contacted', keys: ['contacted', 'reviewed', 'shortlisted', 'interviewed'], dot: 'bg-[#5C3A28]', headerBg: 'bg-[#5C3A28] text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.22),inset_0_-3px_5px_rgba(32,16,8,0.5)]' },
+  { key: 'hired', label: 'Hired', keys: ['offered', 'hired'], dot: 'bg-[#25643E]', headerBg: 'bg-[#25643E] text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(13,46,26,0.5)]' },
+  { key: 'not_selected', label: 'Not Selected', keys: ['not_selected', 'rejected'], dot: 'bg-[#856B59]', headerBg: 'bg-[#856B59] text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.25),inset_0_-3px_5px_rgba(68,52,41,0.45)]' },
 ];
 
 const SORT_OPTIONS = [
@@ -201,6 +199,41 @@ const CandidatePipelineCard = ({
               </button>
             )}
 
+            {allowed.includes('contacted') && (
+              <button
+                type="button"
+                disabled={updating}
+                onClick={(e) => handleQuickAction(e, 'contacted')}
+                className="inline-flex min-h-8 items-center gap-1 rounded-lg clay-btn-cream px-2.5 text-xs font-bold disabled:opacity-50"
+              >
+                Mark Contacted
+              </button>
+            )}
+
+            {allowed.includes('hired') && (
+              <button
+                type="button"
+                disabled={updating}
+                onClick={(e) => handleQuickAction(e, 'hired')}
+                className="inline-flex min-h-8 items-center gap-1 rounded-lg clay-btn-green px-2.5 text-xs font-bold disabled:opacity-50"
+              >
+                <CheckCircle2 className="h-3 w-3" />
+                Hire
+              </button>
+            )}
+
+            {allowed.includes('not_selected') && (
+              <button
+                type="button"
+                disabled={updating}
+                onClick={(e) => handleQuickAction(e, 'not_selected')}
+                className="inline-flex min-h-8 items-center gap-1 rounded-lg clay-btn-espresso px-2.5 text-xs font-bold disabled:opacity-50"
+              >
+                <XCircle className="h-3 w-3" />
+                Not Selected
+              </button>
+            )}
+
             {allowed.includes('reviewed') && (
               <button
                 type="button"
@@ -224,7 +257,7 @@ const CandidatePipelineCard = ({
               </button>
             )}
 
-            {allowed.includes('rejected') && (
+            {allowed.includes('rejected') && !allowed.includes('not_selected') && (
               <button
                 type="button"
                 disabled={updating}
@@ -491,15 +524,31 @@ const JobApplicationsPage = () => {
 
       {/* Pipeline Stage KPI Bar */}
       {stats && (
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {[
             { key: '', label: 'All Applicants', val: stats.total || 0 },
-            { key: 'pending', label: 'Pending Review', val: stats.statusBreakdown?.pending || 0 },
-            { key: 'reviewed', label: 'Reviewed', val: stats.statusBreakdown?.reviewed || 0 },
-            { key: 'shortlisted', label: 'Shortlisted', val: stats.statusBreakdown?.shortlisted || 0 },
-            { key: 'interviewed', label: 'Interviewed', val: stats.statusBreakdown?.interviewed || 0 },
-            { key: 'hired', label: 'Hired', val: stats.statusBreakdown?.hired || 0 },
-            { key: 'rejected', label: 'Rejected', val: stats.statusBreakdown?.rejected || 0 },
+            { key: 'pending', label: 'Applied', val: stats.statusBreakdown?.pending || 0 },
+            {
+              key: 'contacted',
+              label: 'Contacted',
+              val:
+                (stats.statusBreakdown?.contacted || 0) +
+                (stats.statusBreakdown?.reviewed || 0) +
+                (stats.statusBreakdown?.shortlisted || 0) +
+                (stats.statusBreakdown?.interviewed || 0),
+            },
+            {
+              key: 'hired',
+              label: 'Hired',
+              val: (stats.statusBreakdown?.hired || 0) + (stats.statusBreakdown?.offered || 0),
+            },
+            {
+              key: 'not_selected',
+              label: 'Not Selected',
+              val:
+                (stats.statusBreakdown?.not_selected || 0) +
+                (stats.statusBreakdown?.rejected || 0),
+            },
           ].map((item) => {
             const active = statusFilter === item.key && viewMode === 'list';
             return (

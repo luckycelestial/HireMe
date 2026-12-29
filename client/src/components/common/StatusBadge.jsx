@@ -1,7 +1,15 @@
 const STATUS_CONFIG = {
   pending: {
-    label: 'Pending',
+    label: 'Applied',
     cls: 'bg-[#B87442] text-white shadow-[0_4px_10px_-3px_rgba(184,116,66,0.4),inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-3px_5px_rgba(110,60,24,0.45)]',
+  },
+  contacted: {
+    label: 'Contacted',
+    cls: 'bg-[#5C3A28] text-white shadow-[0_4px_10px_-3px_rgba(92,58,40,0.4),inset_0_2px_3px_rgba(255,255,255,0.22),inset_0_-3px_5px_rgba(32,16,8,0.5)]',
+  },
+  not_selected: {
+    label: 'Not Selected',
+    cls: 'bg-[#856B59] text-white shadow-[0_4px_10px_-3px_rgba(133,107,89,0.4),inset_0_2px_3px_rgba(255,255,255,0.25),inset_0_-3px_5px_rgba(68,52,41,0.45)]',
   },
   reviewed: {
     label: 'Reviewed',

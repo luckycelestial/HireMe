@@ -13,6 +13,7 @@ import { globalLimiter } from './middlewares/rateLimiter.js';
 import auditLogger from './middlewares/auditLogger.js';
 import errorHandler from './middlewares/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
+import whatsappAuthRoutes from './routes/whatsappAuthRoutes.js';
 import jobRoutes from './routes/jobRoutes.js';
 import applicationRoutes from './routes/applicationRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
@@ -95,8 +96,15 @@ const corsOptions = {
 };
 app.use(cors(corsOptions));
 
-// 6. Body parser with size limit
-app.use(express.json({ limit: '10kb' }));
+// 6. Body parser with size limit (capture rawBody for Meta WhatsApp webhook HMAC check)
+app.use(
+  express.json({
+    limit: '10kb',
+    verify: (req, _res, buf) => {
+      req.rawBody = buf;
+    },
+  })
+);
 
 // 7. URL-encoded form data with size limit
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
@@ -340,6 +348,7 @@ app.use(async (_req, _res, next) => {
 
 // 13. API Routes (mounted on /api and /api/v1 for mobile/future versioning)
 const apiRouters = [
+  ['/auth/whatsapp', whatsappAuthRoutes],
   ['/auth', authRoutes],
   ['/jobs', jobRoutes],
   ['', applicationRoutes],

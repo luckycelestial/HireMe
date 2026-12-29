@@ -74,12 +74,9 @@ const ProfileSettingsPage = () => {
       skills: u?.skills || [],
       experience: u?.experience || '',
       cvUrl: u?.cvUrl || '',
-      portfolioUrl: u?.portfolioUrl || '',
-      linkedinUrl: u?.linkedinUrl || '',
-      githubUrl: u?.githubUrl || '',
       desiredSalaryMin: u?.desiredSalary?.min || '',
       desiredSalaryMax: u?.desiredSalary?.max || '',
-      desiredSalaryCurrency: u?.desiredSalary?.currency || 'USD',
+      desiredSalaryCurrency: u?.desiredSalary?.currency || 'INR',
       // Company
       companyName: u?.companyName || '',
       companyLogo: u?.companyLogo || '',
@@ -89,9 +86,6 @@ const ProfileSettingsPage = () => {
       companyLocation: u?.companyLocation || '',
       companyFounded: u?.companyFounded || '',
       companyAbout: u?.companyAbout || '',
-      socialLinkedin: u?.companySocials?.linkedin || '',
-      socialTwitter: u?.companySocials?.twitter || '',
-      socialFacebook: u?.companySocials?.facebook || '',
     }),
     []
   );
@@ -220,9 +214,6 @@ const ProfileSettingsPage = () => {
           skills: formData.skills,
           experience: formData.experience || undefined,
           cvUrl: formData.cvUrl,
-          portfolioUrl: formData.portfolioUrl,
-          linkedinUrl: formData.linkedinUrl,
-          githubUrl: formData.githubUrl,
           desiredSalary: {
             min: Number(formData.desiredSalaryMin) || undefined,
             max: Number(formData.desiredSalaryMax) || undefined,
@@ -241,11 +232,6 @@ const ProfileSettingsPage = () => {
           companyLocation: formData.companyLocation,
           companyFounded: Number(formData.companyFounded) || undefined,
           companyAbout: formData.companyAbout,
-          companySocials: {
-            linkedin: formData.socialLinkedin,
-            twitter: formData.socialTwitter,
-            facebook: formData.socialFacebook,
-          },
         });
       }
 
@@ -467,48 +453,6 @@ const ProfileSettingsPage = () => {
               </select>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <label htmlFor="portfolioUrl" className={labelClass}>Portfolio URL</label>
-                <input
-                  id="portfolioUrl"
-                  name="portfolioUrl"
-                  type="url"
-                  value={formData.portfolioUrl || ''}
-                  onChange={handleChange}
-                  className={`${inputClass} ${errorBorder('portfolioUrl')}`}
-                  placeholder="https://portfolio.com"
-                />
-                <FieldError name="portfolioUrl" />
-              </div>
-              <div>
-                <label htmlFor="linkedinUrl" className={labelClass}>LinkedIn URL</label>
-                <input
-                  id="linkedinUrl"
-                  name="linkedinUrl"
-                  type="url"
-                  value={formData.linkedinUrl || ''}
-                  onChange={handleChange}
-                  className={`${inputClass} ${errorBorder('linkedinUrl')}`}
-                  placeholder="https://linkedin.com/in/..."
-                />
-                <FieldError name="linkedinUrl" />
-              </div>
-              <div>
-                <label htmlFor="githubUrl" className={labelClass}>GitHub URL</label>
-                <input
-                  id="githubUrl"
-                  name="githubUrl"
-                  type="url"
-                  value={formData.githubUrl || ''}
-                  onChange={handleChange}
-                  className={`${inputClass} ${errorBorder('githubUrl')}`}
-                  placeholder="https://github.com/..."
-                />
-                <FieldError name="githubUrl" />
-              </div>
-            </div>
-
             {/* Desired Salary */}
             <div>
               <label className={labelClass}>Desired Salary</label>
@@ -707,56 +651,6 @@ const ProfileSettingsPage = () => {
             </div>
 
             {/* Social links */}
-            <div>
-              <p className={`${labelClass} mb-3`}>Social Links</p>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div>
-                  <label htmlFor="socialLinkedin" className="mb-1 block text-xs text-slate-500 dark:text-slate-400">
-                    LinkedIn
-                  </label>
-                  <input
-                    id="socialLinkedin"
-                    name="socialLinkedin"
-                    type="url"
-                    value={formData.socialLinkedin || ''}
-                    onChange={handleChange}
-                    className={`${inputClass} ${errorBorder('socialLinkedin')}`}
-                    placeholder="https://linkedin.com/company/..."
-                  />
-                  <FieldError name="socialLinkedin" />
-                </div>
-                <div>
-                  <label htmlFor="socialTwitter" className="mb-1 block text-xs text-slate-500 dark:text-slate-400">
-                    Twitter
-                  </label>
-                  <input
-                    id="socialTwitter"
-                    name="socialTwitter"
-                    type="url"
-                    value={formData.socialTwitter || ''}
-                    onChange={handleChange}
-                    className={`${inputClass} ${errorBorder('socialTwitter')}`}
-                    placeholder="https://twitter.com/..."
-                  />
-                  <FieldError name="socialTwitter" />
-                </div>
-                <div>
-                  <label htmlFor="socialFacebook" className="mb-1 block text-xs text-slate-500 dark:text-slate-400">
-                    Facebook
-                  </label>
-                  <input
-                    id="socialFacebook"
-                    name="socialFacebook"
-                    type="url"
-                    value={formData.socialFacebook || ''}
-                    onChange={handleChange}
-                    className={`${inputClass} ${errorBorder('socialFacebook')}`}
-                    placeholder="https://facebook.com/..."
-                  />
-                  <FieldError name="socialFacebook" />
-                </div>
-              </div>
-            </div>
           </div>
         </section>
       )}

@@ -7,7 +7,7 @@ const INDUSTRIES = [
   'retail', 'manufacturing', 'consulting', 'media', 'other',
 ];
 const JOB_TYPES = ['full-time', 'part-time', 'remote', 'contract', 'internship', 'hybrid'];
-const CURRENCIES = ['USD', 'EUR', 'GBP', 'TRY'];
+const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'TRY'];
 
 export const registerValidator = [
   body('firstName')
@@ -78,6 +78,9 @@ export const registerValidator = [
   body('experience')
     .optional()
     .isIn(EXPERIENCE_LEVELS).withMessage(`Experience must be one of: ${EXPERIENCE_LEVELS.join(', ')}`),
+  body('preferredLanguage')
+    .optional()
+    .isIn(['en', 'ta']).withMessage('Preferred language must be en or ta'),
 ];
 
 export const loginValidator = [
@@ -139,7 +142,7 @@ export const updateProfileValidator = [
     .isLength({ max: 80 }).withMessage('City cannot exceed 80 characters'),
   body('qualification')
     .optional({ values: 'falsy' })
-    .isIn(['any', 'below-10th', 'below_10th', '10th', '12th', 'iti', 'diploma', 'ug', 'pg', 'doctorate', 'other'])
+    .isIn(['any', 'below-10th', 'below_10th', '10th', '12th', 'iti', 'diploma', 'ug', 'pg', 'other'])
     .withMessage('Invalid qualification value'),
   body('preferredLanguage')
     .optional()
@@ -170,18 +173,9 @@ export const updateProfileValidator = [
   body('experience')
     .optional()
     .isIn(EXPERIENCE_LEVELS).withMessage(`Experience must be one of: ${EXPERIENCE_LEVELS.join(', ')}`),
-  body('portfolioUrl')
+  body('preferredLanguage')
     .optional()
-    .trim()
-    .isURL().withMessage('Please provide a valid portfolio URL'),
-  body('linkedinUrl')
-    .optional()
-    .trim()
-    .isURL().withMessage('Please provide a valid LinkedIn URL'),
-  body('githubUrl')
-    .optional()
-    .trim()
-    .isURL().withMessage('Please provide a valid GitHub URL'),
+    .isIn(['en', 'ta']).withMessage('Preferred language must be en or ta'),
   body('desiredSalary.min')
     .optional()
     .isNumeric().withMessage('Minimum salary must be a number')
@@ -239,18 +233,6 @@ export const updateProfileValidator = [
     .optional()
     .isInt({ min: 1800, max: new Date().getFullYear() })
     .withMessage(`Founded year must be between 1800 and ${new Date().getFullYear()}`),
-  body('companySocials.linkedin')
-    .optional()
-    .trim()
-    .isURL().withMessage('Please provide a valid LinkedIn URL'),
-  body('companySocials.twitter')
-    .optional()
-    .trim()
-    .isURL().withMessage('Please provide a valid Twitter URL'),
-  body('companySocials.facebook')
-    .optional()
-    .trim()
-    .isURL().withMessage('Please provide a valid Facebook URL'),
   body('notificationPrefs.emailOnApplication')
     .optional()
     .isBoolean().withMessage('emailOnApplication must be a boolean'),

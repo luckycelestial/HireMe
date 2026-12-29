@@ -20,22 +20,23 @@ export const EXPERIENCE_LEVELS = [
 export const EDUCATION_LEVELS = [
   { value: 'none', label: 'No Requirement' },
   { value: 'high-school', label: 'High School' },
-  { value: 'associate', label: 'Associate Degree' },
   { value: 'bachelor', label: "Bachelor's Degree" },
   { value: 'master', label: "Master's Degree" },
-  { value: 'doctorate', label: 'Doctorate' },
   { value: 'any', label: 'Any' },
 ];
 
 export const APPLICATION_STATUSES = [
-  { value: 'pending', label: 'Pending', labelTa: 'நிலுவை', color: 'warning' },
+  { value: 'pending', label: 'Applied', labelTa: 'விண்ணப்பித்தது', color: 'warning' },
+  { value: 'contacted', label: 'Contacted / Interview', labelTa: 'தொடர்பு / நேர்முகம்', color: 'info' },
+  { value: 'hired', label: 'Hired', labelTa: 'பணியமர்த்தல்', color: 'success' },
+  { value: 'not_selected', label: 'Not Selected', labelTa: 'தேர்வாகவில்லை', color: 'danger' },
+  { value: 'withdrawn', label: 'Withdrawn', labelTa: 'திரும்பப் பெற்றது', color: 'default' },
+  // Legacy statuses kept for display of older records
   { value: 'reviewed', label: 'Reviewed', labelTa: 'பரிசீலனை', color: 'info' },
   { value: 'shortlisted', label: 'Shortlisted', labelTa: 'தேர்வுப் பட்டியல்', color: 'primary' },
   { value: 'interviewed', label: 'Interviewed', labelTa: 'நேர்முகம்', color: 'primary' },
   { value: 'offered', label: 'Offered', labelTa: 'வேலை வாய்ப்பு', color: 'success' },
-  { value: 'hired', label: 'Hired', labelTa: 'பணியமர்த்தல்', color: 'success' },
-  { value: 'rejected', label: 'Rejected', labelTa: 'நிராகரிப்பு', color: 'danger' },
-  { value: 'withdrawn', label: 'Withdrawn', labelTa: 'திரும்பப் பெற்றது', color: 'default' },
+  { value: 'rejected', label: 'Not Selected', labelTa: 'தேர்வாகவில்லை', color: 'danger' },
 ];
 
 export const COMPANY_SIZES = ['1-10', '11-50', '51-200', '201-500', '501-1000', '1000+'];
@@ -101,7 +102,6 @@ export const TN_QUALIFICATIONS = [
   { value: 'diploma', label: 'Diploma / Polytechnic' },
   { value: 'ug', label: 'Undergraduate / Degree' },
   { value: 'pg', label: 'Postgraduate / Master' },
-  { value: 'doctorate', label: 'Doctorate / PhD' },
 ];
 
 export const REPORT_REASONS = [
@@ -120,12 +120,14 @@ export const SALARY_PERIODS = [
 ];
 
 export const STATUS_TRANSITIONS = {
-  pending: ['reviewed', 'rejected'],
-  reviewed: ['shortlisted', 'rejected'],
-  shortlisted: ['interviewed', 'rejected'],
-  interviewed: ['offered', 'rejected'],
-  offered: ['hired', 'rejected'],
+  pending: ['contacted', 'hired', 'not_selected'],
+  contacted: ['hired', 'not_selected'],
+  reviewed: ['contacted', 'hired', 'not_selected'],
+  shortlisted: ['contacted', 'hired', 'not_selected'],
+  interviewed: ['contacted', 'hired', 'not_selected'],
+  offered: ['hired', 'not_selected'],
   hired: [],
+  not_selected: [],
   rejected: [],
   withdrawn: [],
 };

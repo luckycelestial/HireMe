@@ -79,6 +79,10 @@ const jobSchema = new mongoose.Schema(
         trim: true,
         maxlength: [140, 'Salary note cannot exceed 140 characters'],
       },
+      negotiable: {
+        type: Boolean,
+        default: false,
+      },
     },
     skills: {
       type: [String],
@@ -181,7 +185,7 @@ const jobSchema = new mongoose.Schema(
         values: ['pending', 'approved', 'rejected'],
         message: '{VALUE} is not a valid approval status',
       },
-      default: 'approved',
+      default: 'pending',
     },
     rejectionReason: {
       type: String,
@@ -210,7 +214,7 @@ const jobSchema = new mongoose.Schema(
     education: {
       type: String,
       enum: {
-        values: ['none', 'high-school', 'associate', 'bachelor', 'master', 'doctorate', 'any'],
+        values: ['none', 'high-school', 'bachelor', 'master', 'any'],
         message: '{VALUE} is not a valid education level',
       },
       default: 'any',

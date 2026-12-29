@@ -4,15 +4,11 @@ import toast from 'react-hot-toast';
 import { usePreferences } from '../../hooks/usePreferences';
 import { useT } from '../../utils/i18n';
 import * as applicationService from '../../api/applicationService';
-import CharacterCounter from '../common/CharacterCounter';
 import ModalPortal from '../common/ModalPortal';
-
-const COVER_LETTER_MAX = 5000;
 
 const ApplyModal = ({ isOpen, onClose, job, onSuccess }) => {
   const { language } = usePreferences();
   const t = useT(language);
-  const [coverLetter, setCoverLetter] = useState('');
   const [expectedSalary, setExpectedSalary] = useState({ min: '', max: '', currency: 'INR' });
   const [availableFrom, setAvailableFrom] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -21,7 +17,6 @@ const ApplyModal = ({ isOpen, onClose, job, onSuccess }) => {
   const firstFocusRef = useRef(null);
 
   const resetState = useCallback(() => {
-    setCoverLetter('');
     setExpectedSalary({ min: '', max: '', currency: 'INR' });
     setAvailableFrom('');
   }, []);
@@ -50,7 +45,6 @@ const ApplyModal = ({ isOpen, onClose, job, onSuccess }) => {
 
     try {
       const applicationData = {};
-      if (coverLetter.trim()) applicationData.coverLetter = coverLetter.trim();
 
       if (expectedSalary.min || expectedSalary.max) {
         applicationData.expectedSalary = {
@@ -126,23 +120,6 @@ const ApplyModal = ({ isOpen, onClose, job, onSuccess }) => {
           </div>
 
           <div className="flex-1 space-y-4 overflow-y-auto p-5">
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200">
-                Short Note / Experience <span className="font-normal text-slate-400">(optional)</span>
-              </label>
-              <textarea
-                rows={4}
-                value={coverLetter}
-                onChange={(e) => setCoverLetter(e.target.value)}
-                maxLength={COVER_LETTER_MAX}
-                placeholder="Example: 2 years experience in Coimbatore, ready to join immediately..."
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-none dark:border-slate-600 dark:bg-slate-700 dark:text-white"
-              />
-              <div className="mt-1 flex justify-end">
-                <CharacterCounter current={coverLetter.length} max={COVER_LETTER_MAX} />
-              </div>
-            </div>
-
             <div>
               <label className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">
                 <IndianRupee className="h-4 w-4 text-slate-400" />
