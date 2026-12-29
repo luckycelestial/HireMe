@@ -104,7 +104,7 @@ const INITIAL_STATE = {
   education: 'any',
   department: '',
   positions: 1,
-  salary: { min: 12000, max: 20000, currency: 'INR', period: 'monthly', note: '' },
+  salary: { min: 12000, max: 20000, currency: 'INR', period: 'monthly', note: '', negotiable: false },
   skills: [],
   deadline: '',
 };
@@ -154,6 +154,7 @@ const buildInitialState = (data) => {
       currency: data.salary?.currency || 'INR',
       period: data.salary?.period || 'monthly',
       note: data.salary?.note || '',
+      negotiable: Boolean(data.salary?.negotiable),
     },
     skills: data.skills || [],
     deadline: data.deadline ? data.deadline.slice(0, 10) : '',
@@ -180,8 +181,12 @@ const validate = (form) => {
     if (deadlineDate <= today) errors.deadline = 'Deadline must be a future date';
   }
 
-  if (form.salary.min && form.salary.max && Number(form.salary.min) > Number(form.salary.max)) {
-    errors.salaryMin = 'Minimum salary cannot exceed maximum salary';
+  if (!form.salary.negotiable) {
+    if (!form.salary.min && !form.salary.max) {
+      errors.salaryMin = 'Provide a salary amount or select "As per experience / Interview"';
+    } else if (form.salary.min && form.salary.max && Number(form.salary.min) > Number(form.salary.max)) {
+      errors.salaryMin = 'Minimum salary cannot exceed maximum salary';
+    }
   }
   return errors;
 };
@@ -331,11 +336,12 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
       department: form.department.trim() || undefined,
       positions: Number(form.positions) || 1,
       salary: {
-        min: form.salary.min ? Number(form.salary.min) : undefined,
-        max: form.salary.max ? Number(form.salary.max) : undefined,
+        min: form.salary.negotiable ? undefined : (form.salary.min ? Number(form.salary.min) : undefined),
+        max: form.salary.negotiable ? undefined : (form.salary.max ? Number(form.salary.max) : undefined),
         currency: form.salary.currency || 'INR',
         period: form.salary.period || 'monthly',
         note: form.salary.note?.trim() || undefined,
+        negotiable: Boolean(form.salary.negotiable),
       },
       skills: form.skills,
       deadline: form.deadline || undefined,
@@ -407,7 +413,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
       )}
 
       {/* Visual Wizard Stepper */}
-      <nav aria-label="Job posting steps" className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+      <nav aria-label="Job posting steps" className="clay-card p-4">
         <ol className="grid gap-3 sm:grid-cols-4">
           {STEPS.map((s) => {
             const active = step === s.id;
@@ -458,7 +464,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
         <div className="space-y-6 lg:col-span-7">
           {/* STEP 1: JOB DETAILS */}
           {step === 1 && (
-            <section className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+            <section className="space-y-5 clay-card p-6">
               <div>
                 <h2 className="text-lg font-bold text-slate-950">Step 1: Job Details</h2>
                 <p className="text-xs text-slate-500">
@@ -648,7 +654,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
 
           {/* STEP 2: REQUIREMENTS & SALARY */}
           {step === 2 && (
-            <section className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+            <section className="space-y-5 clay-card p-6">
               <div>
                 <h2 className="text-lg font-bold text-slate-950">Step 2: Requirements &amp; Salary</h2>
                 <p className="text-xs text-slate-500">
@@ -656,54 +662,67 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                 </p>
               </div>
 
-              {/* Salary Inputs + Monthly Range Slider */}
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
-                <div className="grid gap-3 sm:grid-cols-4">
-                  <div>
-                    <label className={labelClass}>Min Pay</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={form.salary.min}
-                      onChange={(e) => handleSalaryChange('min', e.target.value)}
-                      className={inputBase}
-                    />
+              {/* Salary Inputs + Negotiable Option */}
+              <div className="clay-recessed p-4 space-y-4">
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(form.salary.negotiable)}
+                    onChange={(e) => handleSalaryChange('negotiable', e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-primary-700 focus:ring-primary-500"
+                  />
+                  <span>As per experience / Interview</span>
+                </label>
+
+                {!form.salary.negotiable && (
+                  <div className="grid gap-3 sm:grid-cols-4">
+                    <div>
+                      <label className={labelClass}>Min Pay</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={form.salary.min}
+                        onChange={(e) => handleSalaryChange('min', e.target.value)}
+                        className={inputBase}
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Max Pay</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={form.salary.max}
+                        onChange={(e) => handleSalaryChange('max', e.target.value)}
+                        className={inputBase}
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Currency</label>
+                      <select
+                        value={form.salary.currency}
+                        onChange={(e) => handleSalaryChange('currency', e.target.value)}
+                        className={inputBase}
+                      >
+                        {SALARY_CURRENCIES.map((c) => (
+                          <option key={c.value} value={c.value}>{c.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className={labelClass}>Period</label>
+                      <select
+                        value={form.salary.period}
+                        onChange={(e) => handleSalaryChange('period', e.target.value)}
+                        className={inputBase}
+                      >
+                        {SALARY_PERIODS.map((p) => (
+                          <option key={p.value} value={p.value}>{p.label}</option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                  <div>
-                    <label className={labelClass}>Max Pay</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={form.salary.max}
-                      onChange={(e) => handleSalaryChange('max', e.target.value)}
-                      className={inputBase}
-                    />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Currency</label>
-                    <select
-                      value={form.salary.currency}
-                      onChange={(e) => handleSalaryChange('currency', e.target.value)}
-                      className={inputBase}
-                    >
-                      {SALARY_CURRENCIES.map((c) => (
-                        <option key={c.value} value={c.value}>{c.label}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className={labelClass}>Period</label>
-                    <select
-                      value={form.salary.period}
-                      onChange={(e) => handleSalaryChange('period', e.target.value)}
-                      className={inputBase}
-                    >
-                      {SALARY_PERIODS.map((p) => (
-                        <option key={p.value} value={p.value}>{p.label}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
+                )}
+                {fieldError('salaryMin')}
 
                 <div>
                   <label className="mb-1.5 block text-xs font-bold tracking-wide text-slate-700 uppercase">
@@ -865,7 +884,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
 
           {/* STEP 3: SCREENING & CONTACT */}
           {step === 3 && (
-            <section className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+            <section className="space-y-5 clay-card p-6">
               <div>
                 <h2 className="text-lg font-bold text-slate-950">
                   Step 3: Screening, Perks &amp; Direct Contact
@@ -902,7 +921,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
               </div>
 
               {/* Contact Options */}
-              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              <div className="space-y-3 clay-recessed p-4">
                 <span className={labelClass}>Candidate Contact Options</span>
 
                 <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-slate-800">
@@ -1029,7 +1048,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
 
           {/* STEP 4: REVIEW & PUBLISH */}
           {step === 4 && (
-            <section className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+            <section className="space-y-5 clay-card p-6">
               <div>
                 <h2 className="text-lg font-bold text-slate-950">Step 4: Review &amp; Publish</h2>
                 <p className="text-xs text-slate-500">
@@ -1037,7 +1056,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                 </p>
               </div>
 
-              <dl className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-sm sm:grid-cols-2">
+              <dl className="grid gap-3 clay-recessed p-4 text-sm sm:grid-cols-2">
                 <div>
                   <dt className="text-xs font-bold text-slate-500 uppercase">Job Title</dt>
                   <dd className="mt-0.5 font-bold text-slate-950">{form.title || 'Missing'}</dd>
@@ -1079,7 +1098,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
           )}
 
           {/* Stepper Navigation Buttons */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 clay-card px-5 py-4">
             <div className="flex items-center gap-2">
               {step > 1 ? (
                 <button
@@ -1136,7 +1155,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
 
         {/* RIGHT STICKY REAL-TIME SEEKER PREVIEW */}
         <aside className="lg:col-span-5">
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm lg:sticky lg:top-20">
+          <div className="clay-card p-5 lg:sticky lg:top-20">
             <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-blue-600" />
@@ -1150,7 +1169,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
             </div>
 
             {/* Mirrored JobCard Look */}
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <div className="overflow-hidden clay-card shadow-xs">
               <div className="p-5">
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700">

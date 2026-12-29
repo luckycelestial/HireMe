@@ -31,11 +31,11 @@ const AnalyticsSkeleton = () => (
     </div>
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {Array.from({ length: 4 }, (_, i) => (
-        <div key={i} className="h-32 rounded-2xl border border-slate-200 bg-white p-5" />
+        <div key={i} className="h-32 clay-card p-5" />
       ))}
     </div>
-    <div className="h-72 rounded-2xl border border-slate-200 bg-white p-6" />
-    <div className="h-64 rounded-2xl border border-slate-200 bg-white p-6" />
+    <div className="h-72 clay-card p-6" />
+    <div className="h-64 clay-card p-6" />
   </div>
 );
 
@@ -69,7 +69,7 @@ const HiringFunnel = ({ hiringFunnel, totalApplications }) => {
   }, [hiringFunnel, totalApplications]);
 
   return (
-    <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+    <section className="clay-card p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-bold text-slate-950">Hiring Conversion Funnel</h2>
@@ -81,7 +81,7 @@ const HiringFunnel = ({ hiringFunnel, totalApplications }) => {
       </div>
 
       {totalApplications === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-8 text-center">
+        <div className="clay-recessed p-8 text-center">
           <p className="text-sm text-slate-500">
             Funnel metrics appear once candidates begin applying to your job listings.
           </p>
@@ -117,7 +117,7 @@ const ApplicationTrend = ({ weeklyData }) => {
   const maxCount = weeklyData?.length ? Math.max(...weeklyData.map((w) => w.count), 1) : 1;
 
   return (
-    <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+    <section className="clay-card p-6">
       <div className="mb-5 flex items-center justify-between">
         <div>
           <h2 className="text-base font-bold text-slate-950">Applications Trend</h2>
@@ -129,7 +129,7 @@ const ApplicationTrend = ({ weeklyData }) => {
       </div>
 
       {!weeklyData?.length ? (
-        <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-8 text-center">
+        <div className="clay-recessed p-8 text-center">
           <p className="text-sm text-slate-500">No weekly timeline data recorded yet.</p>
         </div>
       ) : (
@@ -225,7 +225,7 @@ const CompanyAnalyticsPage = () => {
 
       {/* KPI Metrics */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+        <div className="clay-card p-5">
           <div className="flex items-start justify-between">
             <div>
               <p className="text-xs font-bold text-slate-500 uppercase">Total Applications</p>
@@ -240,7 +240,7 @@ const CompanyAnalyticsPage = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+        <div className="clay-card p-5">
           <div className="flex items-start justify-between">
             <div>
               <p className="text-xs font-bold text-slate-500 uppercase">Avg. per Job</p>
@@ -255,7 +255,7 @@ const CompanyAnalyticsPage = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+        <div className="clay-card p-5">
           <div className="flex items-start justify-between">
             <div>
               <p className="text-xs font-bold text-slate-500 uppercase">Hiring Rate</p>
@@ -270,7 +270,7 @@ const CompanyAnalyticsPage = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+        <div className="clay-card p-5">
           <div className="flex items-start justify-between">
             <div>
               <p className="text-xs font-bold text-slate-500 uppercase">Avg. Time to Hire</p>
@@ -297,7 +297,7 @@ const CompanyAnalyticsPage = () => {
       </div>
 
       {/* Top Performing Listings */}
-      <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+      <section className="clay-card p-6">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-base font-bold text-slate-950">Top Performing Job Listings</h2>
@@ -376,7 +376,7 @@ const CompanyAnalyticsPage = () => {
       </section>
 
       {/* Skills Demand */}
-      <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+      <section className="clay-card p-6">
         <h2 className="text-base font-bold text-slate-950">Skills Requested Across Your Jobs</h2>
         <p className="mt-1 mb-5 text-xs text-slate-500">
           Most frequently listed local trade and workplace skills

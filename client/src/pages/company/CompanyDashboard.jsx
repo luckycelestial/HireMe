@@ -286,9 +286,9 @@ const RecentApplicationsCard = ({ applications }) => {
                           toast.success(`Phone copied: ${candidate.phone}`);
                         }
                       }}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#FAF5EC] px-3.5 text-sm font-bold text-[#3D1E10] shadow-[0_6px_14px_-4px_rgba(61,30,16,0.14),inset_0_3px_5px_#FFFFFF,inset_0_-3px_6px_rgba(186,168,140,0.32)] transition-all hover:bg-[#F3ECE0] active:scale-[0.98]"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#25643E] px-3.5 text-sm font-bold text-white shadow-[0_6px_14px_-4px_rgba(37,100,62,0.45),inset_0_2px_4px_rgba(255,255,255,0.28),inset_0_-3px_6px_rgba(13,46,26,0.45)] transition-all hover:bg-[#1D5232] active:scale-[0.98]"
                     >
-                      <Phone className="h-3.5 w-3.5 text-[#9E1B24]" />
+                      <Phone className="h-3.5 w-3.5" />
                       Call
                     </a>
                   )}

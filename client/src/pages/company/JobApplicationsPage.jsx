@@ -51,12 +51,12 @@ const PageSkeleton = () => (
     <div className="h-8 w-64 rounded bg-slate-200" />
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {[1, 2, 3, 4].map((i) => (
-        <div key={i} className="h-20 rounded-2xl border border-slate-200 bg-white" />
+        <div key={i} className="h-20 clay-card" />
       ))}
     </div>
     <div className="space-y-3">
       {[1, 2, 3, 4].map((i) => (
-        <div key={i} className="h-28 rounded-2xl border border-slate-200 bg-white" />
+        <div key={i} className="h-28 clay-card" />
       ))}
     </div>
   </div>
@@ -464,7 +464,7 @@ const JobApplicationsPage = () => {
           )}
 
           {/* Kanban / List Toggle */}
-          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1">
+          <div className="inline-flex clay-recessed p-1">
             <button
               type="button"
               onClick={() => setViewMode('list')}
@@ -528,7 +528,7 @@ const JobApplicationsPage = () => {
       )}
 
       {/* Sort & Bulk Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 clay-card px-4 py-3">
         <div className="flex flex-wrap items-center gap-3">
           {viewMode === 'list' && applications.length > 0 && (
             <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-700">
@@ -615,7 +615,7 @@ const JobApplicationsPage = () => {
           {pipelineGroups.map((col) => (
             <div
               key={col.key}
-              className="flex w-80 shrink-0 flex-col rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3"
+              className="flex w-80 shrink-0 flex-col clay-recessed p-3"
             >
               <div
                 className={`mb-3 flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-bold ${col.headerBg}`}
