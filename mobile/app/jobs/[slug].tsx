@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
@@ -25,6 +26,7 @@ import { ErrorView, LoadingView } from '../../components/StateView';
 
 export default function JobDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
+  const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const language = usePreferencesStore((s) => s.language);
@@ -116,10 +118,8 @@ export default function JobDetailScreen() {
   return (
     <View style={styles.screenWrap}>
       <ScrollView
-        contentContainerStyle={[
-          styles.container,
-          (hasCall || hasWhatsapp) && { paddingBottom: 96 },
-        ]}
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.container}
       >
       {/* Header Card */}
       <View style={styles.card}>
@@ -218,7 +218,7 @@ export default function JobDetailScreen() {
 
       {/* Fixed Bottom Call HR & WhatsApp Bar */}
       {(hasCall || hasWhatsapp) && (
-        <View style={styles.bottomBar}>
+        <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom + 12, 20) }]}>
           {hasCall && (
             <Pressable
               style={styles.bottomCallBtn}
@@ -257,10 +257,6 @@ const styles = StyleSheet.create({
   screenWrap: { flex: 1, backgroundColor: COLORS.background },
   container: { padding: SPACING.lg, gap: SPACING.md, backgroundColor: COLORS.background },
   bottomBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     flexDirection: 'row',
     gap: 10,
     paddingHorizontal: SPACING.lg,

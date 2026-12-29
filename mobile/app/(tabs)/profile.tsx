@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { COLORS, SPACING, TOUCH_MIN } from '../../constants/theme';
 import { API_BASE_URL } from '../../lib/api';
@@ -41,6 +42,7 @@ const QUAL_OPTIONS = [
 ];
 
 export default function ProfileScreen() {
+  const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
   const language = usePreferencesStore((s) => s.language);
@@ -281,7 +283,10 @@ export default function ProfileScreen() {
               </Pressable>
             </View>
 
-            <ScrollView contentContainerStyle={styles.modalBody} keyboardShouldPersistTaps="handled">
+            <ScrollView
+              contentContainerStyle={[styles.modalBody, { paddingBottom: Math.max(insets.bottom + 24, 36) }]}
+              keyboardShouldPersistTaps="handled"
+            >
               <Text style={styles.label}>{isTa ? 'முதல் பெயர்' : 'First Name'}</Text>
               <TextInput style={styles.input} value={firstName} onChangeText={setFirstName} />
 

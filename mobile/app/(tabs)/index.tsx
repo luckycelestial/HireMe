@@ -683,7 +683,7 @@ export default function HomeScreen() {
               )}
             </ScrollView>
 
-            <View style={styles.modalFooter}>
+            <View style={[styles.modalFooter, { paddingBottom: Math.max(insets.bottom + 14, 24) }]}>
               <Pressable style={styles.clearBtn} onPress={clearAllFilters}>
                 <Text style={styles.clearBtnText}>
                   {language === 'ta' ? 'அனைத்தையும் அழி' : 'Clear All'}
@@ -710,7 +710,10 @@ export default function HomeScreen() {
         onRequestClose={() => setSortModalOpen(false)}
       >
         <Pressable style={styles.modalOverlay} onPress={() => setSortModalOpen(false)}>
-          <Pressable style={styles.sortSheet} onPress={(e) => e.stopPropagation()}>
+          <Pressable
+            style={[styles.sortSheet, { paddingBottom: Math.max(insets.bottom + 16, 28) }]}
+            onPress={(e) => e.stopPropagation()}
+          >
             <View style={styles.sheetHandle} />
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{t('sortJobs')}</Text>
