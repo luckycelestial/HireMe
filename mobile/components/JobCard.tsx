@@ -2,6 +2,7 @@ import React from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../constants/theme';
+import { TAMIL_FONTS } from '../constants/i18n';
 import { usePreferencesStore } from '../store/preferences.store';
 import type { Job } from '../types';
 
@@ -157,20 +158,28 @@ export function JobCard({
 
       {/* Band 2: Salary + Semantic Dot Status */}
       <View style={styles.salaryWrap}>
-        <Text style={styles.salary}>{formatJobSalary(job.salary, language)}</Text>
+        <Text style={[styles.salary, isTa && { fontFamily: TAMIL_FONTS.bold }]}>
+          {formatJobSalary(job.salary, language)}
+        </Text>
         <View style={styles.statusRow}>
           {job.isUrgent && (
             <>
               <View style={styles.urgentDot} />
-              <Text style={styles.urgentText}>{t('urgent')}</Text>
+              <Text style={[styles.urgentText, isTa && { fontFamily: TAMIL_FONTS.bold }]}>
+                {t('urgent')}
+              </Text>
               <Text style={styles.dotSep}>·</Text>
             </>
           )}
-          <Text style={styles.statusText}>{jobTypeLabel}</Text>
+          <Text style={[styles.statusText, isTa && { fontFamily: TAMIL_FONTS.medium }]}>
+            {jobTypeLabel}
+          </Text>
           {job.isFresherFriendly && (
             <>
               <Text style={styles.dotSep}>·</Text>
-              <Text style={styles.fresherText}>{t('fresherTag')}</Text>
+              <Text style={[styles.fresherText, isTa && { fontFamily: TAMIL_FONTS.semibold }]}>
+                {t('fresherTag')}
+              </Text>
             </>
           )}
         </View>
@@ -186,22 +195,24 @@ export function JobCard({
           }}
         >
           <Ionicons name="location-outline" size={26} color="#2563EB" />
-          <Text style={styles.specValue} numberOfLines={2}>
+          <Text style={[styles.specValue, isTa && { fontFamily: TAMIL_FONTS.semibold }]} numberOfLines={2}>
             {locationLabel}
           </Text>
-          <Text style={styles.mapsLink}>{t('mapsLink')}</Text>
+          <Text style={[styles.mapsLink, isTa && { fontFamily: TAMIL_FONTS.bold }]}>
+            {t('mapsLink')}
+          </Text>
         </Pressable>
 
         <View style={[styles.specCol, styles.specColBorder]}>
           <Ionicons name={genderInfo.icon} size={26} color={genderInfo.color} />
-          <Text style={styles.specValue} numberOfLines={2}>
+          <Text style={[styles.specValue, isTa && { fontFamily: TAMIL_FONTS.semibold }]} numberOfLines={2}>
             {genderInfo.label}
           </Text>
         </View>
 
         <View style={[styles.specCol, styles.specColBorder]}>
           <Ionicons name="school-outline" size={26} color="#4F46E5" />
-          <Text style={styles.specValue} numberOfLines={2}>
+          <Text style={[styles.specValue, isTa && { fontFamily: TAMIL_FONTS.semibold }]} numberOfLines={2}>
             {qualLabel}
           </Text>
         </View>

@@ -141,6 +141,7 @@ function CurvedTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProp
 }
 
 export default function TabsLayout() {
+  usePreferencesStore((s) => s.language);
   const t = usePreferencesStore((s) => s.t);
 
   return (
@@ -154,7 +155,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: t('home'), headerShown: false }} />
       <Tabs.Screen name="applications" options={{ title: t('applied') }} />
-      <Tabs.Screen name="profile" options={{ title: t('profile') }} />
+      <Tabs.Screen name="profile" options={{ title: t('profile'), headerShown: false }} />
       <Tabs.Screen name="saved" options={{ title: t('saved') }} />
       <Tabs.Screen name="settings" options={{ title: t('settings') }} />
       <Tabs.Screen name="jobs" options={{ href: null }} />

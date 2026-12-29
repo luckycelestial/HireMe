@@ -532,10 +532,14 @@ export default function HomeScreen() {
 
         {/* 3. Job Feed Body */}
         <View style={styles.feedBody}>
-          <Text style={styles.countLabel}>
+          <Text style={[styles.countLabel, isTa && { fontFamily: TAMIL_FONTS.semibold }]}>
             {jobsQuery.isLoading
-              ? 'Loading jobs...'
-              : `Showing ${jobs.length} of ${jobsQuery.data?.pagination?.total ?? jobs.length} jobs`}
+              ? isTa
+                ? 'வேலைகள் ஏற்றப்படுகின்றன...'
+                : 'Loading jobs...'
+              : isTa
+                ? `${jobsQuery.data?.pagination?.total ?? jobs.length} வேலைகளில் ${jobs.length} காட்டப்படுகின்றன`
+                : `Showing ${jobs.length} of ${jobsQuery.data?.pagination?.total ?? jobs.length} jobs`}
           </Text>
 
           {jobsQuery.isLoading && !jobsQuery.data ? (
