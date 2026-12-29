@@ -65,12 +65,12 @@ export const CompanySidebar = () => {
   const isVerified = user?.verificationStatus === 'verified';
 
   return (
-    <aside className="fixed top-0 bottom-0 left-0 z-30 hidden w-64 overflow-y-auto border-r border-[#D6C8B2] bg-[#FAF5EC] lg:block">
+    <aside className="fixed top-0 bottom-0 left-0 z-30 hidden w-64 overflow-y-auto bg-[#FAF5EC] shadow-[6px_0_24px_-6px_rgba(61,30,16,0.08),inset_-4px_0_10px_rgba(186,168,140,0.18)] lg:block">
       <div className="flex h-full flex-col">
         {/* Brand header */}
-        <div className="flex h-16 shrink-0 items-center border-b border-[#D6C8B2] bg-[#FCF9F3] px-5">
+        <div className="flex h-16 shrink-0 items-center px-5">
           <Link to="/company/dashboard" className="group flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#6E1017] border-b-[3px] bg-primary-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] transition-transform group-hover:scale-105">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#9E1B24] text-white shadow-[0_8px_16px_-4px_rgba(158,27,36,0.4),inset_0_3px_5px_rgba(255,255,255,0.32),inset_0_-4px_8px_rgba(74,9,13,0.45)] transition-transform group-hover:scale-105">
               <Briefcase className="h-4.5 w-4.5" />
             </span>
             <div className="flex items-baseline gap-1.5">
@@ -85,7 +85,7 @@ export const CompanySidebar = () => {
         </div>
 
         {/* Navigation links */}
-        <nav aria-label="Company navigation" className="flex-1 space-y-1.5 px-3.5 py-5">
+        <nav aria-label="Company navigation" className="flex-1 space-y-2 px-3.5 py-4">
           {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
             const active = isNavItemActive(to, pathname);
             return (
@@ -93,10 +93,10 @@ export const CompanySidebar = () => {
                 key={to}
                 to={to}
                 aria-current={active ? 'page' : undefined}
-                className={`group flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-[15px] transition-all ${
+                className={`group flex items-center gap-3 rounded-2xl px-4 py-3 text-[15px] transition-all ${
                   active
-                    ? 'border border-[#6E1017] border-b-[3px] bg-primary-600 font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_4px_rgba(61,30,16,0.14)]'
-                    : 'font-semibold text-[#523324] hover:bg-[#EDE4D3] hover:text-[#3D1E10]'
+                    ? 'bg-[#9E1B24] font-bold text-white shadow-[0_10px_20px_-6px_rgba(158,27,36,0.45),inset_0_3px_5px_rgba(255,255,255,0.3),inset_0_-4px_8px_rgba(74,9,13,0.45)]'
+                    : 'font-semibold text-[#523324] hover:bg-[#F3ECE0] hover:text-[#3D1E10] hover:shadow-[inset_0_2px_4px_#FFFFFF,inset_0_-2px_5px_rgba(186,168,140,0.28)]'
                 }`}
               >
                 <Icon
@@ -111,14 +111,14 @@ export const CompanySidebar = () => {
         </nav>
 
         {/* Employer Footer Profile Block */}
-        <div className="mt-auto border-t border-[#D6C8B2] bg-[#F3ECE0] p-3.5">
+        <div className="mt-auto bg-[#F3ECE0] p-3.5 shadow-[inset_0_4px_8px_rgba(186,168,140,0.2)]">
           {user?._id && (
             <Link
               to={`/company/${user._id}`}
-              className="group mb-3 flex items-center justify-between rounded-lg border border-[#C9BBA3] border-b-[3px] border-b-[#B09F84] bg-[#FCF9F3] px-3 py-2 text-xs font-bold text-[#3D1E10] shadow-[inset_0_1px_0_#FFFFFF] transition-all hover:bg-[#F5EFE4] active:translate-y-px active:border-b-2"
+              className="group mb-3 flex items-center justify-between rounded-2xl bg-[#FCF9F3] px-3.5 py-2.5 text-xs font-bold text-[#3D1E10] shadow-[0_6px_14px_-4px_rgba(61,30,16,0.12),inset_0_3px_5px_#FFFFFF,inset_0_-3px_6px_rgba(186,168,140,0.3)] transition-all hover:bg-[#FAF5EC] active:scale-[0.98]"
             >
               <span>Public View</span>
-              <ExternalLink className="h-3.5 w-3.5 text-[#856B59] transition-transform group-hover:translate-x-0.5 group-hover:text-primary-600" />
+              <ExternalLink className="h-3.5 w-3.5 text-[#856B59] transition-transform group-hover:translate-x-0.5 group-hover:text-[#9E1B24]" />
             </Link>
           )}
 

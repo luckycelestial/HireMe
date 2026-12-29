@@ -18,74 +18,98 @@ import { EXPERIENCE_LEVELS } from '../../utils/constants';
 
 const STATUS_STAGE = {
   pending: {
-    bar: 'bg-[#B86E1A] border-t border-[#DDA056]',
-    swatch: 'bg-[#B86E1A] border-[#8A4E0B]',
-    badge: 'bg-[#B86E1A] border-[#8A4E0B] text-white',
-    avatar: 'bg-[#B86E1A] border-[#8A4E0B] text-white',
+    bar: 'bg-[#C4761C] shadow-[inset_0_2px_4px_rgba(255,255,255,0.35),inset_0_-3px_5px_rgba(110,60,8,0.45)]',
+    swatch:
+      'bg-[#C4761C] shadow-[inset_0_2px_3px_rgba(255,255,255,0.35),inset_0_-2px_4px_rgba(110,60,8,0.45)]',
+    badge:
+      'bg-[#C4761C] text-white shadow-[0_4px_10px_-3px_rgba(196,118,28,0.45),inset_0_2px_3px_rgba(255,255,255,0.32),inset_0_-3px_5px_rgba(110,60,8,0.45)]',
+    avatar:
+      'bg-[#C4761C] text-white shadow-[0_6px_12px_-4px_rgba(196,118,28,0.45),inset_0_3px_4px_rgba(255,255,255,0.32),inset_0_-4px_6px_rgba(110,60,8,0.45)]',
     label: 'Pending',
   },
   reviewed: {
-    bar: 'bg-[#3D6B58] border-t border-[#6A9B87]',
-    swatch: 'bg-[#3D6B58] border-[#264739]',
-    badge: 'bg-[#3D6B58] border-[#264739] text-white',
-    avatar: 'bg-[#3D6B58] border-[#264739] text-white',
+    bar: 'bg-[#3D6B58] shadow-[inset_0_2px_4px_rgba(255,255,255,0.3),inset_0_-3px_5px_rgba(25,52,41,0.5)]',
+    swatch:
+      'bg-[#3D6B58] shadow-[inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-2px_4px_rgba(25,52,41,0.5)]',
+    badge:
+      'bg-[#3D6B58] text-white shadow-[0_4px_10px_-3px_rgba(61,107,88,0.45),inset_0_2px_3px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(25,52,41,0.5)]',
+    avatar:
+      'bg-[#3D6B58] text-white shadow-[0_6px_12px_-4px_rgba(61,107,88,0.45),inset_0_3px_4px_rgba(255,255,255,0.28),inset_0_-4px_6px_rgba(25,52,41,0.5)]',
     label: 'Reviewed',
   },
   shortlisted: {
-    bar: 'bg-[#9E1B24] border-t border-[#C94A53]',
-    swatch: 'bg-[#9E1B24] border-[#660F15]',
-    badge: 'bg-[#9E1B24] border-[#660F15] text-white',
-    avatar: 'bg-[#9E1B24] border-[#660F15] text-white',
+    bar: 'bg-[#9E1B24] shadow-[inset_0_2px_4px_rgba(255,255,255,0.32),inset_0_-3px_5px_rgba(74,9,13,0.5)]',
+    swatch:
+      'bg-[#9E1B24] shadow-[inset_0_2px_3px_rgba(255,255,255,0.32),inset_0_-2px_4px_rgba(74,9,13,0.5)]',
+    badge:
+      'bg-[#9E1B24] text-white shadow-[0_4px_10px_-3px_rgba(158,27,36,0.45),inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-3px_5px_rgba(74,9,13,0.5)]',
+    avatar:
+      'bg-[#9E1B24] text-white shadow-[0_6px_12px_-4px_rgba(158,27,36,0.45),inset_0_3px_4px_rgba(255,255,255,0.3),inset_0_-4px_6px_rgba(74,9,13,0.5)]',
     label: 'Shortlisted',
   },
   interviewed: {
-    bar: 'bg-[#3D1E10] border-t border-[#6B3F2B]',
-    swatch: 'bg-[#3D1E10] border-[#1E0D06]',
-    badge: 'bg-[#3D1E10] border-[#1E0D06] text-white',
-    avatar: 'bg-[#3D1E10] border-[#1E0D06] text-white',
+    bar: 'bg-[#3D1E10] shadow-[inset_0_2px_4px_rgba(255,255,255,0.2),inset_0_-3px_5px_rgba(15,6,2,0.55)]',
+    swatch:
+      'bg-[#3D1E10] shadow-[inset_0_2px_3px_rgba(255,255,255,0.2),inset_0_-2px_4px_rgba(15,6,2,0.55)]',
+    badge:
+      'bg-[#3D1E10] text-white shadow-[0_4px_10px_-3px_rgba(61,30,16,0.4),inset_0_2px_3px_rgba(255,255,255,0.2),inset_0_-3px_5px_rgba(15,6,2,0.55)]',
+    avatar:
+      'bg-[#3D1E10] text-white shadow-[0_6px_12px_-4px_rgba(61,30,16,0.4),inset_0_3px_4px_rgba(255,255,255,0.2),inset_0_-4px_6px_rgba(15,6,2,0.55)]',
     label: 'Interviewed',
   },
   offered: {
-    bar: 'bg-[#25643E] border-t border-[#4B9367]',
-    swatch: 'bg-[#25643E] border-[#153F26]',
-    badge: 'bg-[#25643E] border-[#153F26] text-white',
-    avatar: 'bg-[#25643E] border-[#153F26] text-white',
+    bar: 'bg-[#25643E] shadow-[inset_0_2px_4px_rgba(255,255,255,0.3),inset_0_-3px_5px_rgba(13,46,26,0.5)]',
+    swatch:
+      'bg-[#25643E] shadow-[inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-2px_4px_rgba(13,46,26,0.5)]',
+    badge:
+      'bg-[#25643E] text-white shadow-[0_4px_10px_-3px_rgba(37,100,62,0.45),inset_0_2px_3px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(13,46,26,0.5)]',
+    avatar:
+      'bg-[#25643E] text-white shadow-[0_6px_12px_-4px_rgba(37,100,62,0.45),inset_0_3px_4px_rgba(255,255,255,0.28),inset_0_-4px_6px_rgba(13,46,26,0.5)]',
     label: 'Offered',
   },
   hired: {
-    bar: 'bg-[#1C5232] border-t border-[#3E8058]',
-    swatch: 'bg-[#1C5232] border-[#0F311D]',
-    badge: 'bg-[#1C5232] border-[#0F311D] text-white',
-    avatar: 'bg-[#1C5232] border-[#0F311D] text-white',
+    bar: 'bg-[#1C5232] shadow-[inset_0_2px_4px_rgba(255,255,255,0.3),inset_0_-3px_5px_rgba(10,34,20,0.55)]',
+    swatch:
+      'bg-[#1C5232] shadow-[inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-2px_4px_rgba(10,34,20,0.55)]',
+    badge:
+      'bg-[#1C5232] text-white shadow-[0_4px_10px_-3px_rgba(28,82,50,0.45),inset_0_2px_3px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(10,34,20,0.55)]',
+    avatar:
+      'bg-[#1C5232] text-white shadow-[0_6px_12px_-4px_rgba(28,82,50,0.45),inset_0_3px_4px_rgba(255,255,255,0.28),inset_0_-4px_6px_rgba(10,34,20,0.55)]',
     label: 'Hired',
   },
   rejected: {
-    bar: 'bg-[#856B59] border-t border-[#A88F7D]',
-    swatch: 'bg-[#856B59] border-[#594538]',
-    badge: 'bg-[#856B59] border-[#594538] text-white',
-    avatar: 'bg-[#856B59] border-[#594538] text-white',
+    bar: 'bg-[#856B59] shadow-[inset_0_2px_4px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(68,52,41,0.45)]',
+    swatch:
+      'bg-[#856B59] shadow-[inset_0_2px_3px_rgba(255,255,255,0.28),inset_0_-2px_4px_rgba(68,52,41,0.45)]',
+    badge:
+      'bg-[#856B59] text-white shadow-[0_4px_10px_-3px_rgba(133,107,89,0.4),inset_0_2px_3px_rgba(255,255,255,0.25),inset_0_-3px_5px_rgba(68,52,41,0.45)]',
+    avatar:
+      'bg-[#856B59] text-white shadow-[0_6px_12px_-4px_rgba(133,107,89,0.4),inset_0_3px_4px_rgba(255,255,255,0.25),inset_0_-4px_6px_rgba(68,52,41,0.45)]',
     label: 'Rejected',
   },
 };
 
-const CARD_SURFACE =
-  'rounded-xl border border-[#D4C4AA] border-b-[3px] border-b-[#BCAE95] bg-[#FCF9F3] shadow-[inset_0_1px_0_#FFFFFF,0_4px_10px_rgba(61,30,16,0.06)]';
+const CLAY_CARD =
+  'rounded-3xl bg-[#FCF9F3] shadow-[0_14px_28px_-8px_rgba(61,30,16,0.12),inset_0_4px_8px_#FFFFFF,inset_0_-6px_12px_rgba(186,168,140,0.32)]';
+
+const CLAY_RECESSED =
+  'rounded-2xl bg-[#EAE0CE] shadow-[inset_0_4px_8px_rgba(61,30,16,0.15),inset_0_-2px_4px_#FFFFFF]';
 
 const DashboardSkeleton = () => (
   <div className="animate-pulse space-y-6">
     <div className="space-y-2">
-      <div className="h-8 w-80 rounded-lg bg-[#E4D8C3]" />
-      <div className="h-4 w-56 rounded bg-[#E4D8C3]" />
+      <div className="h-8 w-80 rounded-2xl bg-[#E4D8C3]" />
+      <div className="h-4 w-56 rounded-xl bg-[#E4D8C3]" />
     </div>
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
       {Array.from({ length: 4 }, (_, i) => (
-        <div key={i} className={`h-32 ${CARD_SURFACE}`} />
+        <div key={i} className={`h-36 ${CLAY_CARD}`} />
       ))}
     </div>
-    <div className={`h-32 ${CARD_SURFACE}`} />
+    <div className={`h-36 ${CLAY_CARD}`} />
     <div className="grid gap-6 lg:grid-cols-12">
-      <div className={`h-80 ${CARD_SURFACE} lg:col-span-7`} />
-      <div className={`h-80 ${CARD_SURFACE} lg:col-span-5`} />
+      <div className={`h-80 ${CLAY_CARD} lg:col-span-7`} />
+      <div className={`h-80 ${CLAY_CARD} lg:col-span-5`} />
     </div>
   </div>
 );
@@ -106,7 +130,7 @@ const ApplicationOverview = ({ statusDistribution }) => {
     }));
 
   return (
-    <section className={`${CARD_SURFACE} p-6 sm:p-7`}>
+    <section className={`${CLAY_CARD} p-6 sm:p-7`}>
       <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold tracking-tight text-[#3D1E10]">
@@ -116,35 +140,34 @@ const ApplicationOverview = ({ statusDistribution }) => {
             Stage distribution across all active openings
           </p>
         </div>
-        <span className="rounded-md border border-[#C9BBA3] bg-[#F3ECE0] px-3 py-1 text-sm font-bold tabular-nums text-[#3D1E10] shadow-[inset_0_1px_2px_rgba(61,30,16,0.08)]">
+        <span className="rounded-xl bg-[#F3ECE0] px-3.5 py-1.5 text-sm font-bold tabular-nums text-[#3D1E10] shadow-[inset_0_2px_4px_#FFFFFF,inset_0_-3px_6px_rgba(186,168,140,0.3)]">
           {total} {total === 1 ? 'applicant' : 'applicants'}
         </span>
       </div>
 
       {total === 0 ? (
-        <div className="rounded-lg border border-[#D4C4AA] bg-[#F3ECE0] p-6 text-center shadow-[inset_0_2px_4px_rgba(61,30,16,0.06)]">
+        <div className={`${CLAY_RECESSED} p-6 text-center`}>
           <p className="text-sm font-medium text-[#664939]">
             No applications received yet. Publish a job opening to start building your pipeline.
           </p>
         </div>
       ) : (
         <>
-          {/* Recessed skeuomorphic meter track */}
-          <div className="flex h-5 w-full overflow-hidden rounded-lg border border-[#C7B69C] bg-[#E8DEC9] p-1 shadow-[inset_0_2px_4px_rgba(61,30,16,0.18)]">
+          <div className={`flex h-6 w-full gap-1 overflow-hidden p-1.5 ${CLAY_RECESSED}`}>
             {segments.map(({ status, percentage, bar, label }) => (
               <div
                 key={status}
-                className={`${bar} first:rounded-l-sm last:rounded-r-sm transition-all duration-500`}
+                className={`${bar} rounded-xl transition-all duration-500`}
                 style={{ width: `${percentage}%` }}
                 title={`${label}: ${percentage}%`}
               />
             ))}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-2.5">
+          <div className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-2.5">
             {segments.map(({ status, count, percentage, swatch, label }) => (
-              <div key={status} className="inline-flex items-center gap-2 text-sm">
-                <span className={`h-3 w-3 rounded-xs border ${swatch} shadow-xs`} />
+              <div key={status} className="inline-flex items-center gap-2.5 text-sm">
+                <span className={`h-3.5 w-3.5 rounded-md ${swatch}`} />
                 <span className="font-semibold text-[#523324]">{label}</span>
                 <span className="font-bold tabular-nums text-[#3D1E10]">{count}</span>
                 <span className="tabular-nums text-[#856B59]">({percentage}%)</span>
@@ -161,8 +184,8 @@ const RecentApplicationsCard = ({ applications }) => {
   const navigate = useNavigate();
 
   return (
-    <section className={`flex flex-col ${CARD_SURFACE} lg:col-span-7`}>
-      <div className="flex items-center justify-between gap-2 border-b border-[#D4C4AA] px-6 py-5">
+    <section className={`flex flex-col ${CLAY_CARD} lg:col-span-7`}>
+      <div className="flex items-center justify-between gap-2 px-7 pt-6 pb-4">
         <div>
           <h2 className="text-lg font-bold tracking-tight text-[#3D1E10]">
             Recent Applications
@@ -171,7 +194,7 @@ const RecentApplicationsCard = ({ applications }) => {
         </div>
         <Link
           to="/company/applicants"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#C9BBA3] border-b-[3px] border-b-[#B09F84] bg-[#F5EFE4] px-3.5 py-2 text-sm font-bold text-[#3D1E10] shadow-[inset_0_1px_0_#FFFFFF] transition-all hover:bg-[#EDE4D3] active:translate-y-px active:border-b-2"
+          className="inline-flex items-center gap-1.5 rounded-2xl bg-[#FAF5EC] px-4 py-2 text-sm font-bold text-[#3D1E10] shadow-[0_6px_14px_-4px_rgba(61,30,16,0.14),inset_0_3px_5px_#FFFFFF,inset_0_-4px_8px_rgba(186,168,140,0.35)] transition-all hover:bg-[#F3ECE0] active:scale-[0.98]"
         >
           Manage all
           <ArrowRight className="h-4 w-4" />
@@ -183,7 +206,7 @@ const RecentApplicationsCard = ({ applications }) => {
           <p className="text-sm font-medium text-[#664939]">No applications received yet.</p>
         </div>
       ) : (
-        <div className="divide-y divide-[#E4D8C3]">
+        <div className="space-y-2.5 px-5 pb-6">
           {applications.map((app) => {
             const candidate = app.candidate || {};
             const fullName =
@@ -196,8 +219,10 @@ const RecentApplicationsCard = ({ applications }) => {
                 ? `${app.job.city}, ${app.job.district}`
                 : app.job?.district || app.job?.location || candidate.location;
             const stage = STATUS_STAGE[app.status] || {
-              badge: 'bg-[#856B59] border-[#594538] text-white',
-              avatar: 'bg-[#856B59] border-[#594538] text-white',
+              badge:
+                'bg-[#856B59] text-white shadow-[0_4px_10px_-3px_rgba(133,107,89,0.4),inset_0_2px_3px_rgba(255,255,255,0.25),inset_0_-3px_5px_rgba(68,52,41,0.45)]',
+              avatar:
+                'bg-[#856B59] text-white shadow-[0_6px_12px_-4px_rgba(133,107,89,0.4),inset_0_3px_4px_rgba(255,255,255,0.25),inset_0_-4px_6px_rgba(68,52,41,0.45)]',
               label: app.status || 'Pending',
             };
             const appliedDate = new Date(app.createdAt).toLocaleDateString('en-IN', {
@@ -208,18 +233,18 @@ const RecentApplicationsCard = ({ applications }) => {
             return (
               <div
                 key={app._id}
-                className="flex flex-col justify-between gap-3 px-6 py-4 transition-colors hover:bg-[#F5EFE4] sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-3 rounded-2xl bg-[#F5EFE4] px-4 py-3.5 shadow-[inset_0_3px_6px_#FFFFFF,inset_0_-4px_8px_rgba(186,168,140,0.28)] transition-all hover:bg-[#EFE6D5] sm:flex-row sm:items-center"
               >
                 <div className="flex min-w-0 items-center gap-4">
                   {candidate.avatar ? (
                     <img
                       src={resolveMediaUrl(candidate.avatar)}
                       alt={fullName}
-                      className="h-11 w-11 shrink-0 rounded-lg border-2 border-[#C9BBA3] object-cover shadow-xs"
+                      className="h-11 w-11 shrink-0 rounded-2xl object-cover shadow-[0_6px_12px_-4px_rgba(61,30,16,0.25)]"
                     />
                   ) : (
                     <div
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-b-2 text-sm font-bold shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] ${stage.avatar}`}
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-sm font-bold ${stage.avatar}`}
                     >
                       {getInitials(candidate.firstName, candidate.lastName)}
                     </div>
@@ -229,7 +254,7 @@ const RecentApplicationsCard = ({ applications }) => {
                     <div className="flex flex-wrap items-center gap-2.5">
                       <p className="truncate text-[15px] font-bold text-[#3D1E10]">{fullName}</p>
                       <span
-                        className={`inline-flex items-center rounded-md border border-b-2 px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] ${stage.badge}`}
+                        className={`inline-flex items-center rounded-lg px-2.5 py-0.5 text-[11px] font-bold tracking-wide uppercase ${stage.badge}`}
                       >
                         {stage.label}
                       </span>
@@ -250,11 +275,11 @@ const RecentApplicationsCard = ({ applications }) => {
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2.5">
                   {candidate.phone && (
                     <a
                       href={`tel:${candidate.phone}`}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#153F26] border-b-[3px] bg-[#25643E] px-3.5 text-sm font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_3px_rgba(61,30,16,0.16)] transition-all hover:bg-[#1D5232] active:translate-y-px active:border-b-2"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#25643E] px-3.5 text-sm font-bold text-white shadow-[0_6px_14px_-4px_rgba(37,100,62,0.45),inset_0_2px_4px_rgba(255,255,255,0.28),inset_0_-3px_6px_rgba(13,46,26,0.45)] transition-all hover:bg-[#1D5232] active:scale-[0.98]"
                     >
                       <Phone className="h-3.5 w-3.5" />
                       Call
@@ -269,7 +294,7 @@ const RecentApplicationsCard = ({ applications }) => {
                         state: { jobTitle: app.job?.title },
                       })
                     }
-                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[#1E0D06] border-b-[3px] bg-[#3D1E10] px-3.5 text-sm font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_3px_rgba(61,30,16,0.18)] transition-all hover:bg-[#2B140A] active:translate-y-px active:border-b-2 disabled:opacity-50"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-xl bg-[#3D1E10] px-3.5 text-sm font-bold text-white shadow-[0_6px_14px_-4px_rgba(61,30,16,0.4),inset_0_2px_4px_rgba(255,255,255,0.2),inset_0_-3px_6px_rgba(15,6,2,0.5)] transition-all hover:bg-[#2B140A] active:scale-[0.98] disabled:opacity-50"
                   >
                     Review
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -293,7 +318,7 @@ const MonthlyApplicationsChart = ({ monthlyData }) => {
   );
 
   return (
-    <section className={`flex flex-col ${CARD_SURFACE} p-6 sm:p-7 lg:col-span-5`}>
+    <section className={`flex flex-col ${CLAY_CARD} p-6 sm:p-7 lg:col-span-5`}>
       <div className="mb-4 flex items-baseline justify-between">
         <div>
           <h2 className="text-lg font-bold tracking-tight text-[#3D1E10]">Monthly Volume</h2>
@@ -309,7 +334,7 @@ const MonthlyApplicationsChart = ({ monthlyData }) => {
       </div>
 
       {monthlyData?.length > 0 && (
-        <div className="mb-4 flex items-center justify-between rounded-lg border border-[#C9BBA3] bg-[#F3ECE0] px-4 py-2.5 text-xs shadow-[inset_0_1px_3px_rgba(61,30,16,0.1)]">
+        <div className={`mb-4 flex items-center justify-between px-4 py-3 text-xs ${CLAY_RECESSED}`}>
           <div>
             <span className="font-medium text-[#664939]">6-month total: </span>
             <span className="font-bold tabular-nums text-[#3D1E10]">{totalVol}</span>
@@ -326,17 +351,17 @@ const MonthlyApplicationsChart = ({ monthlyData }) => {
       )}
 
       {!monthlyData?.length ? (
-        <div className="my-auto rounded-lg border border-[#D4C4AA] bg-[#F3ECE0] p-8 text-center shadow-[inset_0_2px_4px_rgba(61,30,16,0.06)]">
+        <div className={`${CLAY_RECESSED} my-auto p-8 text-center`}>
           <p className="text-sm font-medium text-[#664939]">
             Monthly chart appears once applications arrive.
           </p>
         </div>
       ) : (
-        <div className="relative mt-auto rounded-lg border border-[#C9BBA3] bg-[#EFE6D5] px-4 pt-6 pb-3 shadow-[inset_0_2px_5px_rgba(61,30,16,0.12)]">
+        <div className={`relative mt-auto px-4 pt-6 pb-4 ${CLAY_RECESSED}`}>
           <div className="relative flex h-48 items-end justify-between gap-2">
             {monthlyData.map((item, idx) => {
               const hasValue = item.count > 0;
-              const pct = hasValue ? Math.max((item.count / maxCount) * 100, 12) : 0;
+              const pct = hasValue ? Math.max((item.count / maxCount) * 100, 14) : 0;
               const label = item.month || item.label || `#${idx + 1}`;
               return (
                 <div
@@ -350,14 +375,14 @@ const MonthlyApplicationsChart = ({ monthlyData }) => {
                   >
                     {item.count}
                   </span>
-                  <div className="flex w-full flex-1 items-end justify-center border-b-2 border-[#C9BBA3]">
+                  <div className="flex w-full flex-1 items-end justify-center">
                     {hasValue ? (
                       <div
-                        className="w-9 rounded-t-md border border-[#660F15] border-t-[#C94A53] bg-[#9E1B24] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),2px_0_0_rgba(61,30,16,0.12)] transition-all duration-500 group-hover:bg-[#7B1219] sm:w-10"
+                        className="w-9 rounded-2xl bg-[#9E1B24] shadow-[0_6px_14px_-4px_rgba(158,27,36,0.45),inset_0_3px_6px_rgba(255,255,255,0.34),inset_0_-5px_8px_rgba(74,9,13,0.48)] transition-all duration-500 group-hover:bg-[#8A161E] sm:w-10"
                         style={{ height: `${pct}%` }}
                       />
                     ) : (
-                      <div className="h-[3px] w-9 bg-[#C9BBA3] sm:w-10" />
+                      <div className="h-2 w-9 rounded-xl bg-[#D4C4AA] shadow-[inset_0_1px_2px_#FFFFFF] sm:w-10" />
                     )}
                   </div>
                   <span className="truncate text-xs font-bold text-[#523324]">{label}</span>
@@ -430,7 +455,7 @@ const CompanyDashboard = () => {
         </div>
         <Link
           to="/company/applicants"
-          className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[#6E1017] border-b-[3px] bg-[#9E1B24] px-4 py-2.5 text-sm font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_2px_4px_rgba(61,30,16,0.18)] transition-all hover:bg-[#7B1219] active:translate-y-px active:border-b-2 sm:self-auto"
+          className="inline-flex items-center gap-1.5 self-start rounded-2xl bg-[#9E1B24] px-5 py-3 text-sm font-bold text-white shadow-[0_10px_20px_-6px_rgba(158,27,36,0.45),inset_0_3px_6px_rgba(255,255,255,0.32),inset_0_-5px_10px_rgba(74,9,13,0.45)] transition-all hover:bg-[#8A161E] active:scale-[0.98] sm:self-auto"
         >
           Review {pendingApplications} pending {pendingApplications === 1 ? 'applicant' : 'applicants'}
           <ArrowRight className="h-4 w-4" />
@@ -439,7 +464,7 @@ const CompanyDashboard = () => {
 
       {/* Ad Access Alert */}
       {!hasValidAdAccess(user) && (
-        <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#B86E1A] border-b-[3px] bg-[#FAF0DC] p-4 shadow-[inset_0_1px_0_#FFFFFF] sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-3 rounded-3xl bg-[#FAF0DC] p-5 shadow-[0_10px_22px_-8px_rgba(184,110,26,0.22),inset_0_4px_8px_#FFFFFF,inset_0_-5px_10px_rgba(212,175,112,0.35)] sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#995C0C]" />
             <div>
@@ -451,16 +476,16 @@ const CompanyDashboard = () => {
           </div>
           <Link
             to="/company/jobs/create"
-            className="shrink-0 rounded-lg border border-[#7A4708] border-b-[3px] bg-[#B86E1A] px-4 py-2 text-center text-xs font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-[#995C0C] active:translate-y-px active:border-b-2"
+            className="shrink-0 rounded-2xl bg-[#C4761C] px-4 py-2.5 text-center text-xs font-bold text-white shadow-[0_6px_14px_-4px_rgba(196,118,28,0.45),inset_0_2px_4px_rgba(255,255,255,0.32),inset_0_-3px_6px_rgba(110,60,8,0.45)] hover:bg-[#A66113] active:scale-[0.98]"
           >
             View Activation Steps
           </Link>
         </div>
       )}
 
-      {/* Skeuomorphic KPI Cards */}
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className={`${CARD_SURFACE} p-5 sm:p-6`}>
+      {/* Claymorphic KPI Cards */}
+      <section className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+        <div className={`${CLAY_CARD} p-6`}>
           <p className="text-xs font-bold tracking-wider text-[#664939] uppercase">
             Total Jobs
           </p>
@@ -470,7 +495,7 @@ const CompanyDashboard = () => {
           <p className="mt-2 text-sm font-medium text-[#856B59]">All posted openings</p>
         </div>
 
-        <div className={`${CARD_SURFACE} p-5 sm:p-6`}>
+        <div className={`${CLAY_CARD} p-6`}>
           <p className="text-xs font-bold tracking-wider text-[#664939] uppercase">
             Active Listings
           </p>
@@ -479,17 +504,17 @@ const CompanyDashboard = () => {
           </p>
           <p className="mt-2 inline-flex items-center gap-2 text-sm font-bold text-[#25643E]">
             <span
-              className={`h-2.5 w-2.5 rounded-xs border ${
+              className={`h-3 w-3 rounded-md ${
                 activeJobs > 0
-                  ? 'border-[#153F26] bg-[#25643E]'
-                  : 'border-[#856B59] bg-[#C9BBA3]'
+                  ? 'bg-[#25643E] shadow-[inset_0_2px_3px_rgba(255,255,255,0.35),inset_0_-2px_3px_rgba(13,46,26,0.5)]'
+                  : 'bg-[#C9BBA3]'
               }`}
             />
             {activeJobs > 0 ? `${activeJobs} live now` : 'None live'}
           </p>
         </div>
 
-        <div className={`${CARD_SURFACE} p-5 sm:p-6`}>
+        <div className={`${CLAY_CARD} p-6`}>
           <p className="text-xs font-bold tracking-wider text-[#664939] uppercase">
             Total Applicants
           </p>
@@ -503,10 +528,10 @@ const CompanyDashboard = () => {
 
         <Link
           to="/company/applicants"
-          className={`group rounded-xl p-5 transition-all sm:p-6 ${
+          className={`group rounded-3xl p-6 transition-all ${
             pendingApplications > 0
-              ? 'border border-[#660F15] border-b-[4px] border-b-[#3D060A] bg-[#8C1820] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_4px_10px_rgba(61,30,16,0.2)] hover:bg-[#7B1219] active:translate-y-px active:border-b-[3px]'
-              : `${CARD_SURFACE} text-[#3D1E10]`
+              ? 'bg-[#9E1B24] text-white shadow-[0_16px_30px_-8px_rgba(158,27,36,0.45),inset_0_4px_8px_rgba(255,255,255,0.32),inset_0_-6px_12px_rgba(74,9,13,0.48)] hover:bg-[#8A161E] active:scale-[0.98]'
+              : `${CLAY_CARD} text-[#3D1E10]`
           }`}
         >
           <p
@@ -540,13 +565,13 @@ const CompanyDashboard = () => {
       </div>
 
       {/* Quick Actions */}
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-5 sm:grid-cols-3">
         <Link
           to="/company/jobs"
-          className={`group flex items-center justify-between ${CARD_SURFACE} px-6 py-5 transition-all hover:bg-[#F5EFE4] active:translate-y-px`}
+          className={`group flex items-center justify-between ${CLAY_CARD} px-6 py-5 transition-all hover:bg-[#F5EFE4] active:scale-[0.99]`}
         >
           <div className="flex items-center gap-4">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#6E1017] border-b-2 bg-[#9E1B24] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#9E1B24] text-white shadow-[0_6px_14px_-4px_rgba(158,27,36,0.45),inset_0_3px_5px_rgba(255,255,255,0.32),inset_0_-4px_6px_rgba(74,9,13,0.45)]">
               <Briefcase className="h-5 w-5" />
             </span>
             <div>
@@ -561,10 +586,10 @@ const CompanyDashboard = () => {
 
         <Link
           to="/company/applicants"
-          className={`group flex items-center justify-between ${CARD_SURFACE} px-6 py-5 transition-all hover:bg-[#F5EFE4] active:translate-y-px`}
+          className={`group flex items-center justify-between ${CLAY_CARD} px-6 py-5 transition-all hover:bg-[#F5EFE4] active:scale-[0.99]`}
         >
           <div className="flex items-center gap-4">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#153F26] border-b-2 bg-[#25643E] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#25643E] text-white shadow-[0_6px_14px_-4px_rgba(37,100,62,0.45),inset_0_3px_5px_rgba(255,255,255,0.3),inset_0_-4px_6px_rgba(13,46,26,0.45)]">
               <Users className="h-5 w-5" />
             </span>
             <div>
@@ -581,10 +606,10 @@ const CompanyDashboard = () => {
 
         <Link
           to="/company/analytics"
-          className={`group flex items-center justify-between ${CARD_SURFACE} px-6 py-5 transition-all hover:bg-[#F5EFE4] active:translate-y-px`}
+          className={`group flex items-center justify-between ${CLAY_CARD} px-6 py-5 transition-all hover:bg-[#F5EFE4] active:scale-[0.99]`}
         >
           <div className="flex items-center gap-4">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#1E0D06] border-b-2 bg-[#3D1E10] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#3D1E10] text-white shadow-[0_6px_14px_-4px_rgba(61,30,16,0.4),inset_0_3px_5px_rgba(255,255,255,0.22),inset_0_-4px_6px_rgba(15,6,2,0.5)]">
               <BarChart3 className="h-5 w-5" />
             </span>
             <div>

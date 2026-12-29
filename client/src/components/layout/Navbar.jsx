@@ -349,7 +349,7 @@ const Navbar = () => {
             {isCompany && hasSidebar && (
               <Link
                 to="/company/jobs/create"
-                className="hidden items-center gap-1.5 rounded-lg border border-primary-800 border-b-[3px] bg-primary-600 px-3.5 py-2 text-xs font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_2px_4px_rgba(61,30,16,0.16)] transition-all hover:bg-primary-700 active:translate-y-px active:border-b-2 sm:inline-flex"
+                className="hidden items-center gap-1.5 rounded-2xl bg-[#9E1B24] px-4 py-2 text-xs font-bold text-white shadow-[0_8px_18px_-5px_rgba(158,27,36,0.45),inset_0_3px_5px_rgba(255,255,255,0.3),inset_0_-4px_8px_rgba(74,9,13,0.45)] transition-all hover:bg-[#8A161E] active:scale-[0.98] sm:inline-flex"
               >
                 + Post a Job
               </Link>
@@ -360,7 +360,7 @@ const Navbar = () => {
               type="button"
               onClick={handleToggleLanguage}
               aria-label="Toggle language"
-              className="inline-flex h-9 items-center rounded-lg border border-[#C9BBA3] border-b-[3px] border-b-[#B09F84] bg-[#F5EFE4] px-3 text-xs font-bold text-[#3D1E10] shadow-[inset_0_1px_0_#FFFFFF] transition-all hover:bg-[#EDE4D3] active:translate-y-px active:border-b-2"
+              className="inline-flex h-9 items-center rounded-2xl bg-[#FAF5EC] px-3.5 text-xs font-bold text-[#3D1E10] shadow-[0_6px_14px_-4px_rgba(61,30,16,0.14),inset_0_3px_5px_#FFFFFF,inset_0_-3px_6px_rgba(186,168,140,0.35)] transition-all hover:bg-[#F3ECE0] active:scale-[0.98]"
             >
               {isTa ? 'EN' : 'தமிழ்'}
             </button>
