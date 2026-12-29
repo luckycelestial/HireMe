@@ -92,7 +92,7 @@ export function JobCard({
     genderPref === 'female'
       ? { label: t('womenOnly'), icon: 'woman' as const, color: '#DB2777' }
       : genderPref === 'male'
-        ? { label: t('menOnly'), icon: 'man' as const, color: '#7C1D32' }
+        ? { label: t('menOnly'), icon: 'man' as const, color: '#9E1B24' }
         : { label: t('anyGender'), icon: 'people' as const, color: '#475569' };
 
   const JOB_TYPE_TA: Record<string, string> = {
@@ -135,7 +135,7 @@ export function JobCard({
               {companyName}
             </Text>
             {job.company?.verificationStatus === 'verified' && (
-              <Ionicons name="shield-checkmark" size={14} color="#7C1D32" />
+              <Ionicons name="shield-checkmark" size={14} color="#9E1B24" />
             )}
           </View>
         </View>
@@ -196,7 +196,7 @@ export function JobCard({
             openGoogleMaps();
           }}
         >
-          <Ionicons name="location-outline" size={26} color="#7C1D32" />
+          <Ionicons name="location-outline" size={26} color="#9E1B24" />
           <Text style={[styles.specValue, isTa && { fontFamily: TAMIL_FONTS.semibold }]} numberOfLines={2}>
             {locationLabel}
           </Text>
@@ -225,11 +225,11 @@ export function JobCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#FFFDF9',
+    backgroundColor: '#FAF6EE',
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#E8DFD1',
+    borderColor: '#DFD3BE',
     marginBottom: 14,
     gap: 12,
   },
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#F1F5F9',
     borderWidth: 1,
-    borderColor: '#E8DFD1',
+    borderColor: '#DFD3BE',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   },
   specBox: {
     flexDirection: 'row',
-    backgroundColor: '#FAF6EF',
+    backgroundColor: '#EFE6D5',
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#F1F5F9',
@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
   mapsLink: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#7C1D32',
+    color: '#9E1B24',
   },
   ctaRow: {
     flexDirection: 'row',
@@ -374,13 +374,13 @@ const styles = StyleSheet.create({
   callBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#FFFDF9',
+    color: '#FAF6EE',
   },
   waBtn: {
     flex: 1,
     height: 42,
     borderRadius: 12,
-    backgroundColor: '#FFFDF9',
+    backgroundColor: '#FAF6EE',
     borderWidth: 1,
     borderColor: '#CBD5E1',
     flexDirection: 'row',
