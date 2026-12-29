@@ -218,7 +218,7 @@ const MyJobsPage = () => {
                   <span>{label}</span>
                   <span
                     className={`rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${
-                      active ? 'bg-blue-50 text-blue-700' : 'text-slate-500'
+                      active ? 'bg-[#9E1B24] text-white' : 'text-slate-500'
                     }`}
                   >
                     {tabCounts[key] ?? 0}
@@ -252,13 +252,13 @@ const MyJobsPage = () => {
               }}
               placeholder="Search title, department, or area..."
               aria-label="Search my jobs"
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 pr-8 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-[#EFE6D8] pr-8 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:text-slate-700"
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-0.5 text-slate-500 hover:text-slate-700"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -276,7 +276,7 @@ const MyJobsPage = () => {
               }}
               placeholder="Filter location..."
               aria-label="Filter by location"
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-[#EFE6D8] pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -288,7 +288,7 @@ const MyJobsPage = () => {
                 setCurrentPage(1);
               }}
               aria-label="Filter by category"
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm font-medium text-slate-700 focus:border-blue-500 focus:bg-white focus:outline-none"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-[#EFE6D8] px-3 text-sm font-medium text-slate-700 focus:border-blue-500 focus:bg-white focus:outline-none"
             >
               <option value="">All Sectors</option>
               {TN_JOB_CATEGORIES.map((c) => (
@@ -308,7 +308,7 @@ const MyJobsPage = () => {
             className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors md:col-span-2 ${
               urgencyOnly
                 ? 'border-amber-300 bg-amber-50 text-amber-800'
-                : 'border-slate-200 bg-slate-50/70 text-slate-600 hover:bg-slate-100'
+                : 'border-slate-200 bg-[#EFE6D8] text-slate-600 hover:bg-slate-100'
             }`}
           >
             <Flame className={`h-3.5 w-3.5 ${urgencyOnly ? 'text-amber-600' : 'text-slate-400'}`} />
@@ -339,7 +339,7 @@ const MyJobsPage = () => {
           <div className="hidden clay-card overflow-hidden lg:block">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-bold tracking-wider text-slate-500 uppercase">
+                <tr className="border-b border-slate-200 bg-[#EFE6D8] text-xs font-bold tracking-wider text-slate-500 uppercase">
                   <th className="px-5 py-3.5">Job &amp; Wage</th>
                   <th className="px-4 py-3.5">Location</th>
                   <th className="px-4 py-3.5">Status</th>
@@ -360,7 +360,7 @@ const MyJobsPage = () => {
                       : job.district || job.location || 'Tamil Nadu';
 
                   return (
-                    <tr key={job._id} className="transition-colors hover:bg-slate-50/60">
+                    <tr key={job._id} className="transition-colors hover:bg-[#FAF5EC]">
                       <td className="px-5 py-4">
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
@@ -370,7 +370,7 @@ const MyJobsPage = () => {
                             {job.title}
                           </Link>
                           {job.isUrgent && (
-                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 uppercase">
+                            <span className="rounded bg-[#B87442] px-2 py-0.5 text-[10px] font-bold text-white uppercase">
                               Urgent
                             </span>
                           )}
@@ -402,9 +402,9 @@ const MyJobsPage = () => {
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-2.5">
                           <span
-                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${
+                            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold ${
                               job.isActive
-                                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                                ? 'bg-[#25643E] text-white shadow-[0_4px_10px_-3px_rgba(37,100,62,0.4),inset_0_2px_3px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(13,46,26,0.45)]'
                                 : 'bg-slate-100 text-slate-600'
                             }`}
                           >
@@ -433,7 +433,7 @@ const MyJobsPage = () => {
                       <td className="px-4 py-4">
                         <Link
                           to={`/company/jobs/${job._id}/applications`}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 tabular-nums hover:bg-blue-100"
+                          className="inline-flex items-center gap-1.5 rounded-lg clay-btn-cream px-2.5 py-1 text-xs font-bold tabular-nums"
                         >
                           <Users className="h-3.5 w-3.5" />
                           {job.applicationCount || 0}
@@ -497,9 +497,9 @@ const MyJobsPage = () => {
                     <div>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                          className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-bold ${
                             job.isActive
-                              ? 'bg-emerald-50 text-emerald-700'
+                              ? 'bg-[#25643E] text-white'
                               : 'bg-slate-100 text-slate-600'
                           }`}
                         >
@@ -511,7 +511,7 @@ const MyJobsPage = () => {
                           {job.isActive ? 'Live' : 'Paused'}
                         </span>
                         {job.isUrgent && (
-                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                          <span className="rounded bg-[#B87442] px-2 py-0.5 text-[10px] font-bold text-white">
                             URGENT
                           </span>
                         )}

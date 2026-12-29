@@ -234,7 +234,7 @@ const CompanyAnalyticsPage = () => {
               </p>
               <p className="mt-1 text-xs text-slate-500">Across all listings</p>
             </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#9E1B24] text-white">
               <FileText className="h-5 w-5" />
             </span>
           </div>
@@ -249,7 +249,7 @@ const CompanyAnalyticsPage = () => {
               </p>
               <p className="mt-1 text-xs text-slate-500">{totalJobs} jobs tracked</p>
             </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5C3A28] text-white">
               <BarChart3 className="h-5 w-5" />
             </span>
           </div>
@@ -264,7 +264,7 @@ const CompanyAnalyticsPage = () => {
               </p>
               <p className="mt-1 text-xs text-emerald-700 font-semibold">{hiredCount} hired</p>
             </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#25643E] text-white">
               <Percent className="h-5 w-5" />
             </span>
           </div>
@@ -283,7 +283,7 @@ const CompanyAnalyticsPage = () => {
                   : 'No completed hires yet'}
               </p>
             </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#B87442] text-white">
               <Clock className="h-5 w-5" />
             </span>
           </div>
@@ -327,7 +327,7 @@ const CompanyAnalyticsPage = () => {
                       ? ((job.applicationCount / job.views) * 100).toFixed(1)
                       : '0.0';
                   return (
-                    <tr key={job._id} className="hover:bg-slate-50/60">
+                    <tr key={job._id} className="hover:bg-[#FAF5EC]">
                       <td className="py-3.5 pr-4">
                         <div className="flex items-center gap-3">
                           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-700">
@@ -395,9 +395,9 @@ const CompanyAnalyticsPage = () => {
                   <span className="w-32 shrink-0 truncate text-xs font-bold text-slate-700 sm:text-sm">
                     {item.skill}
                   </span>
-                  <div className="h-7 flex-1 overflow-hidden rounded-full bg-slate-100">
+                  <div className="h-7 flex-1 overflow-hidden rounded-2xl bg-[#EFE6D8] shadow-[inset_0_3px_6px_rgba(61,30,16,0.12),inset_0_-2px_4px_#FFFFFF]">
                     <div
-                      className="flex h-full items-center rounded-full bg-linear-to-r from-blue-600 to-teal-500 px-3"
+                      className="flex h-full items-center rounded-xl bg-[#9E1B24] shadow-[inset_0_2px_4px_rgba(255,255,255,0.3),inset_0_-3px_5px_rgba(74,9,13,0.5)] px-3"
                       style={{ width: `${widthPct}%` }}
                     >
                       <span className="text-xs font-bold text-white tabular-nums">

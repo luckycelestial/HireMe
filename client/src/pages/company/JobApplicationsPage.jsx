@@ -32,12 +32,12 @@ import ApplicationDetailModal from '../../components/applications/ApplicationDet
 const ITEMS_PER_PAGE = 20;
 
 const PIPELINE_COLUMNS = [
-  { key: 'pending', label: 'New (Pending)', dot: 'bg-amber-500', headerBg: 'bg-amber-50 border-amber-200 text-amber-900' },
-  { key: 'reviewed', label: 'Reviewed', dot: 'bg-teal-500', headerBg: 'bg-teal-50 border-teal-200 text-teal-900' },
-  { key: 'shortlisted', label: 'Shortlisted', dot: 'bg-blue-600', headerBg: 'bg-blue-50 border-blue-200 text-blue-900' },
-  { key: 'interviewed', label: 'Interview Scheduled', dot: 'bg-indigo-600', headerBg: 'bg-indigo-50 border-indigo-200 text-indigo-900' },
-  { key: 'offered', label: 'Offered / Hired', keys: ['offered', 'hired'], dot: 'bg-emerald-600', headerBg: 'bg-emerald-50 border-emerald-200 text-emerald-900' },
-  { key: 'rejected', label: 'Rejected', dot: 'bg-rose-500', headerBg: 'bg-rose-50 border-rose-200 text-rose-900' },
+  { key: 'pending', label: 'New (Pending)', dot: 'bg-amber-500', headerBg: 'bg-[#B87442] text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.3),inset_0_-3px_5px_rgba(110,60,24,0.45)]' },
+  { key: 'reviewed', label: 'Reviewed', dot: 'bg-teal-500', headerBg: 'bg-[#5C3A28] text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.22),inset_0_-3px_5px_rgba(32,16,8,0.5)]' },
+  { key: 'shortlisted', label: 'Shortlisted', dot: 'bg-blue-600', headerBg: 'bg-[#9E1B24] text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.3),inset_0_-3px_5px_rgba(74,9,13,0.5)]' },
+  { key: 'interviewed', label: 'Interview Scheduled', dot: 'bg-indigo-600', headerBg: 'bg-[#3D1E10] text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.2),inset_0_-3px_5px_rgba(15,6,2,0.55)]' },
+  { key: 'offered', label: 'Offered / Hired', keys: ['offered', 'hired'], dot: 'bg-emerald-600', headerBg: 'bg-[#25643E] text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(13,46,26,0.5)]' },
+  { key: 'rejected', label: 'Rejected', dot: 'bg-rose-500', headerBg: 'bg-[#856B59] text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.25),inset_0_-3px_5px_rgba(68,52,41,0.45)]' },
 ];
 
 const SORT_OPTIONS = [
@@ -113,10 +113,10 @@ const CandidatePipelineCard = ({
           <img
             src={resolveMediaUrl(candidate.avatar)}
             alt={fullName}
-            className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover"
+            className="h-10 w-10 shrink-0 rounded-2xl object-cover shadow-xs"
           />
         ) : (
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-700">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#9E1B24] text-xs font-bold text-white shadow-[0_6px_12px_-4px_rgba(158,27,36,0.45),inset_0_3px_4px_rgba(255,255,255,0.3),inset_0_-4px_6px_rgba(74,9,13,0.5)]">
             {getInitials(candidate.firstName, candidate.lastName)}
           </div>
         )}
@@ -161,7 +161,7 @@ const CandidatePipelineCard = ({
               {candidate.skills.slice(0, 4).map((skill) => (
                 <span
                   key={skill}
-                  className="rounded-md bg-blue-50/70 px-2 py-0.5 text-[11px] font-semibold text-blue-700"
+                  className="rounded-md bg-[#9E1B24] text-white px-2 py-0.5 text-[11px] font-semibold text-blue-700"
                 >
                   {skill}
                 </span>
@@ -206,7 +206,7 @@ const CandidatePipelineCard = ({
                 type="button"
                 disabled={updating}
                 onClick={(e) => handleQuickAction(e, 'reviewed')}
-                className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-teal-50 px-2.5 text-xs font-bold text-teal-800 hover:bg-teal-100 disabled:opacity-50"
+                className="inline-flex min-h-8 items-center gap-1 rounded-lg clay-btn-cream px-2.5 text-xs font-bold disabled:opacity-50"
               >
                 Mark Reviewed
               </button>
@@ -217,7 +217,7 @@ const CandidatePipelineCard = ({
                 type="button"
                 disabled={updating}
                 onClick={(e) => handleQuickAction(e, 'shortlisted')}
-                className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-blue-50 px-2.5 text-xs font-bold text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+                className="inline-flex min-h-8 items-center gap-1 rounded-lg clay-btn-primary px-2.5 text-xs font-bold disabled:opacity-50"
               >
                 <CheckCircle2 className="h-3 w-3" />
                 Shortlist
@@ -229,7 +229,7 @@ const CandidatePipelineCard = ({
                 type="button"
                 disabled={updating}
                 onClick={(e) => handleQuickAction(e, 'rejected')}
-                className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-rose-50 px-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                className="inline-flex min-h-8 items-center gap-1 rounded-lg clay-btn-espresso px-2.5 text-xs font-bold disabled:opacity-50"
               >
                 <XCircle className="h-3 w-3" />
                 Reject
@@ -513,7 +513,7 @@ const JobApplicationsPage = () => {
                 }}
                 className={`rounded-xl border p-3 text-left transition-all ${
                   active
-                    ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-200'
+                    ? 'border-blue-600 bg-[#9E1B24] text-white ring-1 ring-blue-200'
                     : 'border-slate-200/80 bg-white hover:border-slate-300'
                 }`}
               >
@@ -624,7 +624,7 @@ const JobApplicationsPage = () => {
                   <span className={`h-2 w-2 rounded-full ${col.dot}`} />
                   {col.label}
                 </span>
-                <span className="rounded-md bg-white/80 px-2 py-0.5 tabular-nums">
+                <span className="rounded-md bg-[#FFFDF9] px-2 py-0.5 tabular-nums">
                   {col.items.length}
                 </span>
               </div>

@@ -1,91 +1,63 @@
-import {
-  Clock,
-  Eye,
-  Star,
-  Users,
-  Gift,
-  CheckCircle2,
-  XCircle,
-  MinusCircle,
-} from 'lucide-react';
-
-import { usePreferences } from '../../hooks/usePreferences';
-import { APPLICATION_STATUSES } from '../../utils/constants';
-
 const STATUS_CONFIG = {
   pending: {
-    bg: 'bg-amber-50 dark:bg-amber-950/30',
-    text: 'text-amber-700 dark:text-amber-400',
-    dot: 'bg-amber-500',
-    icon: Clock,
+    label: 'Pending',
+    cls: 'bg-[#B87442] text-white shadow-[0_4px_10px_-3px_rgba(184,116,66,0.4),inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-3px_5px_rgba(110,60,24,0.45)]',
   },
   reviewed: {
-    bg: 'bg-sky-50 dark:bg-sky-950/30',
-    text: 'text-sky-700 dark:text-sky-400',
-    dot: 'bg-sky-500',
-    icon: Eye,
+    label: 'Reviewed',
+    cls: 'bg-[#5C3A28] text-white shadow-[0_4px_10px_-3px_rgba(92,58,40,0.4),inset_0_2px_3px_rgba(255,255,255,0.22),inset_0_-3px_5px_rgba(32,16,8,0.5)]',
   },
   shortlisted: {
-    bg: 'bg-blue-50 dark:bg-blue-950/30',
-    text: 'text-blue-700 dark:text-blue-400',
-    dot: 'bg-blue-500',
-    icon: Star,
+    label: 'Shortlisted',
+    cls: 'bg-[#9E1B24] text-white shadow-[0_4px_10px_-3px_rgba(158,27,36,0.45),inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-3px_5px_rgba(74,9,13,0.5)]',
   },
   interviewed: {
-    bg: 'bg-indigo-50 dark:bg-indigo-950/30',
-    text: 'text-indigo-700 dark:text-indigo-400',
-    dot: 'bg-indigo-500',
-    icon: Users,
+    label: 'Interviewed',
+    cls: 'bg-[#3D1E10] text-white shadow-[0_4px_10px_-3px_rgba(61,30,16,0.4),inset_0_2px_3px_rgba(255,255,255,0.2),inset_0_-3px_5px_rgba(15,6,2,0.55)]',
   },
   offered: {
-    bg: 'bg-emerald-50 dark:bg-emerald-950/30',
-    text: 'text-emerald-700 dark:text-emerald-400',
-    dot: 'bg-emerald-500',
-    icon: Gift,
+    label: 'Offered',
+    cls: 'bg-[#7B1219] text-white shadow-[0_4px_10px_-3px_rgba(123,18,25,0.45),inset_0_2px_3px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(52,6,9,0.5)]',
   },
   hired: {
-    bg: 'bg-green-50 dark:bg-green-950/30',
-    text: 'text-green-700 dark:text-green-400',
-    dot: 'bg-green-500',
-    icon: CheckCircle2,
+    label: 'Hired',
+    cls: 'bg-[#25643E] text-white shadow-[0_4px_10px_-3px_rgba(37,100,62,0.45),inset_0_2px_3px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(13,46,26,0.5)]',
   },
   rejected: {
-    bg: 'bg-red-50 dark:bg-red-950/30',
-    text: 'text-red-700 dark:text-red-400',
-    dot: 'bg-red-500',
-    icon: XCircle,
+    label: 'Rejected',
+    cls: 'bg-[#856B59] text-white shadow-[0_4px_10px_-3px_rgba(133,107,89,0.4),inset_0_2px_3px_rgba(255,255,255,0.25),inset_0_-3px_5px_rgba(68,52,41,0.45)]',
   },
   withdrawn: {
-    bg: 'bg-slate-100 dark:bg-slate-800',
-    text: 'text-slate-600 dark:text-slate-400',
-    dot: 'bg-slate-400',
-    icon: MinusCircle,
+    label: 'Withdrawn',
+    cls: 'bg-[#9E8B7B] text-white shadow-[0_4px_10px_-3px_rgba(158,139,123,0.4),inset_0_2px_3px_rgba(255,255,255,0.25),inset_0_-3px_5px_rgba(95,78,64,0.4)]',
+  },
+  active: {
+    label: 'Active',
+    cls: 'bg-[#25643E] text-white shadow-[0_4px_10px_-3px_rgba(37,100,62,0.45),inset_0_2px_3px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(13,46,26,0.5)]',
+  },
+  closed: {
+    label: 'Closed',
+    cls: 'bg-[#856B59] text-white shadow-[0_4px_10px_-3px_rgba(133,107,89,0.4),inset_0_2px_3px_rgba(255,255,255,0.25),inset_0_-3px_5px_rgba(68,52,41,0.45)]',
   },
 };
 
 const SIZE_MAP = {
-  sm: 'px-2 py-0.5 text-xs gap-1',
-  md: 'px-2.5 py-1 text-sm gap-1.5',
+  sm: 'px-2 py-0.5 text-[11px]',
+  md: 'px-2.5 py-1 text-xs',
 };
 
-const StatusBadge = ({ status, size = 'sm' }) => {
-  const { language } = usePreferences();
-  const isTa = language === 'ta';
-  const config = STATUS_CONFIG[status] || STATUS_CONFIG.pending;
-  const Icon = config.icon;
-  const statusMeta = APPLICATION_STATUSES.find((s) => s.value === status);
-
-  const label =
-    (isTa ? statusMeta?.labelTa : statusMeta?.label) ||
-    status.charAt(0).toUpperCase() + status.slice(1);
+const StatusBadge = ({ status, size = 'md' }) => {
+  const key = (status || '').toLowerCase();
+  const config = STATUS_CONFIG[key] || {
+    label: status || 'Unknown',
+    cls: 'bg-[#856B59] text-white shadow-[0_4px_10px_-3px_rgba(133,107,89,0.4),inset_0_2px_3px_rgba(255,255,255,0.25),inset_0_-3px_5px_rgba(68,52,41,0.45)]',
+  };
 
   return (
     <span
-      aria-label={`Status: ${label}`}
-      className={`inline-flex items-center rounded-full font-medium ${config.bg} ${config.text} ${SIZE_MAP[size]}`}
+      className={`inline-flex items-center rounded-lg font-bold tracking-wide uppercase ${config.cls} ${SIZE_MAP[size]}`}
     >
-      <Icon className={size === 'sm' ? 'h-3 w-3' : 'h-3.5 w-3.5'} aria-hidden="true" />
-      {label}
+      {config.label}
     </span>
   );
 };

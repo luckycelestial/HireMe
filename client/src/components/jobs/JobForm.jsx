@@ -352,7 +352,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
   };
 
   const inputBase =
-    'w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/15 focus:outline-none';
+    'w-full rounded-xl border border-slate-200 bg-[#EFE6D8] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/15 focus:outline-none';
   const labelClass = 'mb-1.5 block text-xs font-bold tracking-wide text-slate-700 uppercase';
   const fieldError = (field) =>
     touched[field] && errors[field] ? (
@@ -425,14 +425,14 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                   onClick={() => goToStep(s.id)}
                   className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-all ${
                     active
-                      ? 'border-blue-600 bg-blue-50/70'
+                      ? 'border-blue-600 bg-[#9E1B24] text-white'
                       : completed
                         ? 'border-emerald-200 bg-emerald-50/50'
-                        : 'border-slate-100 bg-slate-50/60 hover:bg-slate-100'
+                        : 'border-slate-100 bg-[#FAF5EC] hover:bg-slate-100'
                   }`}
                 >
                   <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold ${
                       active
                         ? 'bg-blue-600 text-white'
                         : completed
@@ -538,7 +538,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                         onClick={() => handleChange('shift', sh.value)}
                         className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
                           form.shift === sh.value
-                            ? 'border-blue-600 bg-blue-50 text-blue-700'
+                            ? 'border-blue-600 bg-[#9E1B24] text-white'
                             : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                         }`}
                       >
@@ -549,7 +549,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                 </div>
 
                 <div className="flex items-end">
-                  <label className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs font-bold text-amber-900">
+                  <label className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-amber-200 bg-[#FAF0DC] px-3.5 py-2.5 text-xs font-bold text-amber-900">
                     <input
                       type="checkbox"
                       checked={form.isUrgent}
@@ -859,7 +859,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                 </div>
               </div>
 
-              <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-sm font-semibold text-emerald-900">
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-emerald-200 bg-[#E6EFE8] px-4 py-3 text-sm font-semibold text-emerald-900">
                 <input
                   type="checkbox"
                   checked={form.isFresherFriendly}
@@ -906,7 +906,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                   ].map((item) => (
                     <label
                       key={item.key}
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-800"
+                      className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-[#EFE6D8] px-3.5 py-2.5 text-sm font-medium text-slate-800"
                     >
                       <input
                         type="checkbox"
@@ -1088,7 +1088,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                 </div>
               )}
 
-              <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 text-xs text-blue-900">
+              <div className="rounded-xl border border-blue-200 bg-[#F9EAEB] p-4 text-xs text-blue-900">
                 <p className="font-bold">Description Preview</p>
                 <p className="mt-1 whitespace-pre-line leading-relaxed text-slate-700">
                   {form.description || 'No description entered yet.'}
@@ -1234,7 +1234,7 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3">
+              <div className="flex items-center gap-2 border-t border-slate-100 bg-[#EFE6D8] px-4 py-3">
                 <span className="inline-flex min-h-9 items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800">
                   Details
                 </span>
