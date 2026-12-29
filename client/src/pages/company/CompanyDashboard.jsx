@@ -279,6 +279,13 @@ const RecentApplicationsCard = ({ applications }) => {
                   {candidate.phone && (
                     <a
                       href={`tel:${candidate.phone}`}
+                      title={`Call ${candidate.phone}`}
+                      onClick={() => {
+                        if (navigator.clipboard?.writeText) {
+                          navigator.clipboard.writeText(candidate.phone).catch(() => {});
+                          toast.success(`Phone copied: ${candidate.phone}`);
+                        }
+                      }}
                       className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#25643E] px-3.5 text-sm font-bold text-white shadow-[0_6px_14px_-4px_rgba(37,100,62,0.45),inset_0_2px_4px_rgba(255,255,255,0.28),inset_0_-3px_6px_rgba(13,46,26,0.45)] transition-all hover:bg-[#1D5232] active:scale-[0.98]"
                     >
                       <Phone className="h-3.5 w-3.5" />
@@ -351,14 +358,14 @@ const MonthlyApplicationsChart = ({ monthlyData }) => {
       )}
 
       {!monthlyData?.length ? (
-        <div className={`${CLAY_RECESSED} my-auto p-8 text-center`}>
+        <div className={`${CLAY_RECESSED} flex flex-1 items-center justify-center p-8 text-center`}>
           <p className="text-sm font-medium text-[#664939]">
             Monthly chart appears once applications arrive.
           </p>
         </div>
       ) : (
-        <div className={`relative mt-auto px-4 pt-6 pb-4 ${CLAY_RECESSED}`}>
-          <div className="relative flex h-48 items-end justify-between gap-2">
+        <div className={`relative flex flex-1 flex-col justify-end px-4 pt-6 pb-4 ${CLAY_RECESSED}`}>
+          <div className="relative flex h-full min-h-56 items-end justify-between gap-2">
             {monthlyData.map((item, idx) => {
               const hasValue = item.count > 0;
               const pct = hasValue ? Math.max((item.count / maxCount) * 100, 14) : 0;
@@ -444,22 +451,13 @@ const CompanyDashboard = () => {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-xs font-bold tracking-wider text-[#856B59] uppercase">
-            {formattedDate}
-          </p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#3D1E10] sm:text-3xl">
-            Welcome back, {companyName}
-          </h1>
-        </div>
-        <Link
-          to="/company/applicants"
-          className="inline-flex items-center gap-1.5 self-start rounded-2xl bg-[#9E1B24] px-5 py-3 text-sm font-bold text-white shadow-[0_10px_20px_-6px_rgba(158,27,36,0.45),inset_0_3px_6px_rgba(255,255,255,0.32),inset_0_-5px_10px_rgba(74,9,13,0.45)] transition-all hover:bg-[#8A161E] active:scale-[0.98] sm:self-auto"
-        >
-          Review {pendingApplications} pending {pendingApplications === 1 ? 'applicant' : 'applicants'}
-          <ArrowRight className="h-4 w-4" />
-        </Link>
+      <div>
+        <p className="text-xs font-bold tracking-wider text-[#856B59] uppercase">
+          {formattedDate}
+        </p>
+        <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#3D1E10] sm:text-3xl">
+          Welcome back, {companyName}
+        </h1>
       </div>
 
       {/* Ad Access Alert */}
@@ -485,7 +483,10 @@ const CompanyDashboard = () => {
 
       {/* Claymorphic KPI Cards */}
       <section className="grid grid-cols-2 gap-5 lg:grid-cols-4">
-        <div className={`${CLAY_CARD} p-6`}>
+        <Link
+          to="/company/jobs"
+          className={`${CLAY_CARD} p-6 transition-all hover:-translate-y-0.5 hover:bg-[#FAF5EC] active:scale-[0.99]`}
+        >
           <p className="text-xs font-bold tracking-wider text-[#664939] uppercase">
             Total Jobs
           </p>
@@ -493,9 +494,12 @@ const CompanyDashboard = () => {
             {totalJobs}
           </p>
           <p className="mt-2 text-sm font-medium text-[#856B59]">All posted openings</p>
-        </div>
+        </Link>
 
-        <div className={`${CLAY_CARD} p-6`}>
+        <Link
+          to="/company/jobs"
+          className={`${CLAY_CARD} p-6 transition-all hover:-translate-y-0.5 hover:bg-[#FAF5EC] active:scale-[0.99]`}
+        >
           <p className="text-xs font-bold tracking-wider text-[#664939] uppercase">
             Active Listings
           </p>
@@ -512,9 +516,12 @@ const CompanyDashboard = () => {
             />
             {activeJobs > 0 ? `${activeJobs} live now` : 'None live'}
           </p>
-        </div>
+        </Link>
 
-        <div className={`${CLAY_CARD} p-6`}>
+        <Link
+          to="/company/applicants"
+          className={`${CLAY_CARD} p-6 transition-all hover:-translate-y-0.5 hover:bg-[#FAF5EC] active:scale-[0.99]`}
+        >
           <p className="text-xs font-bold tracking-wider text-[#664939] uppercase">
             Total Applicants
           </p>
@@ -524,7 +531,7 @@ const CompanyDashboard = () => {
           <p className="mt-2 text-sm font-medium text-[#856B59]">
             Across {totalJobs} {totalJobs === 1 ? 'opening' : 'openings'}
           </p>
-        </div>
+        </Link>
 
         <Link
           to="/company/applicants"
