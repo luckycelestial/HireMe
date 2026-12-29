@@ -17,13 +17,55 @@ import { getInitials, hasValidAdAccess, resolveMediaUrl } from '../../utils/help
 import { EXPERIENCE_LEVELS } from '../../utils/constants';
 
 const STATUS_STAGE = {
-  pending: { bar: 'bg-[#C27D38]', dot: 'bg-[#C27D38]', text: 'text-[#8E571E]', label: 'Pending' },
-  reviewed: { bar: 'bg-[#5A6B5C]', dot: 'bg-[#5A6B5C]', text: 'text-[#435245]', label: 'Reviewed' },
-  shortlisted: { bar: 'bg-primary-600', dot: 'bg-primary-600', text: 'text-primary-700', label: 'Shortlisted' },
-  interviewed: { bar: 'bg-slate-800', dot: 'bg-slate-800', text: 'text-slate-800', label: 'Interviewed' },
-  offered: { bar: 'bg-emerald-600', dot: 'bg-emerald-600', text: 'text-emerald-700', label: 'Offered' },
-  hired: { bar: 'bg-emerald-700', dot: 'bg-emerald-700', text: 'text-emerald-800', label: 'Hired' },
-  rejected: { bar: 'bg-slate-300', dot: 'bg-slate-400', text: 'text-slate-500', label: 'Rejected' },
+  pending: {
+    bar: 'bg-[#C27D38]',
+    dot: 'bg-[#C27D38]',
+    pill: 'border-amber-200/90 bg-amber-50 text-amber-800',
+    avatar: 'border-amber-200/80 bg-amber-50 text-amber-900',
+    label: 'Pending',
+  },
+  reviewed: {
+    bar: 'bg-[#4E7A65]',
+    dot: 'bg-[#4E7A65]',
+    pill: 'border-emerald-200/90 bg-emerald-50 text-emerald-800',
+    avatar: 'border-emerald-200/80 bg-emerald-50 text-emerald-900',
+    label: 'Reviewed',
+  },
+  shortlisted: {
+    bar: 'bg-primary-600',
+    dot: 'bg-primary-600',
+    pill: 'border-primary-200/90 bg-primary-50 text-primary-700',
+    avatar: 'border-primary-200/80 bg-primary-50 text-primary-800',
+    label: 'Shortlisted',
+  },
+  interviewed: {
+    bar: 'bg-slate-800',
+    dot: 'bg-slate-800',
+    pill: 'border-slate-300 bg-slate-100 text-slate-800',
+    avatar: 'border-slate-300 bg-slate-100 text-slate-800',
+    label: 'Interviewed',
+  },
+  offered: {
+    bar: 'bg-emerald-600',
+    dot: 'bg-emerald-600',
+    pill: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    avatar: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    label: 'Offered',
+  },
+  hired: {
+    bar: 'bg-emerald-700',
+    dot: 'bg-emerald-700',
+    pill: 'border-emerald-300 bg-emerald-100 text-emerald-900',
+    avatar: 'border-emerald-300 bg-emerald-100 text-emerald-900',
+    label: 'Hired',
+  },
+  rejected: {
+    bar: 'bg-slate-300',
+    dot: 'bg-slate-400',
+    pill: 'border-slate-200 bg-slate-100 text-slate-600',
+    avatar: 'border-slate-200 bg-slate-100 text-slate-600',
+    label: 'Rejected',
+  },
 };
 
 const DashboardSkeleton = () => (
@@ -147,7 +189,8 @@ const RecentApplicationsCard = ({ applications }) => {
                 : app.job?.district || app.job?.location || candidate.location;
             const stage = STATUS_STAGE[app.status] || {
               dot: 'bg-slate-400',
-              text: 'text-slate-600',
+              pill: 'border-slate-200 bg-slate-100 text-slate-600',
+              avatar: 'border-slate-200 bg-slate-100 text-slate-700',
               label: app.status || 'Pending',
             };
             const appliedDate = new Date(app.createdAt).toLocaleDateString('en-IN', {
@@ -168,22 +211,24 @@ const RecentApplicationsCard = ({ applications }) => {
                       className="h-11 w-11 shrink-0 rounded-full border border-slate-200 object-cover"
                     />
                   ) : (
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-slate-100 text-sm font-semibold text-slate-700">
+                    <div
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-sm font-bold ${stage.avatar}`}
+                    >
                       {getInitials(candidate.firstName, candidate.lastName)}
                     </div>
                   )}
 
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <p className="truncate text-[15px] font-semibold text-slate-950">{fullName}</p>
+                      <p className="truncate text-[15px] font-bold text-slate-950">{fullName}</p>
                       <span
-                        className={`inline-flex items-center gap-1.5 text-xs font-semibold ${stage.text}`}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${stage.pill}`}
                       >
-                        <span className={`h-2 w-2 rounded-full ${stage.dot}`} />
+                        <span className={`h-1.5 w-1.5 rounded-full ${stage.dot}`} />
                         {stage.label}
                       </span>
                     </div>
-                    <p className="mt-0.5 truncate text-sm text-slate-700">
+                    <p className="mt-0.5 truncate text-sm font-medium text-slate-700">
                       {app.job?.title || 'Job Opening'}
                     </p>
                     <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
@@ -203,9 +248,9 @@ const RecentApplicationsCard = ({ applications }) => {
                   {candidate.phone && (
                     <a
                       href={`tel:${candidate.phone}`}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-100"
                     >
-                      <Phone className="h-3.5 w-3.5 text-slate-500" />
+                      <Phone className="h-3.5 w-3.5" />
                       Call
                     </a>
                   )}
@@ -218,7 +263,7 @@ const RecentApplicationsCard = ({ applications }) => {
                         state: { jobTitle: app.job?.title },
                       })
                     }
-                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-800 transition-colors hover:border-primary-300 hover:text-primary-700 disabled:opacity-50"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-slate-900 px-3.5 text-sm font-semibold text-white transition-colors hover:bg-primary-700 disabled:opacity-50"
                   >
                     Review
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -235,12 +280,17 @@ const RecentApplicationsCard = ({ applications }) => {
 
 const MonthlyApplicationsChart = ({ monthlyData }) => {
   const maxCount = monthlyData?.length ? Math.max(...monthlyData.map((m) => m.count), 1) : 1;
+  const totalVol = monthlyData?.reduce((sum, m) => sum + (m.count || 0), 0) || 0;
+  const peakItem = monthlyData?.reduce(
+    (best, cur) => (cur.count > (best?.count ?? -1) ? cur : best),
+    null,
+  );
 
   return (
-    <section className="flex flex-col rounded-xl border border-slate-200/90 bg-white p-6 sm:p-7 lg:col-span-5">
+    <section className="flex flex-col rounded-xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-7 lg:col-span-5">
       <div className="mb-4 flex items-baseline justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-slate-950">Monthly Volume</h2>
+          <h2 className="text-lg font-bold tracking-tight text-slate-950">Monthly Volume</h2>
           <p className="mt-0.5 text-sm text-slate-500">Applications across recent months</p>
         </div>
         <Link
@@ -252,20 +302,37 @@ const MonthlyApplicationsChart = ({ monthlyData }) => {
         </Link>
       </div>
 
+      {monthlyData?.length > 0 && (
+        <div className="mb-2 flex items-center gap-6 rounded-lg border border-slate-200/70 bg-slate-50/70 px-4 py-2.5 text-xs">
+          <div>
+            <span className="text-slate-500">6-month total: </span>
+            <span className="font-bold tabular-nums text-slate-950">{totalVol}</span>
+          </div>
+          {peakItem && (
+            <div>
+              <span className="text-slate-500">Peak: </span>
+              <span className="font-bold tabular-nums text-primary-700">
+                {peakItem.count} ({peakItem.month || peakItem.label})
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
       {!monthlyData?.length ? (
         <div className="my-auto rounded-lg border border-dashed border-slate-200 bg-slate-50/50 p-8 text-center">
           <p className="text-sm text-slate-500">Monthly chart appears once applications arrive.</p>
         </div>
       ) : (
-        <div className="relative mt-auto pt-6">
+        <div className="relative mt-auto pt-4">
           {/* Subtle horizontal guide lines */}
-          <div className="pointer-events-none absolute inset-x-0 top-6 bottom-9 flex flex-col justify-between">
+          <div className="pointer-events-none absolute inset-x-0 top-4 bottom-9 flex flex-col justify-between">
             <div className="border-t border-dashed border-slate-200/70" />
             <div className="border-t border-dashed border-slate-200/70" />
             <div className="border-t border-slate-200" />
           </div>
 
-          <div className="relative flex h-60 items-end justify-between gap-2 pb-1">
+          <div className="relative flex h-52 items-end justify-between gap-2 pb-1">
             {monthlyData.map((item, idx) => {
               const hasValue = item.count > 0;
               const pct = hasValue ? Math.max((item.count / maxCount) * 100, 10) : 0;
@@ -350,19 +417,19 @@ const CompanyDashboard = () => {
 
   return (
     <div className="space-y-6">
-      {/* Editorial Header */}
-      <div className="flex flex-col justify-between gap-3 border-b border-slate-200/80 pb-5 sm:flex-row sm:items-end">
+      {/* Page Header */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
             {formattedDate}
           </p>
-          <h1 className="font-editorial mt-1 text-4xl tracking-tight text-slate-950 sm:text-[42px] sm:leading-tight">
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
             Welcome back, {companyName}
           </h1>
         </div>
         <Link
           to="/company/applicants"
-          className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-primary-700 hover:text-primary-900 sm:self-auto"
+          className="inline-flex items-center gap-1.5 self-start rounded-lg border border-primary-200 bg-primary-50 px-3.5 py-2 text-sm font-semibold text-primary-700 transition-colors hover:bg-primary-100 sm:self-auto"
         >
           Review {pendingApplications} pending {pendingApplications === 1 ? 'applicant' : 'applicants'}
           <ArrowRight className="h-4 w-4" />
@@ -390,26 +457,26 @@ const CompanyDashboard = () => {
         </div>
       )}
 
-      {/* Unified KPI Ledger Strip */}
-      <section className="grid grid-cols-2 divide-y divide-slate-200/80 rounded-xl border border-slate-200/90 bg-white lg:grid-cols-4 lg:divide-x lg:divide-y-0">
-        <div className="p-6 sm:p-7">
+      {/* KPI Cards with Clear Focal Hierarchy */}
+      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6">
           <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
             Total Jobs
           </p>
-          <p className="mt-2.5 text-4xl font-bold tracking-tight tabular-nums text-slate-950">
+          <p className="mt-2.5 text-4xl font-extrabold tracking-tight tabular-nums text-slate-950">
             {totalJobs}
           </p>
           <p className="mt-2 text-sm text-slate-500">All posted openings</p>
         </div>
 
-        <div className="p-6 sm:p-7">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6">
           <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
             Active Listings
           </p>
-          <p className="mt-2.5 text-4xl font-bold tracking-tight tabular-nums text-slate-950">
+          <p className="mt-2.5 text-4xl font-extrabold tracking-tight tabular-nums text-slate-950">
             {activeJobs}
           </p>
-          <p className="mt-2 inline-flex items-center gap-2 text-sm text-slate-600">
+          <p className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-emerald-700">
             <span
               className={`h-2 w-2 rounded-full ${
                 activeJobs > 0 ? 'bg-emerald-600' : 'bg-slate-300'
@@ -419,11 +486,11 @@ const CompanyDashboard = () => {
           </p>
         </div>
 
-        <div className="p-6 sm:p-7">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6">
           <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
             Total Applicants
           </p>
-          <p className="mt-2.5 text-4xl font-bold tracking-tight tabular-nums text-slate-950">
+          <p className="mt-2.5 text-4xl font-extrabold tracking-tight tabular-nums text-slate-950">
             {totalApplications}
           </p>
           <p className="mt-2 text-sm text-slate-500">
@@ -431,21 +498,33 @@ const CompanyDashboard = () => {
           </p>
         </div>
 
-        <div className="p-6 sm:p-7">
-          <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
-            Pending Review
-          </p>
+        <Link
+          to="/company/applicants"
+          className={`group rounded-xl p-5 shadow-xs transition-all sm:p-6 ${
+            pendingApplications > 0
+              ? 'bg-linear-to-br from-primary-600 to-primary-800 text-white hover:shadow-md'
+              : 'border border-slate-200/90 bg-white text-slate-950'
+          }`}
+        >
           <p
-            className={`mt-2.5 text-4xl font-bold tracking-tight tabular-nums ${
-              pendingApplications > 0 ? 'text-primary-700' : 'text-slate-950'
+            className={`text-xs font-semibold tracking-wider uppercase ${
+              pendingApplications > 0 ? 'text-primary-100' : 'text-slate-500'
             }`}
           >
+            Pending Review
+          </p>
+          <p className="mt-2.5 text-4xl font-extrabold tracking-tight tabular-nums">
             {pendingApplications}
           </p>
-          <p className="mt-2 text-sm text-slate-500">
+          <p
+            className={`mt-2 inline-flex items-center gap-1 text-sm font-medium ${
+              pendingApplications > 0 ? 'text-primary-100 group-hover:text-white' : 'text-slate-500'
+            }`}
+          >
             {pendingApplications > 0 ? 'Awaiting your decision' : 'All caught up'}
+            {pendingApplications > 0 && <ArrowRight className="h-3.5 w-3.5" />}
           </p>
-        </div>
+        </Link>
       </section>
 
       {/* Pipeline Overview */}
