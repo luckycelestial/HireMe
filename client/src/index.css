@@ -17,7 +17,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-white: #fcf9f3;
+  --color-white: #fffdf9;
 
   --color-primary-50: #f9eaeb;
   --color-primary-100: #f3d2d5;
@@ -40,9 +40,9 @@
   --color-blue-700: #6e1017;
   --color-blue-800: #570c11;
 
-  --color-slate-50: #f3ece0;
-  --color-slate-100: #ebe1cf;
-  --color-slate-200: #ddd0ba;
+  --color-slate-50: #f4ede2;
+  --color-slate-100: #ece3d4;
+  --color-slate-200: #dfd3c0;
   --color-slate-300: #cbbba0;
   --color-slate-400: #a28c76;
   --color-slate-500: #856b59;

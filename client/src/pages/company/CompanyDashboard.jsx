@@ -18,23 +18,23 @@ import { EXPERIENCE_LEVELS } from '../../utils/constants';
 
 const STATUS_STAGE = {
   pending: {
-    bar: 'bg-[#C4761C] shadow-[inset_0_2px_4px_rgba(255,255,255,0.35),inset_0_-3px_5px_rgba(110,60,8,0.45)]',
+    bar: 'bg-[#B87442] shadow-[inset_0_2px_4px_rgba(255,255,255,0.32),inset_0_-3px_5px_rgba(110,60,24,0.45)]',
     swatch:
-      'bg-[#C4761C] shadow-[inset_0_2px_3px_rgba(255,255,255,0.35),inset_0_-2px_4px_rgba(110,60,8,0.45)]',
+      'bg-[#B87442] shadow-[inset_0_2px_3px_rgba(255,255,255,0.32),inset_0_-2px_4px_rgba(110,60,24,0.45)]',
     badge:
-      'bg-[#C4761C] text-white shadow-[0_4px_10px_-3px_rgba(196,118,28,0.45),inset_0_2px_3px_rgba(255,255,255,0.32),inset_0_-3px_5px_rgba(110,60,8,0.45)]',
+      'bg-[#B87442] text-white shadow-[0_4px_10px_-3px_rgba(184,116,66,0.4),inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-3px_5px_rgba(110,60,24,0.45)]',
     avatar:
-      'bg-[#C4761C] text-white shadow-[0_6px_12px_-4px_rgba(196,118,28,0.45),inset_0_3px_4px_rgba(255,255,255,0.32),inset_0_-4px_6px_rgba(110,60,8,0.45)]',
+      'bg-[#B87442] text-white shadow-[0_6px_12px_-4px_rgba(184,116,66,0.4),inset_0_3px_4px_rgba(255,255,255,0.3),inset_0_-4px_6px_rgba(110,60,24,0.45)]',
     label: 'Pending',
   },
   reviewed: {
-    bar: 'bg-[#3D6B58] shadow-[inset_0_2px_4px_rgba(255,255,255,0.3),inset_0_-3px_5px_rgba(25,52,41,0.5)]',
+    bar: 'bg-[#5C3A28] shadow-[inset_0_2px_4px_rgba(255,255,255,0.22),inset_0_-3px_5px_rgba(32,16,8,0.5)]',
     swatch:
-      'bg-[#3D6B58] shadow-[inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-2px_4px_rgba(25,52,41,0.5)]',
+      'bg-[#5C3A28] shadow-[inset_0_2px_3px_rgba(255,255,255,0.22),inset_0_-2px_4px_rgba(32,16,8,0.5)]',
     badge:
-      'bg-[#3D6B58] text-white shadow-[0_4px_10px_-3px_rgba(61,107,88,0.45),inset_0_2px_3px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(25,52,41,0.5)]',
+      'bg-[#5C3A28] text-white shadow-[0_4px_10px_-3px_rgba(92,58,40,0.4),inset_0_2px_3px_rgba(255,255,255,0.22),inset_0_-3px_5px_rgba(32,16,8,0.5)]',
     avatar:
-      'bg-[#3D6B58] text-white shadow-[0_6px_12px_-4px_rgba(61,107,88,0.45),inset_0_3px_4px_rgba(255,255,255,0.28),inset_0_-4px_6px_rgba(25,52,41,0.5)]',
+      'bg-[#5C3A28] text-white shadow-[0_6px_12px_-4px_rgba(92,58,40,0.4),inset_0_3px_4px_rgba(255,255,255,0.22),inset_0_-4px_6px_rgba(32,16,8,0.5)]',
     label: 'Reviewed',
   },
   shortlisted: {
@@ -58,42 +58,42 @@ const STATUS_STAGE = {
     label: 'Interviewed',
   },
   offered: {
-    bar: 'bg-[#25643E] shadow-[inset_0_2px_4px_rgba(255,255,255,0.3),inset_0_-3px_5px_rgba(13,46,26,0.5)]',
+    bar: 'bg-[#7B1219] shadow-[inset_0_2px_4px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(52,6,9,0.5)]',
     swatch:
-      'bg-[#25643E] shadow-[inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-2px_4px_rgba(13,46,26,0.5)]',
+      'bg-[#7B1219] shadow-[inset_0_2px_3px_rgba(255,255,255,0.28),inset_0_-2px_4px_rgba(52,6,9,0.5)]',
     badge:
-      'bg-[#25643E] text-white shadow-[0_4px_10px_-3px_rgba(37,100,62,0.45),inset_0_2px_3px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(13,46,26,0.5)]',
+      'bg-[#7B1219] text-white shadow-[0_4px_10px_-3px_rgba(123,18,25,0.45),inset_0_2px_3px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(52,6,9,0.5)]',
     avatar:
-      'bg-[#25643E] text-white shadow-[0_6px_12px_-4px_rgba(37,100,62,0.45),inset_0_3px_4px_rgba(255,255,255,0.28),inset_0_-4px_6px_rgba(13,46,26,0.5)]',
+      'bg-[#7B1219] text-white shadow-[0_6px_12px_-4px_rgba(123,18,25,0.45),inset_0_3px_4px_rgba(255,255,255,0.28),inset_0_-4px_6px_rgba(52,6,9,0.5)]',
     label: 'Offered',
   },
   hired: {
-    bar: 'bg-[#1C5232] shadow-[inset_0_2px_4px_rgba(255,255,255,0.3),inset_0_-3px_5px_rgba(10,34,20,0.55)]',
+    bar: 'bg-[#5E0D13] shadow-[inset_0_2px_4px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(38,4,6,0.55)]',
     swatch:
-      'bg-[#1C5232] shadow-[inset_0_2px_3px_rgba(255,255,255,0.3),inset_0_-2px_4px_rgba(10,34,20,0.55)]',
+      'bg-[#5E0D13] shadow-[inset_0_2px_3px_rgba(255,255,255,0.28),inset_0_-2px_4px_rgba(38,4,6,0.55)]',
     badge:
-      'bg-[#1C5232] text-white shadow-[0_4px_10px_-3px_rgba(28,82,50,0.45),inset_0_2px_3px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(10,34,20,0.55)]',
+      'bg-[#5E0D13] text-white shadow-[0_4px_10px_-3px_rgba(94,13,19,0.45),inset_0_2px_3px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(38,4,6,0.55)]',
     avatar:
-      'bg-[#1C5232] text-white shadow-[0_6px_12px_-4px_rgba(28,82,50,0.45),inset_0_3px_4px_rgba(255,255,255,0.28),inset_0_-4px_6px_rgba(10,34,20,0.55)]',
+      'bg-[#5E0D13] text-white shadow-[0_6px_12px_-4px_rgba(94,13,19,0.45),inset_0_3px_4px_rgba(255,255,255,0.28),inset_0_-4px_6px_rgba(38,4,6,0.55)]',
     label: 'Hired',
   },
   rejected: {
-    bar: 'bg-[#856B59] shadow-[inset_0_2px_4px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(68,52,41,0.45)]',
+    bar: 'bg-[#9E8B7B] shadow-[inset_0_2px_4px_rgba(255,255,255,0.28),inset_0_-3px_5px_rgba(95,78,64,0.4)]',
     swatch:
-      'bg-[#856B59] shadow-[inset_0_2px_3px_rgba(255,255,255,0.28),inset_0_-2px_4px_rgba(68,52,41,0.45)]',
+      'bg-[#9E8B7B] shadow-[inset_0_2px_3px_rgba(255,255,255,0.28),inset_0_-2px_4px_rgba(95,78,64,0.4)]',
     badge:
-      'bg-[#856B59] text-white shadow-[0_4px_10px_-3px_rgba(133,107,89,0.4),inset_0_2px_3px_rgba(255,255,255,0.25),inset_0_-3px_5px_rgba(68,52,41,0.45)]',
+      'bg-[#9E8B7B] text-white shadow-[0_4px_10px_-3px_rgba(158,139,123,0.4),inset_0_2px_3px_rgba(255,255,255,0.25),inset_0_-3px_5px_rgba(95,78,64,0.4)]',
     avatar:
-      'bg-[#856B59] text-white shadow-[0_6px_12px_-4px_rgba(133,107,89,0.4),inset_0_3px_4px_rgba(255,255,255,0.25),inset_0_-4px_6px_rgba(68,52,41,0.45)]',
+      'bg-[#9E8B7B] text-white shadow-[0_6px_12px_-4px_rgba(158,139,123,0.4),inset_0_3px_4px_rgba(255,255,255,0.25),inset_0_-4px_6px_rgba(95,78,64,0.4)]',
     label: 'Rejected',
   },
 };
 
 const CLAY_CARD =
-  'rounded-3xl bg-[#FCF9F3] shadow-[0_14px_28px_-8px_rgba(61,30,16,0.12),inset_0_4px_8px_#FFFFFF,inset_0_-6px_12px_rgba(186,168,140,0.32)]';
+  'rounded-3xl bg-[#FFFDF9] shadow-[0_12px_26px_-8px_rgba(61,30,16,0.1),inset_0_4px_8px_#FFFFFF,inset_0_-5px_10px_rgba(210,194,170,0.28)]';
 
 const CLAY_RECESSED =
-  'rounded-2xl bg-[#EAE0CE] shadow-[inset_0_4px_8px_rgba(61,30,16,0.15),inset_0_-2px_4px_#FFFFFF]';
+  'rounded-2xl bg-[#EFE6D8] shadow-[inset_0_3px_7px_rgba(61,30,16,0.12),inset_0_-2px_4px_#FFFFFF]';
 
 const DashboardSkeleton = () => (
   <div className="animate-pulse space-y-6">
@@ -286,9 +286,9 @@ const RecentApplicationsCard = ({ applications }) => {
                           toast.success(`Phone copied: ${candidate.phone}`);
                         }
                       }}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#25643E] px-3.5 text-sm font-bold text-white shadow-[0_6px_14px_-4px_rgba(37,100,62,0.45),inset_0_2px_4px_rgba(255,255,255,0.28),inset_0_-3px_6px_rgba(13,46,26,0.45)] transition-all hover:bg-[#1D5232] active:scale-[0.98]"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#FAF5EC] px-3.5 text-sm font-bold text-[#3D1E10] shadow-[0_6px_14px_-4px_rgba(61,30,16,0.14),inset_0_3px_5px_#FFFFFF,inset_0_-3px_6px_rgba(186,168,140,0.32)] transition-all hover:bg-[#F3ECE0] active:scale-[0.98]"
                     >
-                      <Phone className="h-3.5 w-3.5" />
+                      <Phone className="h-3.5 w-3.5 text-[#9E1B24]" />
                       Call
                     </a>
                   )}
@@ -301,7 +301,7 @@ const RecentApplicationsCard = ({ applications }) => {
                         state: { jobTitle: app.job?.title },
                       })
                     }
-                    className="inline-flex min-h-9 items-center gap-1 rounded-xl bg-[#3D1E10] px-3.5 text-sm font-bold text-white shadow-[0_6px_14px_-4px_rgba(61,30,16,0.4),inset_0_2px_4px_rgba(255,255,255,0.2),inset_0_-3px_6px_rgba(15,6,2,0.5)] transition-all hover:bg-[#2B140A] active:scale-[0.98] disabled:opacity-50"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-xl bg-[#9E1B24] px-3.5 text-sm font-bold text-white shadow-[0_6px_14px_-4px_rgba(158,27,36,0.42),inset_0_2px_4px_rgba(255,255,255,0.28),inset_0_-3px_6px_rgba(74,9,13,0.45)] transition-all hover:bg-[#8A161E] active:scale-[0.98] disabled:opacity-50"
                   >
                     Review
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -506,11 +506,11 @@ const CompanyDashboard = () => {
           <p className="mt-2.5 text-4xl font-extrabold tracking-tight tabular-nums text-[#3D1E10]">
             {activeJobs}
           </p>
-          <p className="mt-2 inline-flex items-center gap-2 text-sm font-bold text-[#25643E]">
+          <p className="mt-2 inline-flex items-center gap-2 text-sm font-bold text-[#9E1B24]">
             <span
               className={`h-3 w-3 rounded-md ${
                 activeJobs > 0
-                  ? 'bg-[#25643E] shadow-[inset_0_2px_3px_rgba(255,255,255,0.35),inset_0_-2px_3px_rgba(13,46,26,0.5)]'
+                  ? 'bg-[#9E1B24] shadow-[inset_0_2px_3px_rgba(255,255,255,0.35),inset_0_-2px_3px_rgba(74,9,13,0.5)]'
                   : 'bg-[#C9BBA3]'
               }`}
             />
@@ -596,11 +596,11 @@ const CompanyDashboard = () => {
           className={`group flex items-center justify-between ${CLAY_CARD} px-6 py-5 transition-all hover:bg-[#F5EFE4] active:scale-[0.99]`}
         >
           <div className="flex items-center gap-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#25643E] text-white shadow-[0_6px_14px_-4px_rgba(37,100,62,0.45),inset_0_3px_5px_rgba(255,255,255,0.3),inset_0_-4px_6px_rgba(13,46,26,0.45)]">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#B87442] text-white shadow-[0_6px_14px_-4px_rgba(184,116,66,0.45),inset_0_3px_5px_rgba(255,255,255,0.3),inset_0_-4px_6px_rgba(110,60,24,0.45)]">
               <Users className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-base font-bold text-[#3D1E10] group-hover:text-[#25643E]">
+              <p className="text-base font-bold text-[#3D1E10] group-hover:text-[#9E1B24]">
                 Review Applicants
               </p>
               <p className="text-sm font-medium text-[#664939]">
@@ -608,7 +608,7 @@ const CompanyDashboard = () => {
               </p>
             </div>
           </div>
-          <ArrowRight className="h-4.5 w-4.5 text-[#856B59] transition-transform group-hover:translate-x-0.5 group-hover:text-[#25643E]" />
+          <ArrowRight className="h-4.5 w-4.5 text-[#856B59] transition-transform group-hover:translate-x-0.5 group-hover:text-[#9E1B24]" />
         </Link>
 
         <Link
