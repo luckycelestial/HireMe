@@ -20,7 +20,7 @@ import { COLORS, SPACING } from '../../constants/theme';
 import { jobService } from '../../services/job.service';
 import { useAuthStore } from '../../store/auth.store';
 import { usePreferencesStore } from '../../store/preferences.store';
-import { TAMIL_FONTS } from '../../constants/i18n';
+import { TAMIL_FONTS, translatePlace } from '../../constants/i18n';
 import { getKeywordSuggestions, resolveLocationAlias } from '../../utils/locationAliases';
 import { JobCard } from '../../components/JobCard';
 import { EmptyView, ErrorView, LoadingView } from '../../components/StateView';
@@ -470,7 +470,7 @@ export default function HomeScreen() {
                     />
                     <Text style={[styles.quickPillText, isUlloorActive && styles.quickPillTextActive]}>
                       {language === 'ta'
-                        ? `உள்ளூர் வேலை${userDist ? ` · ${userDist}` : ''}`
+                        ? `உள்ளூர் வேலை${userDist ? ` · ${translatePlace(userDist, 'ta')}` : ''}`
                         : `Nearby Jobs${userDist ? ` · ${userDist}` : ''}`}
                     </Text>
                   </Pressable>
@@ -621,7 +621,7 @@ export default function HomeScreen() {
                       onPress={() => setSelectedQualification(active ? '' : q.value)}
                     >
                       <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
-                        {q.label}
+                        {language === 'ta' ? q.labelTa : q.label}
                       </Text>
                     </Pressable>
                   );
@@ -677,7 +677,7 @@ export default function HomeScreen() {
                           }}
                         >
                           <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
-                            {d.name}
+                            {language === 'ta' ? d.nameTa || d.name : d.name}
                           </Text>
                         </Pressable>
                       );

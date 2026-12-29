@@ -20,7 +20,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { COLORS, TOUCH_MIN } from '../../constants/theme';
-import { TAMIL_FONTS } from '../../constants/i18n';
+import { localizeLocationLabel, TAMIL_FONTS, translatePlace } from '../../constants/i18n';
 import { API_BASE_URL } from '../../lib/api';
 import { useAuthStore } from '../../store/auth.store';
 import { usePreferencesStore } from '../../store/preferences.store';
@@ -309,10 +309,10 @@ export default function ProfileScreen() {
 
   const districtCitySubtitle =
     user?.city && user?.district
-      ? `${user.city}, ${user.district.toUpperCase()}`
+      ? `${translatePlace(user.city, language)}, ${translatePlace(user.district, language)}`
       : user?.district
-        ? user.district.toUpperCase()
-        : user?.location || 'Tamil Nadu';
+        ? translatePlace(user.district, language)
+        : translatePlace(user?.location || 'Tamil Nadu', language);
 
   const genderLabel =
     user?.gender === 'female'
@@ -346,10 +346,12 @@ export default function ProfileScreen() {
 
   const ageLabel = user?.age ? `${user.age}` : isTa ? 'வயது' : 'Age';
 
-  const locationDisplay =
-    user?.location ||
-    [user?.city, user?.district].filter(Boolean).join(', ') ||
-    (isTa ? 'இருப்பிடம் சேர்க்கப்படவில்லை' : 'Location not added yet');
+  const locationDisplay = localizeLocationLabel(
+    user?.city,
+    user?.district,
+    user?.location,
+    language
+  );
 
   const currentTitles = (
     Array.isArray(user?.preferredJobTitles) && user.preferredJobTitles.length > 0
@@ -643,7 +645,7 @@ export default function ProfileScreen() {
                     style={[styles.selectPill, active && styles.selectPillActive]}
                   >
                     <Text style={[styles.selectPillText, active && styles.selectPillTextActive]}>
-                      {q.label}
+                      {isTa ? q.labelTa : q.label}
                     </Text>
                   </Pressable>
                 );

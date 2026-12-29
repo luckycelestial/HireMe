@@ -2,7 +2,7 @@ import React from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../constants/theme';
-import { TAMIL_FONTS } from '../constants/i18n';
+import { localizeLocationLabel, TAMIL_FONTS } from '../constants/i18n';
 import { usePreferencesStore } from '../store/preferences.store';
 import type { Job } from '../types';
 
@@ -47,6 +47,18 @@ const QUAL_LABELS: Record<string, string> = {
   any: 'Any Qual.',
 };
 
+const QUAL_LABELS_TA: Record<string, string> = {
+  below_10th: '10ம் கீழ்',
+  'below-10th': '10ம் கீழ்',
+  '10th': '10ம் வகுப்பு',
+  '12th': '12ம் வகுப்பு',
+  iti: 'ஐ.டி.ஐ (ITI)',
+  diploma: 'டிப்ளமோ',
+  ug: 'பட்டதாரி',
+  pg: 'முதுகலை',
+  any: 'எந்த தகுதியும்',
+};
+
 export function JobCard({
   job,
   onPress,
@@ -69,12 +81,11 @@ export function JobCard({
     `${job.company?.firstName || ''} ${job.company?.lastName || ''}`.trim() ||
     t('localEmployer');
 
-  const locationLabel = job.district
-    ? `${job.city ? `${job.city}, ` : ''}${job.district}`
-    : job.location || 'Tamil Nadu';
+  const locationLabel = localizeLocationLabel(job.city, job.district, job.location, language);
 
-  const qualLabel =
-    QUAL_LABELS[job.qualification || 'any'] || job.qualification || 'Any Qual.';
+  const qualLabel = isTa
+    ? QUAL_LABELS_TA[job.qualification || 'any'] || job.qualification || 'எந்த தகுதியும்'
+    : QUAL_LABELS[job.qualification || 'any'] || job.qualification || 'Any Qual.';
 
   const genderPref = job.genderPreference || job.genderEligibility;
   const genderInfo =
