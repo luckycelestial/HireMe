@@ -14,14 +14,16 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600;700;800&display=swap"
           rel="stylesheet"
         />
         <style
           dangerouslySetInnerHTML={{
             __html: `
-              html, body, input, textarea, button, select {
-                font-family: 'NotoSansTamil_400Regular', 'Noto Sans Tamil', 'Lohit Tamil', system-ui, -apple-system, sans-serif;
+              html, body, input, textarea, button, select,
+              html body [class*="css-text"],
+              html body [class*="css-textinput"] {
+                font-family: 'Noto Sans Tamil', 'NotoSansTamil_400Regular', 'Lohit Tamil', system-ui, -apple-system, sans-serif;
               }
             `,
           }}

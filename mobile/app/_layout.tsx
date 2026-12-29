@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -30,6 +31,30 @@ function RootNavigationGuard() {
     NotoSansTamil_600SemiBold,
     NotoSansTamil_700Bold,
   });
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    if (!document.getElementById('hireme-noto-tamil-link')) {
+      const link = document.createElement('link');
+      link.id = 'hireme-noto-tamil-link';
+      link.rel = 'stylesheet';
+      link.href =
+        'https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600;700;800&display=swap';
+      document.head.appendChild(link);
+    }
+    if (!document.getElementById('hireme-tamil-font-fix')) {
+      const style = document.createElement('style');
+      style.id = 'hireme-tamil-font-fix';
+      style.textContent = `
+        html, body, input, textarea, button, select,
+        html body [class*="css-text"],
+        html body [class*="css-textinput"] {
+          font-family: 'Noto Sans Tamil', 'NotoSansTamil_400Regular', 'Lohit Tamil', system-ui, -apple-system, sans-serif;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+  }, []);
 
   useEffect(() => {
     loadSavedLanguage().then((saved) => {
