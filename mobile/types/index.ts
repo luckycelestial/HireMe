@@ -52,6 +52,7 @@ export interface JobContactOptions {
 export interface Job {
   _id: string;
   title: string;
+  titleTa?: string;
   slug: string;
   description: string;
   requirements?: string;
@@ -109,7 +110,7 @@ export interface Application {
   _id: string;
   job: Pick<
     Job,
-    '_id' | 'title' | 'slug' | 'location' | 'district' | 'city' | 'type' | 'salary' | 'company'
+    '_id' | 'title' | 'titleTa' | 'slug' | 'location' | 'district' | 'city' | 'type' | 'salary' | 'company'
   > | null;
   cvUrl?: string;
   coverLetter?: string;

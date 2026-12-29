@@ -11,6 +11,11 @@ const jobSchema = new mongoose.Schema(
       minlength: [3, 'Title must be at least 3 characters'],
       maxlength: [150, 'Title cannot exceed 150 characters'],
     },
+    titleTa: {
+      type: String,
+      trim: true,
+      maxlength: [200, 'Tamil title cannot exceed 200 characters'],
+    },
     slug: {
       type: String,
     },

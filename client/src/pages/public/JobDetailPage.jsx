@@ -317,7 +317,7 @@ const JobDetailPage = () => {
               <ChevronRight className="h-3.5 w-3.5" />
             </>
           )}
-          <span className="truncate font-medium text-slate-800">{job.title}</span>
+          <span className="truncate font-medium text-slate-800">{isTa && job.titleTa ? job.titleTa : job.title}</span>
         </nav>
 
         {/* Two-Column Editorial Architecture */}
@@ -361,7 +361,7 @@ const JobDetailPage = () => {
                   </div>
 
                   <h1 className="mt-2 text-2xl leading-tight font-extrabold tracking-tight text-slate-950 sm:text-3xl">
-                    {job.title}
+                    {isTa && job.titleTa ? job.titleTa : job.title}
                   </h1>
 
                   <p className="mt-3 text-xl font-extrabold tabular-nums text-emerald-700 sm:text-2xl">

@@ -39,6 +39,7 @@ const JobCard = ({
   const {
     _id,
     title,
+    titleTa,
     slug,
     company,
     location,
@@ -220,7 +221,7 @@ const JobCard = ({
           </div>
 
           <h3 className="mt-2 line-clamp-2 text-lg leading-snug font-bold tracking-tight text-slate-950 transition-colors group-hover:text-primary-700">
-            {title}
+            {isTa && titleTa ? titleTa : title}
           </h3>
         </Link>
 

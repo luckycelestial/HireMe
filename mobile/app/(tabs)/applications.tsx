@@ -127,7 +127,7 @@ export default function ApplicationsScreen() {
             >
               <View style={styles.row}>
                 <Text style={styles.title} numberOfLines={2}>
-                  {item.job?.title || 'Job Unavailable'}
+                  {isTa && item.job?.titleTa ? item.job.titleTa : (item.job?.title || 'Job Unavailable')}
                 </Text>
                 <View style={[styles.badge, { backgroundColor: badge.bg }]}>
                   <Text style={[styles.badgeText, { color: badge.text }]}>{t(item.status)}</Text>

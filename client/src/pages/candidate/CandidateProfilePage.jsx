@@ -506,15 +506,6 @@ const CandidateProfilePage = () => {
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-            {!isEditing && (
-              <Link
-                to="/candidate/applications"
-                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white transition-colors hover:bg-emerald-700"
-              >
-                <CheckCircle2 className="h-4 w-4" />
-                {isTa ? 'விண்ணப்பித்த வேலைகள்' : 'Applied Jobs'}
-              </Link>
-            )}
             {isEditing ? (
               <>
                 <button

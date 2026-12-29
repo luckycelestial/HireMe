@@ -113,6 +113,7 @@ const buildInitialState = (data) => {
   if (!data) return { ...INITIAL_STATE };
   return {
     title: data.title || '',
+    titleTa: data.titleTa || '',
     description: data.description || '',
     requirements: data.requirements || '',
     responsibilities: data.responsibilities || '',
@@ -477,6 +478,19 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                   className={inputBase}
                 />
                 {fieldError('title')}
+              </div>
+
+              <div>
+                <label htmlFor="titleTa" className={labelClass}>
+                  Tamil Job Title (Optional — auto-translated if blank)
+                </label>
+                <input
+                  id="titleTa"
+                  value={form.titleTa || ''}
+                  onChange={(e) => handleChange('titleTa', e.target.value)}
+                  placeholder="e.g. ஷோரூம் விற்பனை அதிகாரி (leave blank for automatic translation)"
+                  className={inputBase}
+                />
               </div>
 
               {/* Predefined Work Type Tags */}

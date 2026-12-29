@@ -112,12 +112,14 @@ export function JobCard({
     Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`);
   };
 
+  const displayTitle = isTa && job.titleTa ? job.titleTa : job.title;
+
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
       accessibilityRole="button"
-      accessibilityLabel={`${job.title} at ${companyName}`}
+      accessibilityLabel={`${displayTitle} at ${companyName}`}
     >
       {/* Band 1: Company Monogram + Title + Verified + Save Heart */}
       <View style={styles.headerRow}>
@@ -125,8 +127,8 @@ export function JobCard({
           <Text style={styles.monogramText}>{getInitials(companyName)}</Text>
         </View>
         <View style={styles.titleWrap}>
-          <Text style={styles.title} numberOfLines={2}>
-            {job.title}
+          <Text style={[styles.title, isTa && job.titleTa ? { fontFamily: TAMIL_FONTS.bold } : null]} numberOfLines={2}>
+            {displayTitle}
           </Text>
           <View style={styles.companyRow}>
             <Text style={styles.company} numberOfLines={1}>

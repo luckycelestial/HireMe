@@ -9,9 +9,11 @@ import createNotification from '../utils/createNotification.js';
 import { expandLocationTerms } from '../utils/tnData.js';
 import { getJobBloomFilter, invalidateJobBloomFilter } from '../utils/bloomFilter.js';
 import { buildDistrictHopMap, normalizeDistrictName, scoreJobProximity } from '../utils/tnGeo.js';
+import { translateJobTitleToTamil } from '../utils/translateTamil.js';
 
 const JOB_WRITABLE_FIELDS = [
   'title',
+  'titleTa',
   'description',
   'requirements',
   'responsibilities',
@@ -78,6 +80,9 @@ export const createJob = async (req, res, next) => {
 
     const data = pickFields(req.body, JOB_WRITABLE_FIELDS);
     data.company = req.user._id;
+    if (!data.titleTa && data.title) {
+      data.titleTa = await translateJobTitleToTamil(data.title);
+    }
 
     if (data.salary && data.salary.min != null && data.salary.max != null) {
       if (data.salary.max < data.salary.min) {
@@ -200,6 +205,7 @@ export const getAllJobs = async (req, res, next) => {
       const searchRegexes = terms.map((t) => new RegExp(escapeRegex(t), 'i'));
       const orConditions = searchRegexes.flatMap((rx) => [
         { title: rx },
+        { titleTa: rx },
         { description: rx },
         { location: rx },
         { district: rx },
@@ -619,6 +625,7 @@ export const getMyJobs = async (req, res, next) => {
       const rx = new RegExp(escapeRegex(req.query.search.trim()), 'i');
       filter.$or = [
         { title: rx },
+        { titleTa: rx },
         { location: rx },
         { district: rx },
         { city: rx },
@@ -688,6 +695,11 @@ export const updateJob = async (req, res, next) => {
     }
 
     const updates = pickFields(req.body, JOB_WRITABLE_FIELDS);
+    if (updates.title && !updates.titleTa && updates.title !== job.title) {
+      updates.titleTa = await translateJobTitleToTamil(updates.title);
+    } else if (!job.titleTa && (updates.title || job.title)) {
+      updates.titleTa = await translateJobTitleToTamil(updates.title || job.title);
+    }
 
     if (updates.salary && updates.salary.min != null && updates.salary.max != null) {
       if (updates.salary.max < updates.salary.min) {

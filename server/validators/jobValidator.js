@@ -18,6 +18,10 @@ export const createJobValidator = [
     .trim()
     .isLength({ min: 3, max: 150 }).withMessage('Title must be 3-150 characters')
     .escape(),
+  body('titleTa')
+    .optional({ values: 'falsy' })
+    .trim()
+    .isLength({ max: 200 }).withMessage('Tamil title cannot exceed 200 characters'),
   body('description')
     .notEmpty().withMessage('Job description is required')
     .trim()
@@ -147,6 +151,10 @@ export const updateJobValidator = [
     .trim()
     .isLength({ min: 3, max: 150 }).withMessage('Title must be 3-150 characters')
     .escape(),
+  body('titleTa')
+    .optional({ values: 'falsy' })
+    .trim()
+    .isLength({ max: 200 }).withMessage('Tamil title cannot exceed 200 characters'),
   body('description')
     .optional()
     .trim()

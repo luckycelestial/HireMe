@@ -124,7 +124,7 @@ export default function JobDetailScreen() {
       {/* Header Card */}
       <View style={styles.card}>
         <View style={styles.titleRow}>
-          <Text style={styles.title}>{job.title}</Text>
+          <Text style={styles.title}>{isTa && job.titleTa ? job.titleTa : job.title}</Text>
           {user?.role === 'candidate' && (
             <Pressable onPress={() => saveMutation.mutate()} hitSlop={10}>
               <Ionicons
