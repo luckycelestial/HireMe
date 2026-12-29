@@ -1,20 +1,23 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
   Plus,
   Eye,
   Pencil,
   Trash2,
-  FileText,
-  MoreHorizontal,
+  Users,
   ExternalLink,
   Briefcase,
+  MapPin,
+  Search,
+  X,
+  Flame,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import * as jobService from '../../api/jobService';
-import { JOB_TYPES } from '../../utils/constants';
-import { getJobTypeColor } from '../../utils/helpers';
-import SearchInput from '../../components/common/SearchInput';
+import useDebounce from '../../hooks/useDebounce';
+import { JOB_TYPES, TN_JOB_CATEGORIES } from '../../utils/constants';
+import { formatSalary } from '../../utils/helpers';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
 import Pagination from '../../components/common/Pagination';
 import ConfirmModal from '../../components/common/ConfirmModal';
@@ -26,137 +29,23 @@ const ITEMS_PER_PAGE = 10;
 const STATUS_TABS = [
   { key: 'all', label: 'All' },
   { key: 'active', label: 'Active' },
-  { key: 'inactive', label: 'Inactive' },
+  { key: 'inactive', label: 'Paused / Closed' },
 ];
-
-/* ─────────────────── Actions Dropdown ─────────────────── */
-
-const ActionsDropdown = ({ job, onEdit, onViewApplications, onDelete }) => {
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const handleClick = () => setOpen(false);
-    document.addEventListener('click', handleClick);
-    return () => document.removeEventListener('click', handleClick);
-  }, [open]);
-
-  return (
-    <div className="relative">
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen((prev) => !prev);
-        }}
-        className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-300"
-        aria-label="Actions"
-      >
-        <MoreHorizontal className="h-4 w-4" />
-      </button>
-
-      {open && (
-        <div className="absolute right-0 z-20 mt-1 w-48 rounded-lg border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-800">
-          <button
-            onClick={() => onEdit(job)}
-            className="flex w-full items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
-          >
-            <Pencil className="h-4 w-4" /> Edit
-          </button>
-          <button
-            onClick={() => onViewApplications(job)}
-            className="flex w-full items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
-          >
-            <FileText className="h-4 w-4" /> View Applications
-          </button>
-          <hr className="my-1 border-slate-200 dark:border-slate-700" />
-          <button
-            onClick={() => onDelete(job)}
-            className="flex w-full items-center gap-2 px-3 py-2 text-sm text-danger-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
-          >
-            <Trash2 className="h-4 w-4" /> Delete
-          </button>
-        </div>
-      )}
-    </div>
-  );
-};
-
-/* ─────────────────── Mobile Job Card ─────────────────── */
-
-const MobileJobCard = ({ job, onToggle, onEdit, onViewApplications, onDelete, togglingId }) => {
-  const isExpired = job.deadline && new Date(job.deadline) < new Date();
-  const jobType = JOB_TYPES.find((t) => t.value === job.type);
-
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
-      <div className="mb-3 flex items-start justify-between">
-        <div className="min-w-0 flex-1">
-          <Link
-            to={`/jobs/${job.slug}`}
-            className="flex items-center gap-1 text-sm font-semibold text-slate-900 hover:text-primary-600 dark:text-white dark:hover:text-primary-400"
-          >
-            {job.title}
-            <ExternalLink className="h-3 w-3 shrink-0" />
-          </Link>
-          <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${getJobTypeColor(job.type)}`}>
-            {jobType?.label || job.type}
-          </span>
-        </div>
-        <ActionsDropdown
-          job={job}
-          onEdit={onEdit}
-          onViewApplications={onViewApplications}
-          onDelete={onDelete}
-        />
-      </div>
-
-      <div className="mb-3 grid grid-cols-2 gap-2 text-xs text-slate-500 dark:text-slate-400">
-        <div>
-          <span className="font-medium text-slate-700 dark:text-slate-300">Applications: </span>
-          <Link
-            to={`/company/jobs/${job._id}/applications`}
-            className="font-semibold text-primary-600 hover:underline dark:text-primary-400"
-          >
-            {job.applicationCount || 0}
-          </Link>
-        </div>
-        <div>
-          <span className="font-medium text-slate-700 dark:text-slate-300">Views: </span>
-          {job.views || 0}
-        </div>
-        <div>
-          <span className="font-medium text-slate-700 dark:text-slate-300">Posted: </span>
-          {new Date(job.createdAt).toLocaleDateString()}
-        </div>
-        <div>
-          <span className="font-medium text-slate-700 dark:text-slate-300">Deadline: </span>
-          <span className={isExpired ? 'text-danger-600 dark:text-red-400' : ''}>
-            {job.deadline ? new Date(job.deadline).toLocaleDateString() : '—'}
-          </span>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-700">
-        <ToggleSwitch
-          checked={job.isActive}
-          onChange={() => onToggle(job._id)}
-          disabled={togglingId === job._id}
-          label={job.isActive ? 'Active' : 'Inactive'}
-        />
-      </div>
-    </div>
-  );
-};
-
-/* ─────────────────── Main Page ─────────────────── */
 
 const MyJobsPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
+  const debouncedSearch = useDebounce(searchQuery, 350);
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [locationFilter, setLocationFilter] = useState('');
+  const debouncedLocation = useDebounce(locationFilter, 350);
+  const [urgencyOnly, setUrgencyOnly] = useState(false);
+
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
@@ -166,22 +55,21 @@ const MyJobsPage = () => {
   const [deleting, setDeleting] = useState(false);
 
   const activeTab = searchParams.get('status') || 'all';
+  const urlSearch = searchParams.get('search') || '';
 
-  const counts = tabCounts;
+  useEffect(() => {
+    setSearchQuery(urlSearch);
+  }, [urlSearch]);
 
-  /* ── Client-side filtering by search query ── */
-  const filteredJobs = useMemo(() => {
-    if (!searchQuery.trim()) return jobs;
-    const q = searchQuery.toLowerCase();
-    return jobs.filter((j) => j.title.toLowerCase().includes(q));
-  }, [jobs, searchQuery]);
-
-  /* ── Fetch jobs ── */
   const fetchJobs = useCallback(async () => {
     setLoading(true);
     try {
       const params = { page: currentPage, limit: ITEMS_PER_PAGE };
       if (activeTab !== 'all') params.status = activeTab;
+      if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
+      if (categoryFilter) params.category = categoryFilter;
+      if (debouncedLocation.trim()) params.location = debouncedLocation.trim();
+      if (urgencyOnly) params.urgent = 'true';
 
       const data = await jobService.getMyJobs(params);
       const jobList = data.jobs || data.data || [];
@@ -190,41 +78,57 @@ const MyJobsPage = () => {
       setTotalItems(data.pagination?.total || data.total || data.totalJobs || 0);
 
       if (data.totalJobs !== undefined || data.activeJobs !== undefined) {
-        const all = data.totalJobs ?? data.pagination?.total ?? jobList.length;
+        const all = data.totalJobs ?? jobList.length;
         const active = data.activeJobs ?? jobList.filter((j) => j.isActive).length;
         const inactive = data.inactiveJobs ?? Math.max(0, all - active);
         setTabCounts({ all, active, inactive });
-      } else {
-        setTabCounts((prev) => ({ ...prev, [activeTab]: data.pagination?.total || jobList.length }));
       }
     } catch (error) {
-      toast.error(error.message || 'Failed to load jobs');
+      toast.error(error.message || 'Failed to load job listings');
     } finally {
       setLoading(false);
     }
-  }, [currentPage, activeTab]);
+  }, [
+    currentPage,
+    activeTab,
+    debouncedSearch,
+    categoryFilter,
+    debouncedLocation,
+    urgencyOnly,
+  ]);
 
   useEffect(() => {
     fetchJobs();
   }, [fetchJobs]);
 
-  /* ── Tab change ── */
   const handleTabChange = (tab) => {
-    setSearchParams(tab === 'all' ? {} : { status: tab });
+    const next = new URLSearchParams(searchParams);
+    if (tab === 'all') next.delete('status');
+    else next.set('status', tab);
+    setSearchParams(next);
     setCurrentPage(1);
   };
 
-  /* ── Toggle status (optimistic) ── */
   const handleToggle = async (id) => {
     setTogglingId(id);
     const original = [...jobs];
+    const target = jobs.find((j) => j._id === id);
     setJobs((prev) =>
       prev.map((j) => (j._id === id ? { ...j, isActive: !j.isActive } : j)),
     );
 
     try {
       await jobService.toggleJobStatus(id);
-      toast.success('Job status updated');
+      setTabCounts((prev) => {
+        if (!target) return prev;
+        const delta = target.isActive ? -1 : 1;
+        return {
+          ...prev,
+          active: Math.max(0, prev.active + delta),
+          inactive: Math.max(0, prev.inactive - delta),
+        };
+      });
+      toast.success(target?.isActive ? 'Listing paused' : 'Listing is now active');
     } catch (error) {
       setJobs(original);
       toast.error(error.message || 'Failed to update status');
@@ -233,15 +137,14 @@ const MyJobsPage = () => {
     }
   };
 
-  /* ── Delete ── */
   const handleDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
       await jobService.deleteJob(deleteTarget._id);
-      setJobs((prev) => prev.filter((j) => j._id !== deleteTarget._id));
-      toast.success(`"${deleteTarget.title}" deleted successfully`);
+      toast.success(`"${deleteTarget.title}" deleted`);
       setDeleteTarget(null);
+      fetchJobs();
     } catch (error) {
       toast.error(error.message || 'Failed to delete job');
     } finally {
@@ -249,7 +152,6 @@ const MyJobsPage = () => {
     }
   };
 
-  /* ── Navigation helpers ── */
   const handleEdit = (job) => {
     navigate(`/company/jobs/${job._id}/edit`, {
       state: { jobTitle: job.title, from: `${location.pathname}${location.search}` },
@@ -262,160 +164,315 @@ const MyJobsPage = () => {
     });
   };
 
+  const hasFilters = Boolean(
+    searchQuery || categoryFilter || locationFilter || urgencyOnly || activeTab !== 'all',
+  );
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setCategoryFilter('');
+    setLocationFilter('');
+    setUrgencyOnly(false);
+    setSearchParams({});
+    setCurrentPage(1);
+  };
+
   return (
     <div className="space-y-6">
-      {/* 1. Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-          My Job Listings
-        </h1>
+      {/* Header */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+            My Job Listings
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Manage open local positions, pause filled roles, and inspect incoming applicants.
+          </p>
+        </div>
         <Link
           to="/company/jobs/create"
-          className="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-700"
+          className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-blue-700 sm:self-auto"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-4.5 w-4.5" />
           Post New Job
         </Link>
       </div>
 
-      {/* 2. Status tabs */}
-      <div className="flex gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800/50">
-        {STATUS_TABS.map(({ key, label }) => (
+      {/* Status Tabs & Filters Toolbar */}
+      <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1.5 rounded-xl bg-slate-100 p-1">
+            {STATUS_TABS.map(({ key, label }) => {
+              const active = activeTab === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => handleTabChange(key)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-all sm:text-sm ${
+                    active
+                      ? 'bg-white text-slate-950 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <span>{label}</span>
+                  <span
+                    className={`rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${
+                      active ? 'bg-blue-50 text-blue-700' : 'text-slate-500'
+                    }`}
+                  >
+                    {tabCounts[key] ?? 0}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="text-xs font-bold text-blue-600 hover:text-blue-700"
+            >
+              Reset all filters
+            </button>
+          )}
+        </div>
+
+        {/* Search + Filter Dropdowns */}
+        <div className="grid gap-3 md:grid-cols-12">
+          <div className="relative md:col-span-5">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
+              placeholder="Search title, department, or area..."
+              aria-label="Search my jobs"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 pr-8 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:text-slate-700"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="relative md:col-span-3">
+            <MapPin className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={locationFilter}
+              onChange={(e) => {
+                setLocationFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              placeholder="Filter location..."
+              aria-label="Filter by location"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div className="md:col-span-2">
+            <select
+              value={categoryFilter}
+              onChange={(e) => {
+                setCategoryFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              aria-label="Filter by category"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm font-medium text-slate-700 focus:border-blue-500 focus:bg-white focus:outline-none"
+            >
+              <option value="">All Sectors</option>
+              {TN_JOB_CATEGORIES.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <button
-            key={key}
-            onClick={() => handleTabChange(key)}
-            className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === key
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
-                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+            type="button"
+            onClick={() => {
+              setUrgencyOnly((u) => !u);
+              setCurrentPage(1);
+            }}
+            className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors md:col-span-2 ${
+              urgencyOnly
+                ? 'border-amber-300 bg-amber-50 text-amber-800'
+                : 'border-slate-200 bg-slate-50/70 text-slate-600 hover:bg-slate-100'
             }`}
           >
-            {label}
-            <span className="ml-1.5 text-xs text-slate-400 dark:text-slate-500">
-              ({counts[key]})
-            </span>
+            <Flame className={`h-3.5 w-3.5 ${urgencyOnly ? 'text-amber-600' : 'text-slate-400'}`} />
+            Urgent Only
           </button>
-        ))}
+        </div>
       </div>
 
-      {/* 3. Search */}
-      <div className="max-w-md">
-        <SearchInput
-          value={searchQuery}
-          onChange={setSearchQuery}
-          placeholder="Search jobs by title..."
-        />
-      </div>
-
-      {/* 4. Content */}
+      {/* Listings */}
       {loading ? (
-        <SkeletonTable rows={5} columns={7} />
-      ) : filteredJobs.length === 0 && jobs.length === 0 ? (
+        <SkeletonTable rows={5} columns={6} />
+      ) : jobs.length === 0 ? (
         <EmptyState
           icon={Briefcase}
-          title="No job listings yet"
-          description="You haven't posted any jobs yet. Post your first job to start receiving applications."
-          actionLabel="Post Your First Job"
-          actionHref="/company/jobs/create"
-        />
-      ) : filteredJobs.length === 0 ? (
-        <EmptyState
-          icon={Briefcase}
-          title="No matching jobs"
-          description={`No jobs found matching "${searchQuery}". Try a different search term.`}
+          title={hasFilters ? 'No matching job listings' : 'No job listings yet'}
+          description={
+            hasFilters
+              ? 'Try clearing your search or status filter to view all postings.'
+              : 'Post your first Tamil Nadu job listing to start receiving direct applicants.'
+          }
+          actionLabel={hasFilters ? 'Clear Filters' : 'Post Your First Job'}
+          actionHref={hasFilters ? undefined : '/company/jobs/create'}
+          onAction={hasFilters ? resetFilters : undefined}
         />
       ) : (
         <>
-          {/* Desktop table */}
-          <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800 lg:block">
+          {/* Desktop Table */}
+          <div className="hidden overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm lg:block">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/80">
-                  <th className="px-4 py-3 font-medium text-slate-600 dark:text-slate-400">Job</th>
-                  <th className="px-4 py-3 font-medium text-slate-600 dark:text-slate-400">Type</th>
-                  <th className="px-4 py-3 font-medium text-slate-600 dark:text-slate-400">Applications</th>
-                  <th className="px-4 py-3 font-medium text-slate-600 dark:text-slate-400">Views</th>
-                  <th className="px-4 py-3 font-medium text-slate-600 dark:text-slate-400">Status</th>
-                  <th className="px-4 py-3 font-medium text-slate-600 dark:text-slate-400">Posted</th>
-                  <th className="px-4 py-3 font-medium text-slate-600 dark:text-slate-400">Deadline</th>
-                  <th className="px-4 py-3 font-medium text-slate-600 dark:text-slate-400">Actions</th>
+                <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-bold tracking-wider text-slate-500 uppercase">
+                  <th className="px-5 py-3.5">Job &amp; Wage</th>
+                  <th className="px-4 py-3.5">Location</th>
+                  <th className="px-4 py-3.5">Status</th>
+                  <th className="px-4 py-3.5">Views</th>
+                  <th className="px-4 py-3.5">Applicants</th>
+                  <th className="px-5 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-                {filteredJobs.map((job) => {
-                  const isExpired = job.deadline && new Date(job.deadline) < new Date();
+              <tbody className="divide-y divide-slate-100">
+                {jobs.map((job) => {
                   const jobType = JOB_TYPES.find((t) => t.value === job.type);
+                  const categoryLabel =
+                    TN_JOB_CATEGORIES.find((c) => c.value === job.category)?.label ||
+                    job.department;
+                  const displayLocation =
+                    job.city && job.district
+                      ? `${job.city}, ${job.district}`
+                      : job.district || job.location || 'Tamil Nadu';
 
                   return (
-                    <tr
-                      key={job._id}
-                      className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-750"
-                    >
-                      {/* Job title */}
-                      <td className="px-4 py-3">
-                        <Link
-                          to={`/jobs/${job.slug}`}
-                          className="flex items-center gap-1.5 font-medium text-slate-900 hover:text-primary-600 dark:text-white dark:hover:text-primary-400"
-                        >
-                          {job.title}
-                          <ExternalLink className="h-3 w-3 shrink-0 text-slate-400" />
-                        </Link>
+                    <tr key={job._id} className="transition-colors hover:bg-slate-50/60">
+                      <td className="px-5 py-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            to={`/jobs/${job.slug}`}
+                            className="font-bold text-slate-950 hover:text-blue-700"
+                          >
+                            {job.title}
+                          </Link>
+                          {job.isUrgent && (
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 uppercase">
+                              Urgent
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                          <span className="font-bold text-emerald-700 tabular-nums">
+                            {formatSalary(job.salary)}
+                          </span>
+                          <span>•</span>
+                          <span>{jobType?.label || job.type}</span>
+                          {categoryLabel && (
+                            <>
+                              <span>•</span>
+                              <span className="truncate">{categoryLabel}</span>
+                            </>
+                          )}
+                          <span>•</span>
+                          <span>Posted {new Date(job.createdAt).toLocaleDateString('en-IN')}</span>
+                        </div>
                       </td>
 
-                      {/* Type badge */}
-                      <td className="px-4 py-3">
-                        <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${getJobTypeColor(job.type)}`}>
-                          {jobType?.label || job.type}
+                      <td className="px-4 py-4 text-xs font-medium text-slate-600">
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                          {displayLocation}
                         </span>
                       </td>
 
-                      {/* Applications */}
-                      <td className="px-4 py-3">
-                        <Link
-                          to={`/company/jobs/${job._id}/applications`}
-                          className="font-semibold text-primary-600 hover:underline dark:text-primary-400"
-                        >
-                          {job.applicationCount || 0}
-                        </Link>
+                      <td className="px-4 py-4">
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${
+                              job.isActive
+                                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                                : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                job.isActive ? 'bg-emerald-600' : 'bg-slate-400'
+                              }`}
+                            />
+                            {job.isActive ? 'Live' : 'Paused'}
+                          </span>
+                          <ToggleSwitch
+                            checked={job.isActive}
+                            onChange={() => handleToggle(job._id)}
+                            disabled={togglingId === job._id}
+                          />
+                        </div>
                       </td>
 
-                      {/* Views */}
-                      <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
+                      <td className="px-4 py-4 text-xs font-semibold tabular-nums text-slate-600">
                         <span className="inline-flex items-center gap-1">
-                          <Eye className="h-3.5 w-3.5" />
+                          <Eye className="h-3.5 w-3.5 text-slate-400" />
                           {job.views || 0}
                         </span>
                       </td>
 
-                      {/* Toggle */}
-                      <td className="px-4 py-3">
-                        <ToggleSwitch
-                          checked={job.isActive}
-                          onChange={() => handleToggle(job._id)}
-                          disabled={togglingId === job._id}
-                        />
+                      <td className="px-4 py-4">
+                        <Link
+                          to={`/company/jobs/${job._id}/applications`}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 tabular-nums hover:bg-blue-100"
+                        >
+                          <Users className="h-3.5 w-3.5" />
+                          {job.applicationCount || 0}
+                        </Link>
                       </td>
 
-                      {/* Posted */}
-                      <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
-                        {new Date(job.createdAt).toLocaleDateString()}
-                      </td>
-
-                      {/* Deadline */}
-                      <td className="px-4 py-3">
-                        <span className={isExpired ? 'font-medium text-danger-600 dark:text-red-400' : 'text-slate-500 dark:text-slate-400'}>
-                          {job.deadline ? new Date(job.deadline).toLocaleDateString() : '—'}
-                        </span>
-                      </td>
-
-                      {/* Actions */}
-                      <td className="px-4 py-3">
-                        <ActionsDropdown
-                          job={job}
-                          onEdit={handleEdit}
-                          onViewApplications={handleViewApplications}
-                          onDelete={setDeleteTarget}
-                        />
+                      <td className="px-5 py-4 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleViewApplications(job)}
+                            className="rounded-lg bg-slate-950 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-blue-700"
+                          >
+                            View Applicants
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleEdit(job)}
+                            title="Edit Post"
+                            className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 hover:text-slate-950"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <Link
+                            to={`/jobs/${job.slug}`}
+                            title="Public Listing"
+                            className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 hover:text-slate-950"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(job)}
+                            title="Delete"
+                            className="rounded-lg border border-slate-200 p-1.5 text-rose-600 hover:border-rose-200 hover:bg-rose-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -424,22 +481,102 @@ const MyJobsPage = () => {
             </table>
           </div>
 
-          {/* Mobile cards */}
+          {/* Mobile Cards */}
           <div className="space-y-3 lg:hidden">
-            {filteredJobs.map((job) => (
-              <MobileJobCard
-                key={job._id}
-                job={job}
-                onToggle={handleToggle}
-                onEdit={handleEdit}
-                onViewApplications={handleViewApplications}
-                onDelete={setDeleteTarget}
-                togglingId={togglingId}
-              />
-            ))}
+            {jobs.map((job) => {
+              const displayLocation =
+                job.city && job.district
+                  ? `${job.city}, ${job.district}`
+                  : job.district || job.location || 'Tamil Nadu';
+              return (
+                <article
+                  key={job._id}
+                  className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                            job.isActive
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              job.isActive ? 'bg-emerald-600' : 'bg-slate-400'
+                            }`}
+                          />
+                          {job.isActive ? 'Live' : 'Paused'}
+                        </span>
+                        {job.isUrgent && (
+                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                            URGENT
+                          </span>
+                        )}
+                      </div>
+                      <Link
+                        to={`/jobs/${job.slug}`}
+                        className="mt-1.5 block text-base font-bold text-slate-950"
+                      >
+                        {job.title}
+                      </Link>
+                      <p className="mt-0.5 text-sm font-extrabold text-emerald-700">
+                        {formatSalary(job.salary)}
+                      </p>
+                    </div>
+                    <ToggleSwitch
+                      checked={job.isActive}
+                      onChange={() => handleToggle(job._id)}
+                      disabled={togglingId === job._id}
+                    />
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="h-3.5 w-3.5" />
+                      {displayLocation}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Eye className="h-3.5 w-3.5" />
+                      {job.views || 0} views
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-bold text-blue-700">
+                      <Users className="h-3.5 w-3.5" />
+                      {job.applicationCount || 0} applicants
+                    </span>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => handleViewApplications(job)}
+                      className="min-h-9 flex-1 rounded-xl bg-slate-950 px-3 text-xs font-bold text-white"
+                    >
+                      View Applicants
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleEdit(job)}
+                      className="min-h-9 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-700"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(job)}
+                      aria-label="Delete job"
+                      className="min-h-9 rounded-xl border border-rose-200 px-3 text-xs font-bold text-rose-600"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
           </div>
 
-          {/* 7. Pagination */}
           {totalPages > 1 && (
             <Pagination
               currentPage={currentPage}
@@ -452,13 +589,12 @@ const MyJobsPage = () => {
         </>
       )}
 
-      {/* 6. Delete confirmation modal */}
       <ConfirmModal
         isOpen={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
         title={`Delete "${deleteTarget?.title}"?`}
-        message={`This will permanently delete this job listing and remove ${deleteTarget?.applicationCount || 0} associated application(s). This action cannot be undone.`}
+        message={`This permanently removes the job posting and ${deleteTarget?.applicationCount || 0} application(s).`}
         confirmText="Delete Job"
         variant="danger"
         isLoading={deleting}

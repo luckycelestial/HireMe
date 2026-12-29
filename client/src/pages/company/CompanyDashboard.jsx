@@ -2,374 +2,302 @@ import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Briefcase,
-  CheckCircle,
+  CheckCircle2,
   FileText,
   Clock,
   PlusCircle,
   ArrowRight,
   AlertTriangle,
+  MapPin,
+  Phone,
+  Users,
+  BarChart3,
+  ExternalLink,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
 import * as userService from '../../api/userService';
-import StatCard from '../../components/common/StatCard';
 import StatusBadge from '../../components/common/StatusBadge';
 import { getInitials, hasValidAdAccess, resolveMediaUrl } from '../../utils/helpers';
+import { EXPERIENCE_LEVELS } from '../../utils/constants';
 
-const APPLICATION_STATUS_COLORS = {
-  pending: { bg: 'bg-amber-400', label: 'Pending' },
-  reviewed: { bg: 'bg-sky-400', label: 'Reviewed' },
-  shortlisted: { bg: 'bg-blue-500', label: 'Shortlisted' },
-  interviewed: { bg: 'bg-indigo-500', label: 'Interviewed' },
-  offered: { bg: 'bg-emerald-500', label: 'Offered' },
-  hired: { bg: 'bg-green-500', label: 'Hired' },
-  rejected: { bg: 'bg-red-400', label: 'Rejected' },
+const STATUS_SEGMENT_STYLE = {
+  pending: { bg: 'bg-amber-500', pill: 'bg-amber-50 text-amber-800 border-amber-200', label: 'Pending' },
+  reviewed: { bg: 'bg-teal-600', pill: 'bg-teal-50 text-teal-800 border-teal-200', label: 'Reviewed' },
+  shortlisted: { bg: 'bg-blue-600', pill: 'bg-blue-50 text-blue-800 border-blue-200', label: 'Shortlisted' },
+  interviewed: { bg: 'bg-indigo-600', pill: 'bg-indigo-50 text-indigo-800 border-indigo-200', label: 'Interviewed' },
+  offered: { bg: 'bg-emerald-500', pill: 'bg-emerald-50 text-emerald-800 border-emerald-200', label: 'Offered' },
+  hired: { bg: 'bg-emerald-700', pill: 'bg-emerald-50 text-emerald-900 border-emerald-200', label: 'Hired' },
+  rejected: { bg: 'bg-rose-400', pill: 'bg-rose-50 text-rose-800 border-rose-200', label: 'Rejected' },
 };
 
-/* ─────────────────── Skeleton Loader ─────────────────── */
+const AVATAR_TONES = [
+  'bg-blue-100 text-blue-800',
+  'bg-teal-100 text-teal-800',
+  'bg-amber-100 text-amber-800',
+  'bg-indigo-100 text-indigo-800',
+  'bg-emerald-100 text-emerald-800',
+];
 
 const DashboardSkeleton = () => (
-  <div className="animate-pulse space-y-8">
-    {/* Welcome skeleton */}
+  <div className="animate-pulse space-y-6">
     <div className="space-y-2">
-      <div className="h-7 w-72 rounded bg-slate-200 dark:bg-slate-700" />
-      <div className="h-4 w-56 rounded bg-slate-200 dark:bg-slate-700" />
+      <div className="h-7 w-72 rounded bg-slate-200" />
+      <div className="h-4 w-56 rounded bg-slate-200" />
     </div>
-
-    {/* Stats grid skeleton */}
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {Array.from({ length: 4 }, (_, i) => (
-        <div
-          key={i}
-          className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800"
-        >
-          <div className="flex items-start justify-between">
-            <div className="flex-1 space-y-3">
-              <div className="h-4 w-24 rounded bg-slate-200 dark:bg-slate-700" />
-              <div className="h-7 w-16 rounded bg-slate-200 dark:bg-slate-700" />
-            </div>
-            <div className="h-10 w-10 rounded-lg bg-slate-200 dark:bg-slate-700" />
-          </div>
-        </div>
+        <div key={i} className="h-32 rounded-2xl border border-slate-200 bg-white p-5" />
       ))}
     </div>
-
-    {/* Application overview skeleton */}
-    <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-      <div className="mb-4 h-5 w-44 rounded bg-slate-200 dark:bg-slate-700" />
-      <div className="h-6 w-full rounded-full bg-slate-200 dark:bg-slate-700" />
-      <div className="mt-3 flex gap-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="h-3 w-16 rounded bg-slate-200 dark:bg-slate-700" />
-        ))}
-      </div>
-    </div>
-
-    {/* Recent applications skeleton */}
-    <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-      <div className="mb-4 flex items-center justify-between">
-        <div className="h-5 w-40 rounded bg-slate-200 dark:bg-slate-700" />
-        <div className="h-4 w-16 rounded bg-slate-200 dark:bg-slate-700" />
-      </div>
-      <div className="space-y-3">
-        {Array.from({ length: 5 }, (_, i) => (
-          <div key={i} className="flex items-center gap-3 rounded-lg border border-slate-100 p-3 dark:border-slate-700">
-            <div className="h-9 w-9 rounded-full bg-slate-200 dark:bg-slate-700" />
-            <div className="flex-1 space-y-2">
-              <div className="h-4 w-32 rounded bg-slate-200 dark:bg-slate-700" />
-              <div className="h-3 w-24 rounded bg-slate-200 dark:bg-slate-700" />
-            </div>
-            <div className="h-5 w-16 rounded-full bg-slate-200 dark:bg-slate-700" />
-          </div>
-        ))}
-      </div>
-    </div>
-
-    {/* Monthly chart skeleton */}
-    <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-      <div className="mb-4 h-5 w-44 rounded bg-slate-200 dark:bg-slate-700" />
-      <div className="flex items-end gap-3">
-        {[60, 95, 75, 110, 50, 85].map((height, i) => (
-          <div key={i} className="flex flex-1 flex-col items-center gap-2">
-            <div
-              className="w-full rounded-t bg-slate-200 dark:bg-slate-700"
-              style={{ height: `${height}px` }}
-            />
-            <div className="h-3 w-8 rounded bg-slate-200 dark:bg-slate-700" />
-          </div>
-        ))}
-      </div>
-    </div>
-
-    {/* Quick actions skeleton */}
-    <div className="grid gap-4 sm:grid-cols-3">
-      {Array.from({ length: 3 }, (_, i) => (
-        <div
-          key={i}
-          className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800"
-        >
-          <div className="mb-3 h-10 w-10 rounded-lg bg-slate-200 dark:bg-slate-700" />
-          <div className="h-4 w-28 rounded bg-slate-200 dark:bg-slate-700" />
-        </div>
-      ))}
+    <div className="h-40 rounded-2xl border border-slate-200 bg-white p-6" />
+    <div className="grid gap-6 lg:grid-cols-12">
+      <div className="h-80 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-7" />
+      <div className="h-80 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-5" />
     </div>
   </div>
 );
 
-/* ─────────────────── Application Overview Bar ─────────────────── */
-
-const ApplicationOverviewBar = ({ statusDistribution }) => {
+const ApplicationOverview = ({ statusDistribution }) => {
   const total = useMemo(
     () => Object.values(statusDistribution).reduce((sum, val) => sum + val, 0),
     [statusDistribution],
   );
 
-  if (total === 0) {
-    return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-        <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">
-          Application Overview
-        </h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          No applications yet. Post a job to start receiving applications.
-        </p>
-      </div>
-    );
-  }
-
-  const segments = Object.entries(APPLICATION_STATUS_COLORS)
+  const segments = Object.entries(STATUS_SEGMENT_STYLE)
     .filter(([status]) => statusDistribution[status] > 0)
     .map(([status, config]) => ({
       status,
       count: statusDistribution[status],
-      percentage: ((statusDistribution[status] / total) * 100).toFixed(1),
+      percentage: total > 0 ? ((statusDistribution[status] / total) * 100).toFixed(1) : '0.0',
       ...config,
     }));
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-          Application Overview
-        </h2>
-        <span className="text-sm text-slate-500 dark:text-slate-400">
-          {total} total
+    <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base font-bold text-slate-950">Application Pipeline Overview</h2>
+          <p className="text-xs text-slate-500">Real-time stage distribution across all job listings</p>
+        </div>
+        <span className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-bold tabular-nums text-slate-700">
+          {total} total applicants
         </span>
       </div>
 
-      {/* Horizontal bar */}
-      <div className="flex h-6 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
-        {segments.map(({ status, percentage, bg }) => (
-          <div
-            key={status}
-            className={`${bg} transition-all duration-500`}
-            style={{ width: `${percentage}%` }}
-            title={`${APPLICATION_STATUS_COLORS[status].label}: ${percentage}%`}
-          />
-        ))}
-      </div>
-
-      {/* Legend */}
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
-        {segments.map(({ status, count, percentage, bg, label }) => (
-          <div key={status} className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
-            <span className={`inline-block h-2.5 w-2.5 rounded-full ${bg}`} />
-            <span>{label}</span>
-            <span className="font-medium text-slate-800 dark:text-slate-200">
-              {count} ({percentage}%)
-            </span>
+      {total === 0 ? (
+        <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center">
+          <p className="text-sm font-medium text-slate-600">
+            No applications received yet. Publish a job opening to start building your pipeline.
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="flex h-4 w-full overflow-hidden rounded-full bg-slate-100 p-0.5">
+            {segments.map(({ status, percentage, bg, label }) => (
+              <div
+                key={status}
+                className={`${bg} first:rounded-l-full last:rounded-r-full transition-all duration-500`}
+                style={{ width: `${percentage}%` }}
+                title={`${label}: ${percentage}%`}
+              />
+            ))}
           </div>
-        ))}
-      </div>
-    </div>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            {segments.map(({ status, count, percentage, bg, pill, label }) => (
+              <span
+                key={status}
+                className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-xs font-semibold ${pill}`}
+              >
+                <span className={`h-2 w-2 rounded-full ${bg}`} />
+                <span>{label}</span>
+                <span className="tabular-nums opacity-85">
+                  {count} ({percentage}%)
+                </span>
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
   );
 };
 
-/* ─────────────────── Recent Applications ─────────────────── */
-
-const RecentApplications = ({ applications }) => {
+const RecentApplicationsCard = ({ applications }) => {
   const navigate = useNavigate();
 
-  if (!applications?.length) {
-    return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-        <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">
-          Recent Applications
-        </h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          No applications received yet.
-        </p>
-      </div>
-    );
-  }
-
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-          Recent Applications
-        </h2>
+    <section className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm lg:col-span-7">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base font-bold text-slate-950">Recent Applications</h2>
+          <p className="text-xs text-slate-500">Latest candidates who applied to your openings</p>
+        </div>
         <Link
-          to="/company/jobs"
-          className="flex items-center gap-1 text-sm font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300"
+          to="/company/applicants"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-50"
         >
-          View All
-          <ArrowRight className="h-4 w-4" />
+          Manage All
+          <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
 
-      <div className="space-y-2">
-        {applications.map((app) => (
-          <button
-            key={app._id}
-            disabled={!app.job?._id}
-            onClick={() =>
-              app.job?._id &&
-              navigate(`/company/jobs/${app.job._id}/applications`, {
-                state: { jobTitle: app.job?.title },
-              })
-            }
-            className="flex w-full items-center gap-3 rounded-lg border border-slate-100 p-3 text-left transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:hover:bg-slate-750"
-          >
-            {/* Candidate avatar */}
-            {app.candidate?.avatar ? (
-              <img
-                src={resolveMediaUrl(app.candidate.avatar)}
-                alt={`${app.candidate.firstName} ${app.candidate.lastName}`}
-                className="h-9 w-9 rounded-full object-cover"
-              />
-            ) : (
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-100 text-xs font-bold text-primary-700 dark:bg-primary-900 dark:text-primary-300">
-                {getInitials(app.candidate?.firstName, app.candidate?.lastName)}
+      {!applications?.length ? (
+        <div className="my-auto rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-8 text-center">
+          <p className="text-sm font-medium text-slate-600">No applications received yet.</p>
+        </div>
+      ) : (
+        <div className="divide-y divide-slate-100">
+          {applications.map((app, idx) => {
+            const candidate = app.candidate || {};
+            const fullName =
+              `${candidate.firstName || ''} ${candidate.lastName || ''}`.trim() || 'Candidate';
+            const expLabel =
+              EXPERIENCE_LEVELS.find((l) => l.value === candidate.experience)?.label ||
+              candidate.experience;
+            const jobLoc =
+              app.job?.city && app.job?.district
+                ? `${app.job.city}, ${app.job.district}`
+                : app.job?.district || app.job?.location || candidate.location;
+
+            return (
+              <div
+                key={app._id}
+                className="flex flex-col justify-between gap-3 py-3.5 first:pt-1 last:pb-1 sm:flex-row sm:items-center"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  {candidate.avatar ? (
+                    <img
+                      src={resolveMediaUrl(candidate.avatar)}
+                      alt={fullName}
+                      className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover"
+                    />
+                  ) : (
+                    <div
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                        AVATAR_TONES[idx % AVATAR_TONES.length]
+                      }`}
+                    >
+                      {getInitials(candidate.firstName, candidate.lastName)}
+                    </div>
+                  )}
+
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-sm font-bold text-slate-950">{fullName}</p>
+                      <StatusBadge status={app.status} size="sm" />
+                    </div>
+                    <p className="mt-0.5 truncate text-xs font-medium text-slate-600">
+                      {app.job?.title || 'Job Opening'}
+                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-2.5 text-[11px] text-slate-500">
+                      {jobLoc && (
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="h-3 w-3 text-slate-400" />
+                          {jobLoc}
+                        </span>
+                      )}
+                      {expLabel && (
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600">
+                          {expLabel}
+                        </span>
+                      )}
+                      <span>
+                        {new Date(app.createdAt).toLocaleDateString('en-IN', {
+                          month: 'short',
+                          day: 'numeric',
+                        })}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  {candidate.phone && (
+                    <a
+                      href={`tel:${candidate.phone}`}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-emerald-50 px-2.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"
+                    >
+                      <Phone className="h-3 w-3" />
+                      Call
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    disabled={!app.job?._id}
+                    onClick={() =>
+                      app.job?._id &&
+                      navigate(`/company/jobs/${app.job._id}/applications`, {
+                        state: { jobTitle: app.job?.title },
+                      })
+                    }
+                    className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 transition-colors hover:border-blue-300 hover:text-blue-700 disabled:opacity-50"
+                  >
+                    Review
+                    <ExternalLink className="h-3 w-3" />
+                  </button>
+                </div>
               </div>
-            )}
-
-            {/* Info */}
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
-                {app.candidate?.firstName} {app.candidate?.lastName}
-              </p>
-              <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                {app.job?.title}
-              </p>
-            </div>
-
-            {/* Date */}
-            <span className="hidden text-xs text-slate-400 sm:block dark:text-slate-500">
-              {new Date(app.createdAt).toLocaleDateString('en-US', {
-                month: 'short',
-                day: 'numeric',
-              })}
-            </span>
-
-            {/* Status */}
-            <StatusBadge status={app.status} />
-          </button>
-        ))}
-      </div>
-    </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 };
 
-/* ─────────────────── Applications by Month ─────────────────── */
-
-const ApplicationsByMonth = ({ monthlyData }) => {
-  if (!monthlyData?.length) return null;
-
-  const maxCount = Math.max(...monthlyData.map((m) => m.count), 1);
+const MonthlyApplicationsChart = ({ monthlyData }) => {
+  const maxCount = monthlyData?.length ? Math.max(...monthlyData.map((m) => m.count), 1) : 1;
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-      <h2 className="mb-6 text-lg font-semibold text-slate-900 dark:text-white">
-        Applications by Month
-      </h2>
-
-      <div className="flex items-end gap-3">
-        {monthlyData.map((item, idx) => {
-          const heightPercent = Math.max((item.count / maxCount) * 100, 4);
-          const label = item.month || item.label || `#${idx + 1}`;
-
-          return (
-            <div key={label} className="flex flex-1 flex-col items-center gap-2">
-              {/* Count label */}
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                {item.count}
-              </span>
-
-              {/* Bar */}
-              <div className="relative w-full">
-                <div
-                  className="w-full rounded-t-md bg-primary-500 transition-all duration-500 dark:bg-primary-400"
-                  style={{ height: `${heightPercent * 1.2}px`, minHeight: '4px' }}
-                />
-              </div>
-
-              {/* Month label */}
-              <span className="text-xs text-slate-500 dark:text-slate-400">
-                {label}
-              </span>
-            </div>
-          );
-        })}
+    <section className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm lg:col-span-5">
+      <div className="mb-5 flex items-center justify-between">
+        <div>
+          <h2 className="text-base font-bold text-slate-950">Monthly Volume</h2>
+          <p className="text-xs text-slate-500">Applications trend across recent months</p>
+        </div>
+        <Link
+          to="/company/analytics"
+          className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:underline"
+        >
+          Analytics
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
       </div>
-    </div>
+
+      {!monthlyData?.length ? (
+        <div className="my-auto rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-8 text-center">
+          <p className="text-sm text-slate-500">Monthly chart appears once applications arrive.</p>
+        </div>
+      ) : (
+        <div className="mt-auto flex h-52 items-end gap-2.5 border-b border-slate-200 pt-6 pb-2">
+          {monthlyData.map((item, idx) => {
+            const pct = Math.max((item.count / maxCount) * 100, 6);
+            const label = item.month || item.label || `#${idx + 1}`;
+            return (
+              <div
+                key={label}
+                className="group relative flex h-full flex-1 flex-col items-center justify-end gap-1.5"
+              >
+                <span className="text-[11px] font-bold tabular-nums text-slate-600 opacity-85 group-hover:text-blue-700 group-hover:opacity-100">
+                  {item.count}
+                </span>
+                <div className="flex w-full flex-1 items-end rounded-t-lg bg-slate-50/70">
+                  <div
+                    className="w-full rounded-t-lg bg-linear-to-t from-blue-700 to-blue-500 transition-all duration-500 group-hover:from-blue-800 group-hover:to-blue-600"
+                    style={{ height: `${pct}%` }}
+                  />
+                </div>
+                <span className="truncate text-[11px] font-medium text-slate-500">{label}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 };
-
-/* ─────────────────── Quick Actions ─────────────────── */
-
-const QUICK_ACTIONS = [
-  {
-    label: 'Post a New Job',
-    description: 'Create a new job listing to find talent',
-    to: '/company/jobs/create',
-    icon: PlusCircle,
-    color: 'bg-primary-50 text-primary-600 dark:bg-primary-950/30 dark:text-primary-400',
-  },
-  {
-    label: 'View All Jobs',
-    description: 'Manage your existing job listings',
-    to: '/company/jobs',
-    icon: Briefcase,
-    color: 'bg-success-50 text-success-600 dark:bg-green-950/30 dark:text-green-400',
-  },
-  {
-    label: 'Active Job Listings',
-    description: 'View active jobs and review their applicants',
-    to: '/company/jobs?status=active',
-    icon: Clock,
-    color: 'bg-warning-50 text-warning-600 dark:bg-amber-950/30 dark:text-amber-400',
-  },
-];
-
-const QuickActions = () => (
-  <div>
-    <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">
-      Quick Actions
-    </h2>
-    <div className="grid gap-4 sm:grid-cols-3">
-      {QUICK_ACTIONS.map(({ label, description, to, icon: Icon, color }) => (
-        <Link
-          key={to + label}
-          to={to}
-          className="group rounded-xl border border-slate-200 bg-white p-5 transition-all hover:border-primary-200 hover:shadow-md dark:border-slate-700 dark:bg-slate-800 dark:hover:border-primary-800"
-        >
-          <div className={`mb-3 inline-flex rounded-lg p-2.5 ${color}`}>
-            <Icon className="h-5 w-5" />
-          </div>
-          <p className="font-medium text-slate-900 group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-400">
-            {label}
-          </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            {description}
-          </p>
-        </Link>
-      ))}
-    </div>
-  </div>
-);
-
-/* ─────────────────── Main Dashboard ─────────────────── */
 
 const CompanyDashboard = () => {
   const { user } = useAuth();
@@ -380,7 +308,7 @@ const CompanyDashboard = () => {
     user?.companyName?.trim() ||
     `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim();
 
-  const formattedDate = new Date().toLocaleDateString('en-US', {
+  const formattedDate = new Date().toLocaleDateString('en-IN', {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -391,7 +319,6 @@ const CompanyDashboard = () => {
     const fetchDashboardStats = async () => {
       try {
         const response = await userService.getCompanyDashboardStats();
-        // API envelope: { success, message, data: { totalJobs, ... } }
         setStats(response?.data || response);
       } catch (error) {
         toast.error(error.message || 'Failed to load dashboard data');
@@ -410,7 +337,6 @@ const CompanyDashboard = () => {
     activeJobs = 0,
     totalApplications = 0,
     pendingApplications = 0,
-    // Server returns `statusBreakdown` and `applicationsByMonth` — keep aliases for back-compat
     statusBreakdown = {},
     statusDistribution = statusBreakdown,
     recentApplications = [],
@@ -419,83 +345,187 @@ const CompanyDashboard = () => {
   } = stats || {};
 
   return (
-    <div className="space-y-8">
-      {/* 1. Welcome section */}
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-          Welcome back, {companyName}
-        </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          {formattedDate} — Here's what's happening with your job listings.
-        </p>
+    <div className="space-y-6">
+      {/* Header Welcome */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+            Welcome back, {companyName}
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            {formattedDate} • Local hiring overview for your team
+          </p>
+        </div>
+
+        <Link
+          to="/company/jobs/create"
+          className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-blue-700 sm:self-auto"
+        >
+          <PlusCircle className="h-4.5 w-4.5" />
+          Post a New Job
+        </Link>
       </div>
 
+      {/* Ad Access Alert */}
       {!hasValidAdAccess(user) && (
-        <div className="flex flex-col justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/80 p-4 sm:flex-row sm:items-center dark:border-amber-800/60 dark:bg-amber-950/20">
-          <div>
-            <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
-              Ad Posting Access Inactive
-            </p>
-            <p className="text-xs text-amber-700 dark:text-amber-300">
-              Complete employer payment and request Admin activation to publish new job ads.
-            </p>
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+            <div>
+              <p className="text-sm font-bold text-amber-950">Ad Posting Access Inactive</p>
+              <p className="text-xs text-amber-800">
+                Complete employer verification/payment with Admin to unlock publishing new local jobs.
+              </p>
+            </div>
           </div>
           <Link
             to="/company/jobs/create"
-            className="shrink-0 rounded-lg bg-amber-600 px-3.5 py-2 text-center text-xs font-semibold text-white transition-colors hover:bg-amber-700"
+            className="shrink-0 rounded-xl bg-amber-600 px-4 py-2 text-center text-xs font-bold text-white hover:bg-amber-700"
           >
             View Activation Steps
           </Link>
         </div>
       )}
 
-      {/* 2. Stats grid */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard
-          title="Total Jobs"
-          value={totalJobs}
-          icon={Briefcase}
-          color="info"
-        />
-        <StatCard
-          title="Active Listings"
-          value={activeJobs}
-          icon={CheckCircle}
-          color="success"
-        />
-        <StatCard
-          title="Total Applications"
-          value={totalApplications}
-          icon={FileText}
-          color="primary"
-        />
-        <StatCard
-          title="Pending Review"
-          value={pendingApplications}
-          icon={Clock}
-          color="warning"
-          subtitle={
-            pendingApplications > 10 ? (
-              <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
-                <AlertTriangle className="h-3 w-3" />
-                Needs urgent attention
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-linear-to-br from-white to-blue-50/40 p-5 shadow-sm">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-xs font-bold tracking-wider text-slate-500 uppercase">Total Jobs</p>
+              <p className="mt-2 text-3xl font-extrabold tabular-nums text-slate-950">{totalJobs}</p>
+              <span className="mt-2 inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
+                All postings
               </span>
-            ) : undefined
-          }
-        />
+            </div>
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
+              <Briefcase className="h-5 w-5" />
+            </span>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-linear-to-br from-white to-emerald-50/40 p-5 shadow-sm">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-xs font-bold tracking-wider text-slate-500 uppercase">Active Listings</p>
+              <p className="mt-2 text-3xl font-extrabold tabular-nums text-slate-950">{activeJobs}</p>
+              <span className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
+                <span className="relative flex h-2 w-2">
+                  {activeJobs > 0 && (
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  )}
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
+                </span>
+                {activeJobs > 0 ? `${activeJobs} Live Now` : 'None Live'}
+              </span>
+            </div>
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
+              <CheckCircle2 className="h-5 w-5" />
+            </span>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-linear-to-br from-white to-teal-50/40 p-5 shadow-sm">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-xs font-bold tracking-wider text-slate-500 uppercase">
+                Total Applicants
+              </p>
+              <p className="mt-2 text-3xl font-extrabold tabular-nums text-slate-950">
+                {totalApplications}
+              </p>
+              <span className="mt-2 inline-flex items-center rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-bold text-teal-800">
+                Across {totalJobs} jobs
+              </span>
+            </div>
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-600 text-white shadow-xs">
+              <FileText className="h-5 w-5" />
+            </span>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-linear-to-br from-white to-amber-50/50 p-5 shadow-sm">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-xs font-bold tracking-wider text-slate-500 uppercase">
+                Pending Review
+              </p>
+              <p className="mt-2 text-3xl font-extrabold tabular-nums text-slate-950">
+                {pendingApplications}
+              </p>
+              <span
+                className={`mt-2 inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                  pendingApplications > 0
+                    ? 'bg-amber-100 text-amber-800'
+                    : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {pendingApplications > 0 ? 'Requires action' : 'All caught up'}
+              </span>
+            </div>
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500 text-white shadow-xs">
+              <Clock className="h-5 w-5" />
+            </span>
+          </div>
+        </div>
       </div>
 
-      {/* 3. Application overview bar */}
-      <ApplicationOverviewBar statusDistribution={statusDistribution} />
+      {/* Pipeline Overview */}
+      <ApplicationOverview statusDistribution={statusDistribution} />
 
-      {/* 4. Recent applications */}
-      <RecentApplications applications={recentApplications} />
+      {/* Recent Applications & Monthly Chart */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <RecentApplicationsCard applications={recentApplications} />
+        <MonthlyApplicationsChart monthlyData={monthlyApplications} />
+      </div>
 
-      {/* 5. Applications by month */}
-      <ApplicationsByMonth monthlyData={monthlyApplications} />
+      {/* Quick Actions */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Link
+          to="/company/jobs"
+          className="group flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all hover:border-blue-300 hover:shadow-md"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+            <Briefcase className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="text-sm font-bold text-slate-950 group-hover:text-blue-700">
+              Manage My Jobs
+            </p>
+            <p className="text-xs text-slate-500">Edit, pause, or inspect openings</p>
+          </div>
+        </Link>
 
-      {/* 6. Quick actions */}
-      <QuickActions />
+        <Link
+          to="/company/applicants"
+          className="group flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all hover:border-teal-300 hover:shadow-md"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+            <Users className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="text-sm font-bold text-slate-950 group-hover:text-teal-700">
+              Review Applicants
+            </p>
+            <p className="text-xs text-slate-500">Call, shortlist, or schedule interviews</p>
+          </div>
+        </Link>
+
+        <Link
+          to="/company/analytics"
+          className="group flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all hover:border-indigo-300 hover:shadow-md"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+            <BarChart3 className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="text-sm font-bold text-slate-950 group-hover:text-indigo-700">
+              Hiring Analytics
+            </p>
+            <p className="text-xs text-slate-500">Conversion funnel &amp; skills demand</p>
+          </div>
+        </Link>
+      </div>
     </div>
   );
 };

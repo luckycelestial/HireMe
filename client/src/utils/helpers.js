@@ -6,9 +6,9 @@ import { APPLICATION_STATUSES } from './constants';
 export const formatSalary = (salary) => {
   if (!salary) return 'Not specified';
 
-  const { min, max, currency = 'USD', period = 'monthly' } = salary;
+  const { min, max, currency = 'INR', period = 'monthly' } = salary;
 
-  const formatter = new Intl.NumberFormat('en-US', {
+  const formatter = new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
     style: 'currency',
     currency,
     maximumFractionDigits: 0,
@@ -115,4 +115,18 @@ export const hasValidAdAccess = (user) => {
     return false;
   }
   return true;
+};
+
+/**
+ * Formats a date string into a readable short local date, e.g. "Dec 29, 2026"
+ */
+export const formatDate = (value) => {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString('en-IN', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
 };

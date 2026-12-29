@@ -60,10 +60,11 @@ export function JobCard({
 
   const qualLabel = QUAL_LABELS[job.qualification || 'any'] || job.qualification || 'Any Qual.';
 
+  const genderPref = job.genderPreference || job.genderEligibility;
   const genderInfo =
-    job.genderEligibility === 'female'
+    genderPref === 'female'
       ? { label: 'Female Only', icon: 'woman' as const, color: '#DB2777' }
-      : job.genderEligibility === 'male'
+      : genderPref === 'male'
         ? { label: 'Male Only', icon: 'man' as const, color: '#2563EB' }
         : { label: 'Any Gender', icon: 'people' as const, color: '#475569' };
 
@@ -146,7 +147,7 @@ export function JobCard({
             openGoogleMaps();
           }}
         >
-          <Ionicons name="location-outline" size={20} color="#2563EB" />
+          <Ionicons name="location-outline" size={26} color="#2563EB" />
           <Text style={styles.specValue} numberOfLines={2}>
             {locationLabel}
           </Text>
@@ -154,14 +155,14 @@ export function JobCard({
         </Pressable>
 
         <View style={[styles.specCol, styles.specColBorder]}>
-          <Ionicons name={genderInfo.icon} size={19} color={genderInfo.color} />
+          <Ionicons name={genderInfo.icon} size={26} color={genderInfo.color} />
           <Text style={styles.specValue} numberOfLines={2}>
             {genderInfo.label}
           </Text>
         </View>
 
         <View style={[styles.specCol, styles.specColBorder]}>
-          <Ionicons name="school-outline" size={19} color="#4F46E5" />
+          <Ionicons name="school-outline" size={26} color="#4F46E5" />
           <Text style={styles.specValue} numberOfLines={2}>
             {qualLabel}
           </Text>

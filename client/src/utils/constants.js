@@ -54,6 +54,7 @@ export const COMPANY_INDUSTRIES = [
 ];
 
 export const SORT_OPTIONS = [
+  { value: 'nearest', label: 'Nearest First' },
   { value: 'newest', label: 'Newest First' },
   { value: 'oldest', label: 'Oldest First' },
   { value: 'salary-high', label: 'Highest Salary' },

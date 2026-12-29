@@ -318,7 +318,17 @@ export const getMe = async (req, res, next) => {
  */
 export const updateProfile = async (req, res, next) => {
   try {
-    const commonFields = ['firstName', 'lastName', 'phone', 'avatar', 'location'];
+    const commonFields = [
+      'firstName',
+      'lastName',
+      'phone',
+      'avatar',
+      'location',
+      'district',
+      'city',
+      'qualification',
+      'preferredLanguage',
+    ];
     const candidateFields = [
       'title',
       'bio',

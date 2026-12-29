@@ -9,6 +9,8 @@ import {
   ArrowUpDown,
   ChevronDown,
   Loader2,
+  AlertCircle,
+  RotateCcw,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -24,7 +26,13 @@ import { useAuth } from '../../hooks/useAuth';
 import { usePreferences } from '../../hooks/usePreferences';
 import { useT } from '../../utils/i18n';
 import useDebounce from '../../hooks/useDebounce';
-import { SORT_OPTIONS } from '../../utils/constants';
+import {
+  SORT_OPTIONS,
+  TN_JOB_CATEGORIES,
+  TN_QUALIFICATIONS,
+  JOB_TYPES,
+  EXPERIENCE_LEVELS,
+} from '../../utils/constants';
 import { pluralize } from '../../utils/helpers';
 import { resolveLocationAlias, getKeywordSuggestions } from '../../utils/locationAliases';
 
@@ -41,29 +49,35 @@ const ARRAY_FILTER_KEYS = [
   'qualification',
 ];
 
-/**
- * Parse URL search params into a structured filters object.
- * Array-typed filters are stored as comma-separated values in the URL.
- */
+const TEXT_FILTER_KEYS = [
+  'search',
+  'location',
+  'salaryMin',
+  'salaryMax',
+  'postedWithin',
+  'sort',
+  'fresher',
+  'walkIn',
+  'urgent',
+  'noCv',
+  'verified',
+  'gender',
+];
+
 const parseFiltersFromURL = (searchParams) => {
   const filters = {};
   for (const key of ARRAY_FILTER_KEYS) {
     const raw =
-      searchParams.get(key) ||
-      (key === 'skills' ? searchParams.get('skill') : null);
+      searchParams.get(key) || (key === 'skills' ? searchParams.get('skill') : null);
     if (raw) filters[key] = raw.split(',').filter(Boolean);
   }
-  const textKeys = ['search', 'location', 'salaryMin', 'salaryMax', 'postedWithin', 'sort', 'fresher', 'walkIn', 'urgent', 'gender'];
-  for (const key of textKeys) {
+  for (const key of TEXT_FILTER_KEYS) {
     const raw = searchParams.get(key);
     if (raw) filters[key] = raw;
   }
   return filters;
 };
 
-/**
- * Serialize a filters object back to URLSearchParams, dropping empty values.
- */
 const filtersToSearchParams = (filters) => {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
@@ -73,40 +87,102 @@ const filtersToSearchParams = (filters) => {
   return params;
 };
 
+const formatChipLabel = (key, val) => {
+  if (key === 'category') {
+    return TN_JOB_CATEGORIES.find((c) => c.value === val)?.label || val;
+  }
+  if (key === 'qualification') {
+    return TN_QUALIFICATIONS.find((q) => q.value === val)?.label || val;
+  }
+  if (key === 'type') {
+    return JOB_TYPES.find((t) => t.value === val)?.label || val;
+  }
+  if (key === 'experience') {
+    return EXPERIENCE_LEVELS.find((e) => e.value === val)?.label || val;
+  }
+  return val;
+};
+
+const QUICK_CHIPS = [
+  { key: 'urgent', value: 'true', labelEn: 'Urgent Hiring', labelTa: 'அவசர தேவை' },
+  { key: 'fresher', value: 'true', labelEn: 'Fresher Friendly', labelTa: 'Fresher' },
+  { key: 'verified', value: 'true', labelEn: 'Verified Employers', labelTa: 'சரிபார்க்கப்பட்டவை' },
+  { key: 'walkIn', value: 'true', labelEn: 'Walk-in', labelTa: 'நேர்முகத் தேர்வு' },
+  { key: 'gender', value: 'female', labelEn: 'Women / Sales', labelTa: 'பெண்கள்' },
+];
+
 const JobListPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, isAuthenticated, isCandidate } = useAuth();
   const { language } = usePreferences();
   const t = useT(language);
+  const isTa = language === 'ta';
 
-  // Filters derived from URL
   const filters = useMemo(() => parseFiltersFromURL(searchParams), [searchParams]);
 
-  // Local state for text inputs (debounced before URL sync)
   const [searchInput, setSearchInput] = useState(filters.search || '');
   const [locationInput, setLocationInput] = useState(filters.location || '');
 
-  // Debounced values
-  const debouncedSearch = useDebounce(searchInput, 500);
-  const debouncedLocation = useDebounce(locationInput, 500);
+  // Keep local inputs synchronized with back/forward URL navigation
+  useEffect(() => {
+    setSearchInput(filters.search || '');
+  }, [filters.search]);
 
-  // UI state
+  useEffect(() => {
+    setLocationInput(filters.location || '');
+  }, [filters.location]);
+
+  const debouncedSearch = useDebounce(searchInput, 450);
+  const debouncedLocation = useDebounce(locationInput, 450);
+
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
 
-  // Data state
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [retryCounter, setRetryCounter] = useState(0);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [stats, setStats] = useState({});
   const [savedJobIds, setSavedJobIds] = useState(new Set());
 
-  // Sync debounced text inputs → URL (resolving TN abbreviations like cbe, chn, mdu)
+  const handleFilterChange = useCallback(
+    (key, value) => {
+      const updated = { ...filters, [key]: value };
+      if (key !== 'page') delete updated.page;
+
+      for (const k of Object.keys(updated)) {
+        if (!updated[k] || (Array.isArray(updated[k]) && updated[k].length === 0)) {
+          delete updated[k];
+        }
+      }
+
+      setSearchParams(filtersToSearchParams(updated), { replace: true });
+    },
+    [filters, setSearchParams],
+  );
+
+  const handleApplyBatch = useCallback(
+    (nextFilters) => {
+      const cleaned = {
+        ...nextFilters,
+        search: filters.search,
+        location: filters.location,
+        sort: filters.sort,
+      };
+      for (const k of Object.keys(cleaned)) {
+        if (!cleaned[k] || (Array.isArray(cleaned[k]) && cleaned[k].length === 0)) {
+          delete cleaned[k];
+        }
+      }
+      setSearchParams(filtersToSearchParams(cleaned), { replace: true });
+    },
+    [filters.search, filters.location, filters.sort, setSearchParams],
+  );
+
+  // Sync debounced text inputs → URL
   useEffect(() => {
     const resolved = resolveLocationAlias(debouncedSearch);
-    if (resolved && resolved !== debouncedSearch) {
-      setSearchInput(resolved);
-    }
     const currentSearch = filters.search || '';
     if (resolved !== currentSearch) {
       handleFilterChange('search', resolved);
@@ -116,9 +192,6 @@ const JobListPage = () => {
 
   useEffect(() => {
     const resolved = resolveLocationAlias(debouncedLocation);
-    if (resolved && resolved !== debouncedLocation) {
-      setLocationInput(resolved);
-    }
     const currentLocation = filters.location || '';
     if (resolved !== currentLocation) {
       handleFilterChange('location', resolved);
@@ -126,15 +199,22 @@ const JobListPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedLocation]);
 
-  // Fetch jobs whenever URL params change
+  // Fetch jobs when URL params change
   useEffect(() => {
+    let active = true;
+
     const fetchJobs = async () => {
       setLoading(true);
+      setError(null);
       try {
-        const page = parseInt(searchParams.get('page')) || 1;
+        const page = parseInt(searchParams.get('page'), 10) || 1;
         const params = { ...filters, page, limit: ITEMS_PER_PAGE };
 
-        // Convert array filters for API
+        // Include candidate district context when sorting by nearest
+        if (params.sort === 'nearest' && user?.district && !params.originDistrict) {
+          params.originDistrict = user.district;
+        }
+
         for (const key of ARRAY_FILTER_KEYS) {
           if (params[key] && Array.isArray(params[key])) {
             params[key] = params[key].join(',');
@@ -142,36 +222,34 @@ const JobListPage = () => {
         }
 
         const response = await getAllJobs(params);
+        if (!active) return;
+
         setJobs(response.data || response.jobs || []);
         setPagination({
           page: response.pagination?.page || page,
           totalPages: response.pagination?.totalPages || 1,
           total: response.pagination?.total || 0,
         });
-      } catch {
-        toast.error('Failed to load jobs');
+      } catch (err) {
+        if (!active) return;
+        setError(err?.message || 'Failed to load jobs. Please try again.');
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     fetchJobs();
-  }, [searchParams, filters]);
-
-  // Fetch stats on mount
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const data = await getJobStats();
-        setStats(data?.data || data?.stats || data || {});
-      } catch {
-        // Stats are non-critical
-      }
+    return () => {
+      active = false;
     };
-    fetchStats();
+  }, [searchParams, filters, user?.district, retryCounter]);
+
+  useEffect(() => {
+    getJobStats()
+      .then((data) => setStats(data?.data || data?.stats || data || {}))
+      .catch(() => {});
   }, []);
 
-  // Check saved status for visible jobs
   useEffect(() => {
     if (!isAuthenticated || !isCandidate || jobs.length === 0) return;
 
@@ -187,7 +265,7 @@ const JobListPage = () => {
               ? statusMap.savedJobIds
               : Object.entries(statusMap)
                   .filter(([, isSaved]) => Boolean(isSaved))
-                  .map(([id]) => id)
+                  .map(([id]) => id),
         );
         setSavedJobIds(savedIds);
       } catch {
@@ -197,26 +275,23 @@ const JobListPage = () => {
     checkSaved();
   }, [jobs, isAuthenticated, isCandidate]);
 
-  const handleFilterChange = useCallback(
-    (key, value) => {
-      const updated = { ...filters, [key]: value };
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    setShowSuggestions(false);
+    const updated = { ...filters };
+    delete updated.page;
 
-      // When a filter changes (not page), reset to page 1
-      if (key !== 'page') {
-        delete updated.page;
-      }
+    const resolvedSearch = resolveLocationAlias(searchInput.trim());
+    const resolvedLoc = resolveLocationAlias(locationInput.trim());
 
-      // Clean up empty values
-      for (const k of Object.keys(updated)) {
-        if (!updated[k] || (Array.isArray(updated[k]) && updated[k].length === 0)) {
-          delete updated[k];
-        }
-      }
+    if (resolvedSearch) updated.search = resolvedSearch;
+    else delete updated.search;
 
-      setSearchParams(filtersToSearchParams(updated), { replace: true });
-    },
-    [filters, setSearchParams],
-  );
+    if (resolvedLoc) updated.location = resolvedLoc;
+    else delete updated.location;
+
+    setSearchParams(filtersToSearchParams(updated), { replace: true });
+  };
 
   const handleClearAll = useCallback(() => {
     setSearchInput('');
@@ -247,11 +322,11 @@ const JobListPage = () => {
           else next.add(jobId);
           return next;
         });
-        toast.success(wasSaved ? 'Job removed from saved' : 'Job saved', {
+        toast.success(wasSaved ? 'Removed from saved jobs' : 'Saved to your list', {
           id: `save-${jobId}`,
         });
       } catch {
-        toast.error('Failed to save job');
+        toast.error('Failed to update saved job');
       }
     },
     [isAuthenticated, savedJobIds],
@@ -271,310 +346,360 @@ const JobListPage = () => {
     [filters, handleFilterChange],
   );
 
-  // Collect active filter chips for display
   const activeFilterChips = useMemo(() => {
     const chips = [];
     for (const key of ARRAY_FILTER_KEYS) {
       if (filters[key]?.length) {
-        filters[key].forEach((val) => chips.push({ key, value: val, label: val }));
+        filters[key].forEach((val) =>
+          chips.push({ key, value: val, label: formatChipLabel(key, val) }),
+        );
       }
     }
     if (filters.search) chips.push({ key: 'search', value: filters.search, label: `"${filters.search}"` });
-    if (filters.location) chips.push({ key: 'location', value: filters.location, label: `📍 ${filters.location}` });
+    if (filters.location) chips.push({ key: 'location', value: filters.location, label: `Location: ${filters.location}` });
     if (filters.salaryMin) chips.push({ key: 'salaryMin', value: filters.salaryMin, label: `Min ₹${filters.salaryMin}` });
     if (filters.salaryMax) chips.push({ key: 'salaryMax', value: filters.salaryMax, label: `Max ₹${filters.salaryMax}` });
+    if (filters.verified === 'true') chips.push({ key: 'verified', value: 'true', label: 'Verified Employers' });
     if (filters.fresher === 'true') chips.push({ key: 'fresher', value: 'true', label: 'Fresher Friendly' });
     if (filters.walkIn === 'true') chips.push({ key: 'walkIn', value: 'true', label: 'Walk-in Interview' });
     if (filters.urgent === 'true') chips.push({ key: 'urgent', value: 'true', label: 'Urgent Hiring' });
-    if (filters.gender === 'female') chips.push({ key: 'gender', value: 'female', label: 'Women / Sales Girl' });
+    if (filters.noCv === 'true') chips.push({ key: 'noCv', value: 'true', label: 'No CV Required' });
+    if (filters.gender === 'female') chips.push({ key: 'gender', value: 'female', label: 'Women Only' });
     if (filters.gender === 'male') chips.push({ key: 'gender', value: 'male', label: 'Men Only' });
     if (filters.postedWithin) chips.push({ key: 'postedWithin', value: filters.postedWithin, label: `Within ${filters.postedWithin}` });
     return chips;
   }, [filters]);
 
-  // Filter change handler for sidebar (adapts location to use local state)
-  const handleSidebarFilterChange = useCallback(
-    (key, value) => {
-      if (key === 'location') {
-        setLocationInput(value);
-        return;
-      }
-      handleFilterChange(key, value);
-    },
-    [handleFilterChange],
-  );
-
-  const sidebarFilters = useMemo(
-    () => ({ ...filters, location: locationInput }),
-    [filters, locationInput],
-  );
-
-  const currentPage = parseInt(searchParams.get('page')) || 1;
+  const currentPage = parseInt(searchParams.get('page'), 10) || 1;
   const showSaveButton = isAuthenticated && isCandidate;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
-      {/* 1. Full-Bleed Gradient Hero Canvas */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-primary-700 via-primary-600 to-emerald-600 px-4 pt-20 pb-14 text-white sm:px-6 sm:pt-24 sm:pb-16 lg:px-8 dark:from-slate-900 dark:via-primary-950 dark:to-emerald-950">
-        {/* Subtle ambient radial glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-20 -right-16 h-72 w-72 rounded-full bg-white/15 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-16 -left-16 h-56 w-56 rounded-full bg-emerald-300/20 blur-3xl"
-        />
-
-        <div className="relative mx-auto max-w-7xl">
-          {/* Top greeting (clean, no light dot or role counter pill) */}
-          <p className="text-lg font-bold tracking-tight text-white/95 sm:text-xl">
-            {isAuthenticated && user?.firstName
-              ? language === 'ta'
-                ? `வரவேற்கிறோம், ${user.firstName}`
-                : `Welcome back, ${user.firstName}`
-              : language === 'ta'
-                ? 'வரவேற்கிறோம்'
-                : 'Welcome to HireMe'}
-          </p>
-
-          {/* Hero body */}
-          <div className="mt-2 flex min-h-[30vh] flex-col items-center justify-center gap-5 text-center sm:mt-4 sm:min-h-[240px] sm:flex-row sm:justify-between sm:text-left">
-            <div className="max-w-lg">
-              <h1 className="text-3xl leading-tight font-extrabold tracking-tight text-white sm:text-4xl">
-                {language === 'ta' ? 'உங்களுக்கு ஏற்ற வேலைகளைத் தேடுங்கள்' : 'Find your next local job'}
-              </h1>
-              <p className="mt-2 text-sm text-white/85 sm:text-base">
-                {language === 'ta'
-                  ? 'நேரடி HR அழைப்பு · ரெஸ்யூம் தேவையில்லை'
-                  : 'Direct HR call · Zero resume needed'}
+    <div className="min-h-screen bg-slate-50/70">
+      {/* 1. Clean Search & Discovery Header */}
+      <section className="border-b border-stone-200/80 bg-[#FAF8F4] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <div className="mx-auto max-w-7xl">
+          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+            <div>
+              <p className="text-xs font-bold tracking-[0.12em] text-primary-700 uppercase">
+                {isTa ? 'தமிழ்நாடு வேலைவாய்ப்பு தேடல்' : 'Tamil Nadu Job Search'}
               </p>
+              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+                {isAuthenticated && user?.firstName
+                  ? isTa
+                    ? `வரவேற்கிறோம் ${user.firstName} — உங்கள் அடுத்த வேலை`
+                    : `Find your next role, ${user.firstName}`
+                  : isTa
+                    ? 'உங்களுக்கு ஏற்ற வேலைகளைத் தேடுங்கள்'
+                    : 'Find verified local jobs near you'}
+              </h1>
             </div>
 
-            <div className="shrink-0 rounded-3xl border border-white/20 bg-white/12 p-3 shadow-[0_12px_32px_rgba(15,23,42,0.18)] backdrop-blur-md sm:p-4">
-              <img
-                src="/hero-tn.svg"
-                alt="Tamil Nadu local job opportunities"
-                className="h-36 w-auto select-none sm:h-44 md:h-48"
-                loading="eager"
-              />
+            {typeof stats?.totalJobs === 'number' && (
+              <p className="text-xs font-semibold tabular-nums text-slate-500 sm:text-sm">
+                {isTa
+                  ? `${stats.totalJobs} நேரடி வேலை வாய்ப்புகள்`
+                  : `${stats.totalJobs} active roles available`}
+              </p>
+            )}
+          </div>
+
+          {/* Unified Dual Search Bar */}
+          <form
+            onSubmit={handleSearchSubmit}
+            className="relative mt-5 rounded-2xl border border-stone-300/90 bg-white p-2 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)]"
+            onFocus={() => setShowSuggestions(true)}
+            onBlur={() => setTimeout(() => setShowSuggestions(false), 160)}
+          >
+            <div className="grid gap-2 md:grid-cols-12 md:items-center md:gap-0">
+              <div className="relative flex min-h-11 items-center md:col-span-5 md:border-r md:border-stone-200 md:pr-2">
+                <Search className="ml-3 h-4.5 w-4.5 shrink-0 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => {
+                    setSearchInput(e.target.value);
+                    setShowSuggestions(true);
+                  }}
+                  placeholder={
+                    isTa
+                      ? 'வேலை, திறன், நிறுவனம் (sales, driver)'
+                      : 'Job title, skill, or company name...'
+                  }
+                  aria-label="Job title, skill, or company name"
+                  className="w-full bg-transparent px-3 py-2 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                />
+                {searchInput && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchInput('');
+                      handleFilterChange('search', '');
+                    }}
+                    aria-label="Clear search query"
+                    className="mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="relative flex min-h-11 items-center md:col-span-5 md:px-1">
+                <MapPin className="ml-3 h-4.5 w-4.5 shrink-0 text-slate-400" />
+                <input
+                  type="text"
+                  value={locationInput}
+                  onChange={(e) => setLocationInput(e.target.value)}
+                  placeholder={
+                    isTa
+                      ? 'நகரம் அல்லது மாவட்டம் (சென்னை, கோவை, cbe)'
+                      : 'City or district (Chennai, Coimbatore, cbe)'
+                  }
+                  aria-label="City or district"
+                  className="w-full bg-transparent px-3 py-2 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                />
+                {locationInput && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLocationInput('');
+                      handleFilterChange('location', '');
+                    }}
+                    aria-label="Clear location"
+                    className="mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="md:col-span-2 md:pl-2">
+                <button
+                  type="submit"
+                  className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary-700 px-4 text-sm font-bold text-white transition-colors hover:bg-primary-800"
+                >
+                  {loading && (searchInput || locationInput) ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <span>{t('searchJobs')}</span>
+                  )}
+                </button>
+              </div>
             </div>
+
+            {/* Keyword / District Autocomplete Suggestions */}
+            {showSuggestions &&
+              searchInput.trim().length > 0 &&
+              (() => {
+                const suggestions = getKeywordSuggestions(searchInput);
+                if (suggestions.length === 0) return null;
+                return (
+                  <div className="absolute top-full right-0 left-0 z-30 mt-1.5 overflow-hidden rounded-2xl border border-slate-200 bg-white py-1 shadow-xl">
+                    {suggestions.map((item) => (
+                      <button
+                        key={`${item.type}-${item.label}`}
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          setShowSuggestions(false);
+                          if (item.type === 'district') {
+                            setSearchInput('');
+                            handleFilterChange('district', [item.label]);
+                          } else {
+                            setSearchInput(item.label);
+                            handleFilterChange('search', item.label);
+                          }
+                        }}
+                        className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        {item.type === 'district' ? (
+                          <MapPin className="h-4 w-4 shrink-0 text-primary-600" />
+                        ) : (
+                          <Briefcase className="h-4 w-4 shrink-0 text-emerald-600" />
+                        )}
+                        <span className="truncate">{item.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                );
+              })()}
+          </form>
+
+          {/* Compact Quick Filters Row */}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {QUICK_CHIPS.map((chip) => {
+              const active = filters[chip.key] === chip.value;
+              return (
+                <button
+                  key={`${chip.key}-${chip.value}`}
+                  type="button"
+                  onClick={() =>
+                    handleFilterChange(chip.key, active ? '' : chip.value)
+                  }
+                  className={`min-h-9 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? 'border-primary-600 bg-primary-700 text-white'
+                      : 'border-stone-200 bg-white text-slate-700 hover:border-stone-300 hover:bg-stone-50'
+                  }`}
+                >
+                  {isTa ? chip.labelTa : chip.labelEn}
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Overlapping foreground sheet */}
-      <div className="relative z-10 mx-auto -mt-7 max-w-7xl rounded-t-[28px] bg-slate-50 px-4 pt-5 pb-6 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] sm:-mt-8 sm:px-6 sm:pt-7 lg:px-8 dark:bg-slate-950">
-        {/* 2. Sticky Unified Search + Filter + Sort Box */}
-        <div className="sticky top-[62px] z-20 mb-5 sm:mb-6">
-        <div
-          className="relative rounded-2xl border border-slate-200/90 bg-white/95 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.12)] backdrop-blur-md transition-shadow focus-within:border-primary-400 focus-within:ring-4 focus-within:ring-primary-500/10 dark:border-slate-700/90 dark:bg-slate-900/95 dark:shadow-[0_8px_24px_-8px_rgba(0,0,0,0.45)] dark:focus-within:border-primary-500"
-          onFocus={() => setShowSuggestions(true)}
-          onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-        >
-          {/* Top row: Flush Search Input */}
-          <div className="relative flex items-center">
-            <Search
-              className="pointer-events-none absolute left-4 h-4 w-4 text-slate-400 dark:text-slate-500"
-              aria-hidden="true"
-            />
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => {
-                setSearchInput(e.target.value);
-                setShowSuggestions(true);
-              }}
-              placeholder={t('searchPlaceholder')}
-              aria-label={t('searchPlaceholder')}
-              className="h-12 w-full rounded-t-2xl bg-transparent pr-11 pl-11 text-sm font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none dark:text-white dark:placeholder:text-slate-500"
-            />
-            {loading && !!searchInput ? (
-              <Loader2 className="absolute right-3.5 h-4 w-4 animate-spin text-primary-500" />
-            ) : (
-              searchInput && (
-                <button
-                  type="button"
-                  onClick={() => setSearchInput('')}
-                  className="absolute right-3 flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-                  aria-label="Clear search"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )
-            )}
-          </div>
-
-          {/* Autocomplete Dropdown */}
-          {showSuggestions && searchInput.trim().length > 0 && (() => {
-            const suggestions = getKeywordSuggestions(searchInput);
-            if (suggestions.length === 0) return null;
-            return (
-              <div className="absolute right-0 left-0 top-12 z-30 mt-1 overflow-hidden rounded-2xl border border-slate-200/90 bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-800">
-                {suggestions.map((item) => (
-                  <button
-                    key={`${item.type}-${item.label}`}
-                    type="button"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      setShowSuggestions(false);
-                      if (item.type === 'district') {
-                        setSearchInput('');
-                        handleFilterChange('district', [item.label]);
-                      } else {
-                        setSearchInput(item.label);
-                        handleFilterChange('search', item.label);
-                      }
-                    }}
-                    className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700/70"
-                  >
-                    {item.type === 'district' ? (
-                      <MapPin className="h-4 w-4 shrink-0 text-primary-600 dark:text-primary-400" />
-                    ) : (
-                      <Briefcase className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                    )}
-                    <span className="truncate">{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            );
-          })()}
-
-          {/* Bottom row: Filters & Sort in the same box */}
-          <div className="grid grid-cols-2 divide-x divide-slate-100 border-t border-slate-100 dark:divide-slate-800 dark:border-slate-800">
-            <button
-              type="button"
-              onClick={() => {
-                if (window.innerWidth < 1024) {
-                  setMobileFiltersOpen(true);
-                } else {
-                  document.getElementById('job-filters-aside')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                }
-              }}
-              className="flex h-11 items-center justify-center gap-2 rounded-bl-2xl px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50/90 active:bg-slate-100 sm:text-sm dark:text-slate-200 dark:hover:bg-slate-800/70"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
-              <span>{t('filters')}</span>
-              {activeFilterChips.length > 0 && (
-                <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-slate-900 px-1 text-[10px] font-bold text-white dark:bg-white dark:text-slate-900">
-                  {activeFilterChips.length}
-                </span>
-              )}
-            </button>
-
-            <div className="relative flex h-11 items-center rounded-br-2xl hover:bg-slate-50/90 dark:hover:bg-slate-800/70">
-              <ArrowUpDown className="pointer-events-none absolute left-3.5 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
-              <select
-                value={filters.sort || 'newest'}
-                onChange={(e) => handleFilterChange('sort', e.target.value)}
-                aria-label="Sort jobs"
-                className="h-full w-full cursor-pointer appearance-none rounded-br-2xl bg-transparent pr-8 pl-9 text-xs font-semibold text-slate-700 focus:outline-none sm:text-sm dark:text-slate-200"
-              >
-                {SORT_OPTIONS.map(({ value, label }) => (
-                  <option key={value} value={value} className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white">
-                    {label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Content area */}
-      <div className="flex lg:gap-8">
-        {/* Filter sidebar + mobile drawer (single instance; 0 width on mobile) */}
-        <div id="job-filters-aside" className="w-0 shrink-0 lg:w-auto">
+      {/* 2. Discovery Content */}
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <div className="flex lg:gap-7">
+          {/* Desktop Sidebar & Mobile Sheet Drawer */}
           <JobFilters
-            filters={sidebarFilters}
-            onFilterChange={handleSidebarFilterChange}
+            filters={filters}
+            onFilterChange={handleFilterChange}
+            onApplyBatch={handleApplyBatch}
             onClearAll={handleClearAll}
             stats={stats}
             isOpen={mobileFiltersOpen}
             onClose={() => setMobileFiltersOpen(false)}
           />
-        </div>
 
-        {/* Right content */}
-        <div className="min-w-0 flex-1">
-          <p className="mb-3 text-xs font-medium text-slate-500 tabular-nums sm:text-sm dark:text-slate-400">
-            {loading
-              ? 'Loading jobs...'
-              : `Showing ${pluralize(jobs.length, 'job')} of ${pagination.total}`}
-          </p>
+          {/* Main Results Area */}
+          <div className="min-w-0 flex-1">
+            {/* Toolbar: Result count + Mobile Filters trigger + Sort select */}
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white px-4 py-2.5">
+              <p className="text-xs font-semibold tabular-nums text-slate-600 sm:text-sm">
+                {loading
+                  ? isTa
+                    ? 'வேலைகள் ஏற்றப்படுகின்றன...'
+                    : 'Loading openings...'
+                  : isTa
+                    ? `${pagination.total} வேலைகளில் ${jobs.length} காட்டப்படுகின்றன`
+                    : `Showing ${pluralize(jobs.length, 'job')} of ${pagination.total}`}
+              </p>
 
-          {/* Active filter chips */}
-          {activeFilterChips.length > 0 && (
-            <div className="mb-4 flex flex-wrap items-center gap-2">
-              {activeFilterChips.map(({ key, value, label }) => (
-                <span
-                  key={`${key}-${value}`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 shadow-2xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(true)}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800 hover:bg-slate-100 lg:hidden"
                 >
-                  {label}
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveFilter(key, value)}
-                    className="rounded p-0.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-700"
-                    aria-label={`Remove filter ${label}`}
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  <span>{t('filters')}</span>
+                  {activeFilterChips.length > 0 && (
+                    <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary-600 px-1 text-[10px] font-bold text-white">
+                      {activeFilterChips.length}
+                    </span>
+                  )}
+                </button>
+
+                <div className="relative flex min-h-9 items-center rounded-lg border border-slate-200 bg-slate-50">
+                  <ArrowUpDown className="pointer-events-none ml-2.5 h-3.5 w-3.5 text-slate-500" />
+                  <select
+                    value={filters.sort || 'newest'}
+                    onChange={(e) => handleFilterChange('sort', e.target.value)}
+                    aria-label="Sort jobs"
+                    className="cursor-pointer appearance-none bg-transparent py-1.5 pr-8 pl-2 text-xs font-bold text-slate-800 focus:outline-none sm:text-sm"
                   >
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
-              <button
-                type="button"
-                onClick={handleClearAll}
-                className="text-xs font-semibold text-primary-600 transition-colors hover:text-primary-700 dark:text-primary-400"
-              >
-                {t('clearAll')}
-              </button>
+                    {SORT_OPTIONS.map(({ value, label }) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-slate-500" />
+                </div>
+              </div>
             </div>
-          )}
 
-          {/* Job cards */}
-          {loading ? (
-            <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
-              <SkeletonCard count={6} />
-            </div>
-          ) : jobs.length === 0 ? (
-            <EmptyState
-              icon={Search}
-              title="No jobs match your criteria"
-              description="Try adjusting your filters or search terms to find what you're looking for."
-              actionLabel="Clear Filters"
-              onAction={handleClearAll}
-            />
-          ) : (
-            <>
-              <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {jobs.map((job) => (
-                  <JobCard
-                    key={job._id}
-                    job={job}
-                    variant="grid"
-                    isSaved={savedJobIds.has(job._id)}
-                    onToggleSave={handleToggleSave}
-                    showSaveButton={showSaveButton}
-                  />
+            {/* Active Removable Filter Chips */}
+            {activeFilterChips.length > 0 && (
+              <div className="mb-5 flex flex-wrap items-center gap-2">
+                {activeFilterChips.map(({ key, value, label }) => (
+                  <span
+                    key={`${key}-${value}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700"
+                  >
+                    <span>{label}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveFilter(key, value)}
+                      aria-label={`Remove filter ${label}`}
+                      className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
                 ))}
+                <button
+                  type="button"
+                  onClick={handleClearAll}
+                  className="text-xs font-bold text-primary-600 hover:text-primary-700"
+                >
+                  {t('clearAll')}
+                </button>
               </div>
+            )}
 
-              {/* Pagination */}
-              <div className="mt-8">
-                <Pagination
-                  currentPage={currentPage}
-                  totalPages={pagination.totalPages}
-                  onPageChange={handlePageChange}
-                  totalItems={pagination.total}
-                  itemsPerPage={ITEMS_PER_PAGE}
-                />
+            {/* Loading / Error / Empty / Job Cards */}
+            {loading ? (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <SkeletonCard count={6} />
               </div>
-            </>
-          )}
+            ) : error ? (
+              <div className="rounded-2xl border border-rose-200 bg-white p-8 text-center">
+                <AlertCircle className="mx-auto h-9 w-9 text-rose-500" />
+                <h2 className="mt-3 text-base font-bold text-slate-900">
+                  Unable to load job listings
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">{error}</p>
+                <button
+                  type="button"
+                  onClick={() => setRetryCounter((c) => c + 1)}
+                  className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-slate-950 px-4 py-2 text-sm font-bold text-white hover:bg-primary-700"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  Try Again
+                </button>
+              </div>
+            ) : jobs.length === 0 ? (
+              <EmptyState
+                icon={Search}
+                title={isTa ? 'பொருந்தும் வேலைகள் இல்லை' : 'No jobs match your filters'}
+                description={
+                  isTa
+                    ? 'மாவட்டம், சம்பளம் அல்லது தேடல் சொற்களை மாற்றி மீண்டும் முயற்சிக்கவும்.'
+                    : 'Try adjusting your search keywords, district, or active filters to see more roles.'
+                }
+                actionLabel={isTa ? 'அனைத்தையும் அழி' : 'Clear Filters'}
+                onAction={handleClearAll}
+              />
+            ) : (
+              <>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {jobs.map((job) => (
+                    <JobCard
+                      key={job._id}
+                      job={job}
+                      isSaved={savedJobIds.has(job._id)}
+                      onToggleSave={handleToggleSave}
+                      showSaveButton={showSaveButton}
+                    />
+                  ))}
+                </div>
+
+                <div className="mt-8">
+                  <Pagination
+                    currentPage={currentPage}
+                    totalPages={pagination.totalPages}
+                    onPageChange={handlePageChange}
+                    totalItems={pagination.total}
+                    itemsPerPage={ITEMS_PER_PAGE}
+                  />
+                </div>
+              </>
+            )}
+          </div>
         </div>
-      </div>
       </div>
     </div>
   );

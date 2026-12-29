@@ -118,7 +118,8 @@ const App = () => {
         <Route element={<CandidateRoute />}>
           <Route element={<MainLayout />}>
             <Route element={<CandidateLayout />}>
-              <Route path="/candidate/dashboard" element={<Navigate to="/" replace />} />
+              <Route path="/candidate" element={<Navigate to="/jobs" replace />} />
+              <Route path="/candidate/dashboard" element={<Navigate to="/jobs" replace />} />
               <Route path="/candidate/applications" element={<MyApplicationsPage />} />
               <Route path="/candidate/saved-jobs" element={<SavedJobsPage />} />
               <Route path="/candidate/profile" element={<CandidateProfilePage />} />
@@ -130,11 +131,13 @@ const App = () => {
         <Route element={<CompanyRoute />}>
           <Route element={<MainLayout />}>
             <Route element={<CompanyLayout />}>
+              <Route path="/company" element={<Navigate to="/company/dashboard" replace />} />
               <Route path="/company/dashboard" element={<CompanyDashboard />} />
               <Route path="/company/jobs" element={<MyJobsPage />} />
               <Route path="/company/jobs/create" element={<CreateJobPage />} />
               <Route path="/company/jobs/:id/edit" element={<EditJobPage />} />
               <Route path="/company/jobs/:id/applications" element={<JobApplicationsPage />} />
+              <Route path="/company/applicants" element={<JobApplicationsPage />} />
               <Route path="/company/analytics" element={<CompanyAnalyticsPage />} />
             </Route>
           </Route>
@@ -144,6 +147,7 @@ const App = () => {
         <Route element={<AdminRoute />}>
           <Route element={<MainLayout />}>
             <Route element={<AdminLayout />}>
+              <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
               <Route path="/admin/dashboard" element={<AdminDashboard />} />
               <Route path="/admin/users" element={<ManageUsersPage />} />
               <Route path="/admin/jobs" element={<ManageJobsPage />} />

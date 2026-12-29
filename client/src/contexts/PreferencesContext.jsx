@@ -20,6 +20,9 @@ export const PreferencesProvider = ({ children }) => {
   const [language, setLanguageState] = useState(() => {
     return localStorage.getItem('jb_lang') || 'en';
   });
+  const [sidebarCollapsed, setSidebarCollapsedState] = useState(() => {
+    return localStorage.getItem('jb_sidebar_collapsed') === 'true';
+  });
 
   const setTheme = useCallback((newTheme) => {
     setThemeState(newTheme);
@@ -31,6 +34,14 @@ export const PreferencesProvider = ({ children }) => {
     const valid = newLang === 'ta' ? 'ta' : 'en';
     setLanguageState(valid);
     localStorage.setItem('jb_lang', valid);
+  }, []);
+
+  const setSidebarCollapsed = useCallback((value) => {
+    setSidebarCollapsedState((prev) => {
+      const next = typeof value === 'function' ? value(prev) : Boolean(value);
+      localStorage.setItem('jb_sidebar_collapsed', String(next));
+      return next;
+    });
   }, []);
 
   // Apply theme on mount and listen for system changes
@@ -46,7 +57,16 @@ export const PreferencesProvider = ({ children }) => {
   }, [theme]);
 
   return (
-    <PreferencesContext.Provider value={{ theme, setTheme, language, setLanguage }}>
+    <PreferencesContext.Provider
+      value={{
+        theme,
+        setTheme,
+        language,
+        setLanguage,
+        sidebarCollapsed,
+        setSidebarCollapsed,
+      }}
+    >
       {children}
     </PreferencesContext.Provider>
   );

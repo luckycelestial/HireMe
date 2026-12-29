@@ -58,6 +58,7 @@ export interface Job {
   state?: string;
   category?: string;
   qualification?: string;
+  genderPreference?: 'any' | 'male' | 'female';
   genderEligibility?: 'any' | 'male' | 'female';
   isFresherFriendly?: boolean;
   isUrgent?: boolean;

@@ -26,27 +26,75 @@ import { EmptyView, ErrorView, LoadingView } from '../../components/StateView';
 
 type SortKey = 'nearest' | 'newest' | 'salary-high' | 'salary-low' | 'most-applied';
 
-const SORT_ITEMS: Array<{ value: SortKey; label: string }> = [
-  { value: 'nearest', label: 'Nearest First' },
-  { value: 'newest', label: 'Newest First' },
-  { value: 'salary-high', label: 'Salary: High to Low' },
-  { value: 'salary-low', label: 'Salary: Low to High' },
-  { value: 'most-applied', label: 'Most Applied' },
+const SORT_ITEMS: Array<{
+  value: SortKey;
+  label: string;
+  labelTa: string;
+  shortTa: string;
+  desc: string;
+  descTa: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}> = [
+  {
+    value: 'nearest',
+    label: 'Nearest First',
+    labelTa: 'அருகிலுள்ளவை முதலில்',
+    shortTa: 'அருகில்',
+    desc: 'Closest to your district',
+    descTa: 'உங்கள் மாவட்டத்திற்கு அருகிலுள்ள வேலைகள்',
+    icon: 'location-outline',
+  },
+  {
+    value: 'newest',
+    label: 'Newest First',
+    labelTa: 'புதியவை முதலில்',
+    shortTa: 'புதியவை',
+    desc: 'Recently posted openings',
+    descTa: 'சமீபத்தில் வெளியிடப்பட்ட வேலைகள்',
+    icon: 'time-outline',
+  },
+  {
+    value: 'salary-high',
+    label: 'Salary: High to Low',
+    labelTa: 'சம்பளம்: அதிகம் முதல்',
+    shortTa: 'அதிக சம்பளம்',
+    desc: 'Highest monthly pay first',
+    descTa: 'அதிக சம்பள வேலைகள் முதலில்',
+    icon: 'cash-outline',
+  },
+  {
+    value: 'salary-low',
+    label: 'Salary: Low to High',
+    labelTa: 'சம்பளம்: குறைவு முதல்',
+    shortTa: 'குறைந்த சம்பளம்',
+    desc: 'Entry pay upward',
+    descTa: 'குறைந்த சம்பளம் முதல்',
+    icon: 'trending-up-outline',
+  },
+  {
+    value: 'most-applied',
+    label: 'Most Applied',
+    labelTa: 'அதிக விண்ணப்பங்கள்',
+    shortTa: 'பிரபலம்',
+    desc: 'Popular local jobs',
+    descTa: 'அதிகம் பேர் விண்ணப்பித்த வேலைகள்',
+    icon: 'flame-outline',
+  },
 ];
 
 const QUAL_OPTIONS = [
-  { value: 'below_10th', label: 'Below 10th' },
-  { value: '10th', label: '10th Pass' },
-  { value: '12th', label: '12th Pass' },
-  { value: 'iti', label: 'ITI' },
-  { value: 'diploma', label: 'Diploma' },
-  { value: 'ug', label: 'Graduate' },
+  { value: 'below_10th', label: 'Below 10th', labelTa: '10-ஆம் வகுப்புக்கு கீழ்' },
+  { value: '10th', label: '10th Pass', labelTa: '10-ஆம் வகுப்பு' },
+  { value: '12th', label: '12th Pass', labelTa: '12-ஆம் வகுப்பு' },
+  { value: 'iti', label: 'ITI', labelTa: 'ஐ.டி.ஐ (ITI)' },
+  { value: 'diploma', label: 'Diploma', labelTa: 'டிப்ளமோ' },
+  { value: 'ug', label: 'Graduate', labelTa: 'பட்டதாரி (UG)' },
 ];
 
 const JOB_TYPE_OPTIONS = [
-  { value: 'full-time', label: 'Full Time' },
-  { value: 'part-time', label: 'Part Time' },
-  { value: 'contract', label: 'Contract' },
+  { value: 'full-time', label: 'Full Time', labelTa: 'முழு நேரம்' },
+  { value: 'part-time', label: 'Part Time', labelTa: 'பகுதி நேரம்' },
+  { value: 'contract', label: 'Contract', labelTa: 'ஒப்பந்த வேலை' },
 ];
 
 export default function HomeScreen() {
@@ -235,7 +283,6 @@ export default function HomeScreen() {
                 {user?.firstName ? `${t('welcomeBack')}, ${user.firstName}` : t('welcomeGuest')}
               </Text>
               <Text style={styles.heroTitle}>{t('findNextJob')}</Text>
-              <Text style={styles.heroSub}>{t('heroSubtitle')}</Text>
               <View style={styles.heroImgWrap}>
                 <Image
                   source={require('../../assets/hero-illustration.png')}
@@ -372,8 +419,12 @@ export default function HomeScreen() {
                 }}
               >
                 <Ionicons name="swap-vertical-outline" size={16} color="#475569" />
-                <Text style={styles.splitText} numberOfLines={1}>
-                  {SORT_ITEMS.find((s) => s.value === sortBy)?.label || t('sortNewest')}
+                <Text style={[styles.splitText, { flexShrink: 1 }]} numberOfLines={1}>
+                  {(() => {
+                    const found = SORT_ITEMS.find((s) => s.value === sortBy);
+                    if (!found) return t('sortNewest');
+                    return language === 'ta' ? found.shortTa : found.label;
+                  })()}
                 </Text>
                 <Ionicons name="chevron-down" size={14} color="#94A3B8" />
               </Pressable>
@@ -513,12 +564,14 @@ export default function HomeScreen() {
       {/* Filter Modal */}
       <Modal
         visible={filterModalOpen}
-        animationType="slide"
+        animationType="fade"
         transparent
+        statusBarTranslucent
         onRequestClose={() => setFilterModalOpen(false)}
       >
         <Pressable style={styles.modalOverlay} onPress={() => setFilterModalOpen(false)}>
           <Pressable style={styles.modalSheet} onPress={(e) => e.stopPropagation()}>
+            <View style={styles.sheetHandle} />
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{t('filters')}</Text>
               <Pressable onPress={() => setFilterModalOpen(false)} hitSlop={10}>
@@ -527,7 +580,9 @@ export default function HomeScreen() {
             </View>
 
             <ScrollView contentContainerStyle={styles.modalBody} keyboardShouldPersistTaps="handled">
-              <Text style={styles.filterGroupTitle}>Quick Filters</Text>
+              <Text style={styles.filterGroupTitle}>
+                {language === 'ta' ? 'விரைவு வடிகட்டி' : 'Quick Filters'}
+              </Text>
               <View style={styles.chipWrap}>
                 {[
                   { label: t('urgent'), active: urgentOnly, toggle: () => setUrgentOnly((v) => !v) },
@@ -547,7 +602,7 @@ export default function HomeScreen() {
                 ))}
               </View>
 
-              <Text style={styles.filterGroupTitle}>Qualification</Text>
+              <Text style={styles.filterGroupTitle}>{t('qualification')}</Text>
               <View style={styles.chipWrap}>
                 {QUAL_OPTIONS.map((q) => {
                   const active = selectedQualification === q.value;
@@ -558,14 +613,14 @@ export default function HomeScreen() {
                       onPress={() => setSelectedQualification(active ? '' : q.value)}
                     >
                       <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
-                        {q.label}
+                        {language === 'ta' ? q.labelTa : q.label}
                       </Text>
                     </Pressable>
                   );
                 })}
               </View>
 
-              <Text style={styles.filterGroupTitle}>Job Type</Text>
+              <Text style={styles.filterGroupTitle}>{t('jobType')}</Text>
               <View style={styles.chipWrap}>
                 {JOB_TYPE_OPTIONS.map((jt) => {
                   const active = selectedJobType === jt.value;
@@ -576,7 +631,7 @@ export default function HomeScreen() {
                       onPress={() => setSelectedJobType(active ? '' : jt.value)}
                     >
                       <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
-                        {jt.label}
+                        {language === 'ta' ? jt.labelTa : jt.label}
                       </Text>
                     </Pressable>
                   );
@@ -586,11 +641,17 @@ export default function HomeScreen() {
               {allDistricts.length > 0 && (
                 <>
                   <Text style={styles.filterGroupTitle}>
-                    District / Town (All {allDistricts.length} Districts)
+                    {language === 'ta'
+                      ? `மாவட்டம் / நகரம் (${allDistricts.length} மாவட்டங்கள்)`
+                      : `District / Town (All ${allDistricts.length} Districts)`}
                   </Text>
                   <TextInput
                     style={styles.districtSearchInput}
-                    placeholder="Type district or town (e.g. Tiruchengode, Namakkal)..."
+                    placeholder={
+                      language === 'ta'
+                        ? 'மாவட்டம் அல்லது ஊர் (எ.கா. திருச்செங்கோடு, சேலம்)...'
+                        : 'Type district or town (e.g. Tiruchengode, Namakkal)...'
+                    }
                     placeholderTextColor="#94A3B8"
                     value={districtFilterQuery}
                     onChangeText={setDistrictFilterQuery}
@@ -608,7 +669,7 @@ export default function HomeScreen() {
                           }}
                         >
                           <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
-                            {d.name}
+                            {language === 'ta' ? d.nameTa || d.name : d.name}
                           </Text>
                         </Pressable>
                       );
@@ -620,10 +681,16 @@ export default function HomeScreen() {
 
             <View style={styles.modalFooter}>
               <Pressable style={styles.clearBtn} onPress={clearAllFilters}>
-                <Text style={styles.clearBtnText}>Clear All</Text>
+                <Text style={styles.clearBtnText}>
+                  {language === 'ta' ? 'அனைத்தையும் அழி' : 'Clear All'}
+                </Text>
               </Pressable>
               <Pressable style={styles.applyBtn} onPress={() => setFilterModalOpen(false)}>
-                <Text style={styles.applyBtnText}>Show Jobs</Text>
+                <Text style={styles.applyBtnText}>
+                  {language === 'ta'
+                    ? `வேலைகளைக் காட்டு${activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}`
+                    : `Show Jobs${activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}`}
+                </Text>
               </Pressable>
             </View>
           </Pressable>
@@ -633,14 +700,16 @@ export default function HomeScreen() {
       {/* Sort Picker Modal */}
       <Modal
         visible={sortModalOpen}
-        animationType="slide"
+        animationType="fade"
         transparent
+        statusBarTranslucent
         onRequestClose={() => setSortModalOpen(false)}
       >
         <Pressable style={styles.modalOverlay} onPress={() => setSortModalOpen(false)}>
           <Pressable style={styles.sortSheet} onPress={(e) => e.stopPropagation()}>
+            <View style={styles.sheetHandle} />
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Sort Jobs</Text>
+              <Text style={styles.modalTitle}>{t('sortJobs')}</Text>
               <Pressable onPress={() => setSortModalOpen(false)} hitSlop={10}>
                 <Ionicons name="close" size={24} color="#475569" />
               </Pressable>
@@ -657,10 +726,24 @@ export default function HomeScreen() {
                       setSortModalOpen(false);
                     }}
                   >
-                    <Text style={[styles.sortOptionText, active && styles.sortOptionTextActive]}>
-                      {item.label}
-                    </Text>
-                    {active && <Ionicons name="checkmark-circle" size={20} color="#2563EB" />}
+                    <View style={styles.sortOptionLeft}>
+                      <View style={[styles.sortIconWrap, active && styles.sortIconWrapActive]}>
+                        <Ionicons
+                          name={item.icon}
+                          size={18}
+                          color={active ? '#2563EB' : '#64748B'}
+                        />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.sortOptionText, active && styles.sortOptionTextActive]}>
+                          {language === 'ta' ? item.labelTa : item.label}
+                        </Text>
+                        <Text style={styles.sortOptionDesc}>
+                          {language === 'ta' ? item.descTa : item.desc}
+                        </Text>
+                      </View>
+                    </View>
+                    {active && <Ionicons name="checkmark-circle" size={22} color="#2563EB" />}
                   </Pressable>
                 );
               })}
@@ -709,12 +792,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#FFFFFF',
     lineHeight: 33,
-  },
-  heroSub: {
-    marginTop: 4,
-    fontSize: 13.5,
-    fontWeight: '500',
-    color: 'rgba(255,255,255,0.85)',
   },
   heroImgWrap: {
     marginTop: 8,
@@ -839,21 +916,31 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15,23,42,0.45)',
+    backgroundColor: 'rgba(15,23,42,0.22)',
     justifyContent: 'flex-end',
+  },
+  sheetHandle: {
+    alignSelf: 'center',
+    width: 38,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#CBD5E1',
+    marginTop: 10,
+    marginBottom: 2,
   },
   modalSheet: {
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    maxHeight: '82%',
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    maxHeight: '84%',
     paddingBottom: 20,
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 18,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
     borderBottomWidth: 1,
     borderBottomColor: '#F1F5F9',
   },
@@ -880,8 +967,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   filterChipActive: {
-    backgroundColor: '#0F172A',
-    borderColor: '#0F172A',
+    backgroundColor: '#2563EB',
+    borderColor: '#2563EB',
   },
   filterChipText: { fontSize: 13, fontWeight: '600', color: '#334155' },
   filterChipTextActive: { color: '#FFFFFF' },
@@ -926,12 +1013,33 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     borderRadius: 14,
     backgroundColor: '#F8FAFC',
     borderWidth: 1,
     borderColor: '#E2E8F0',
+    gap: 10,
+  },
+  sortOptionLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  sortIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sortIconWrapActive: {
+    backgroundColor: '#DBEAFE',
+    borderColor: '#93C5FD',
   },
   sortOptionRowActive: {
     backgroundColor: '#EFF6FF',
@@ -940,10 +1048,15 @@ const styles = StyleSheet.create({
   sortOptionText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#334155',
+    color: '#1E293B',
   },
   sortOptionTextActive: {
     color: '#1D4ED8',
     fontWeight: '700',
+  },
+  sortOptionDesc: {
+    fontSize: 12,
+    color: '#64748B',
+    marginTop: 1,
   },
 });

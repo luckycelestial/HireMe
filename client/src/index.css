@@ -51,6 +51,11 @@
   --color-info-600: #0891b2;
 
   --font-sans: 'Plus Jakarta Sans', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+  --font-editorial: 'Instrument Serif', 'Noto Sans Tamil', Georgia, serif;
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
 }
 
 html {

@@ -5,82 +5,109 @@ import {
   Bell,
   Menu,
   X,
-  LayoutDashboard,
+  User,
+  FileText,
+  Bookmark,
   Settings,
   LogOut,
   Search,
+  LayoutDashboard,
 } from 'lucide-react';
 import { resolveLocationAlias } from '../../utils/locationAliases';
 import { useAuth } from '../../hooks/useAuth';
 import { usePreferences } from '../../hooks/usePreferences';
 import { useNotifications } from '../../hooks/useNotifications';
+import * as authService from '../../api/authService';
 import { getInitials, resolveMediaUrl } from '../../utils/helpers';
-import RoleBadge from '../common/RoleBadge';
 import NotificationDropdown from '../notifications/NotificationDropdown';
 
 const DASHBOARD_ROUTES = {
-  candidate: '/',
+  candidate: '/jobs',
   company: '/company/dashboard',
   admin: '/admin/dashboard',
 };
 
 const Navbar = () => {
-  const { user, isAuthenticated, isCandidate, isCompany, isAdmin, logout } = useAuth();
-  const { language, setLanguage } = usePreferences();
+  const { user, isAuthenticated, isCandidate, isCompany, isAdmin, logout, updateUser } = useAuth();
+  const { language, setLanguage, sidebarCollapsed } = usePreferences();
   const { unreadCount } = useNotifications();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const isTa = language === 'ta';
 
   const [navSearch, setNavSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [prevPathname, setPrevPathname] = useState(pathname);
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  // Close mobile menu and dropdowns when the route changes. Tracking the
-  // previous pathname during render avoids the cascading re-render caused
-  // by calling setState inside an effect.
   if (pathname !== prevPathname) {
     setPrevPathname(pathname);
     setMobileMenuOpen(false);
     setNotificationOpen(false);
+    setAccountOpen(false);
   }
 
+  const dashboardLink = user ? DASHBOARD_ROUTES[user.role] || '/jobs' : '/';
+  const isLanding = pathname === '/';
+  const hasSidebar = isAuthenticated && !isLanding && (isCandidate || isCompany || isAdmin);
+
   const notificationRef = useRef(null);
+  const accountRef = useRef(null);
+  const adminSearchRef = useRef(null);
+  const [adminSearchMenuOpen, setAdminSearchMenuOpen] = useState(false);
 
   const closeAllDropdowns = useCallback(() => {
     setNotificationOpen(false);
+    setAccountOpen(false);
+    setAdminSearchMenuOpen(false);
   }, []);
 
-  // Close dropdowns on outside click or Escape
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (notificationRef.current && !notificationRef.current.contains(e.target)) {
         setNotificationOpen(false);
       }
+      if (accountRef.current && !accountRef.current.contains(e.target)) {
+        setAccountOpen(false);
+      }
+      if (adminSearchRef.current && !adminSearchRef.current.contains(e.target)) {
+        setAdminSearchMenuOpen(false);
+      }
     };
 
-    const handleEscape = (e) => {
+    const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         closeAllDropdowns();
         setMobileMenuOpen(false);
       }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && isAdmin && hasSidebar) {
+        e.preventDefault();
+        adminSearchRef.current?.querySelector('input')?.focus();
+      }
     };
 
     document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleEscape);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleEscape);
+      document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [closeAllDropdowns]);
+  }, [closeAllDropdowns, isAdmin, hasSidebar]);
+
+  const handleToggleLanguage = async () => {
+    const nextLang = isTa ? 'en' : 'ta';
+    setLanguage(nextLang);
+    if (isAuthenticated) {
+      try {
+        const res = await authService.updateProfile({ preferredLanguage: nextLang });
+        const updatedUser = res?.data?.user || res?.user;
+        if (updatedUser) updateUser(updatedUser);
+      } catch {
+        // Non-blocking sync; localStorage already updated
+      }
+    }
+  };
 
   const handleLogout = async () => {
     closeAllDropdowns();
@@ -88,316 +115,510 @@ const Navbar = () => {
     await logout();
   };
 
-  const dashboardLink = user ? DASHBOARD_ROUTES[user.role] || '/' : '/';
-  const hasSidebar = isAuthenticated && (isCandidate || pathname !== '/');
-  const sidebarOffsetClass = hasSidebar ? (isAdmin ? 'lg:left-70' : 'lg:left-64') : '';
-  const isHeroOverlay = pathname === '/' && !scrolled;
+  const sidebarOffsetClass = hasSidebar
+    ? isAdmin
+      ? 'lg:left-70'
+      : isCandidate && sidebarCollapsed
+        ? 'lg:left-20'
+        : 'lg:left-64'
+    : '';
+
+  const getEmployerPageTitle = () => {
+    if (pathname === '/company/dashboard') return 'Dashboard';
+    if (pathname === '/company/jobs/create') return 'Post a Job';
+    if (pathname.startsWith('/company/applicants') || pathname.endsWith('/applications')) {
+      return 'Applicants';
+    }
+    if (pathname.endsWith('/edit')) return 'Edit Job';
+    if (pathname.startsWith('/company/jobs')) return 'My Jobs';
+    if (pathname.startsWith('/company/analytics')) return 'Analytics';
+    if (pathname.startsWith('/settings')) return 'Settings';
+    return 'Employer Portal';
+  };
+
+  const getAdminPageTitle = () => {
+    if (pathname === '/admin/dashboard') return 'Admin Dashboard';
+    if (pathname.startsWith('/admin/users')) return 'Users Management';
+    if (pathname.startsWith('/admin/jobs')) return 'Jobs Management';
+    if (pathname.startsWith('/admin/applications')) return 'Applications Overview';
+    if (pathname.startsWith('/admin/moderation')) return 'Moderation Queue';
+    if (pathname.startsWith('/admin/analytics')) return 'Platform Analytics';
+    if (pathname.startsWith('/settings')) return 'Admin Settings';
+    return 'Admin Console';
+  };
+
+  const todayFormatted = new Date().toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+
+  const fullName = `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Account';
+  const companyDisplay = user?.companyName || fullName;
 
   return (
     <>
       <header
-        className={`fixed top-0 right-0 left-0 z-40 transition-colors duration-200 ${sidebarOffsetClass} ${
-          isHeroOverlay
-            ? 'border-b border-transparent bg-transparent'
-            : 'border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90'
-        }`}
+        className={`fixed top-0 right-0 left-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md transition-[left] duration-200 ${sidebarOffsetClass}`}
       >
         <nav
           aria-label="Main navigation"
-          className={`flex h-15 items-center justify-between px-4 sm:px-6 lg:px-8 ${
+          className={`flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8 ${
             hasSidebar ? 'w-full' : 'mx-auto max-w-7xl'
           }`}
         >
-        {/* Left — Brand mark */}
-        <div className="flex items-center gap-2.5">
-          <Link to="/" className={`group flex items-center gap-2.5 ${hasSidebar ? 'lg:hidden' : ''}`}>
-            <span
-              className={`flex h-8 w-8 items-center justify-center rounded-xl shadow-xs transition-transform group-hover:scale-105 ${
-                isHeroOverlay
-                  ? 'border border-white/25 bg-white/15 text-white backdrop-blur-md'
-                  : 'bg-primary-600 text-white'
+          {/* Left — Brand mark or Employer/Admin Context */}
+          <div className="flex min-w-0 items-center gap-3">
+            <Link
+              to={
+                isAuthenticated && isCandidate
+                  ? '/jobs'
+                  : isCompany
+                    ? '/company/dashboard'
+                    : isAdmin
+                      ? '/admin/dashboard'
+                      : '/'
+              }
+              className={`group flex items-center gap-2.5 ${
+                hasSidebar && !(isCandidate && sidebarCollapsed) ? 'lg:hidden' : ''
               }`}
             >
-              <Briefcase className="h-4.5 w-4.5" />
-            </span>
-            <span className="flex items-baseline gap-1.5">
-              <span
-                className={`text-[17px] font-bold tracking-tight ${
-                  isHeroOverlay ? 'text-white' : 'text-slate-900 dark:text-white'
-                }`}
-              >
-                HireMe
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary-600 text-white shadow-xs transition-transform group-hover:scale-105">
+                <Briefcase className="h-4.5 w-4.5" />
               </span>
-              <span
-                className={`rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wider uppercase ${
-                  isHeroOverlay
-                    ? 'bg-white/20 text-white/90'
-                    : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
-                }`}
-              >
-                TN
+              <span className="flex items-baseline gap-1.5">
+                <span className="text-[17px] font-bold tracking-tight text-slate-900">
+                  HireMe
+                </span>
+                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
+                  TN
+                </span>
               </span>
-            </span>
-          </Link>
-        </div>
+            </Link>
 
-        {/* Center — Persistent search bar (hidden on mobile detail/sidebar screens so header stays clean) */}
-        {!isCompany && !isAdmin && !hasSidebar && pathname !== '/' && pathname !== '/jobs' && !pathname.startsWith('/login') && !pathname.startsWith('/register') && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const resolved = resolveLocationAlias(navSearch);
-              if (resolved) {
-                navigate(`/jobs?search=${encodeURIComponent(resolved)}`);
-              } else {
-                navigate('/jobs');
-              }
-            }}
-            className="mx-2 hidden max-w-xs flex-1 items-center sm:flex sm:max-w-sm"
-          >
-            <div className="relative w-full">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="search"
-                value={navSearch}
-                onChange={(e) => setNavSearch(e.target.value)}
-                placeholder={language === 'ta' ? 'வேலை / நகரம் (cbe, chn)...' : 'Search jobs, cbe, chn...'}
-                aria-label="Search jobs"
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-primary-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white sm:text-sm"
-              />
-            </div>
-          </form>
-        )}
+            {isAdmin && hasSidebar && (
+              <div className="hidden min-w-0 items-center gap-2.5 lg:flex">
+                <span className="truncate text-sm font-bold tracking-tight text-slate-950">
+                  {getAdminPageTitle()}
+                </span>
+                <span className="text-slate-300">—</span>
+                <span className="truncate text-xs font-medium text-slate-500">
+                  {todayFormatted}
+                </span>
+              </div>
+            )}
 
-        {/* Right */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          {/* EN / Tamil language toggle */}
-          <button
-            type="button"
-            onClick={() => setLanguage(language === 'ta' ? 'en' : 'ta')}
-            aria-label="Toggle language"
-            className={`h-8.5 rounded-full border px-3 text-xs font-semibold transition-colors ${
-              isHeroOverlay
-                ? 'border-white/25 bg-white/15 text-white backdrop-blur-md hover:bg-white/25'
-                : 'border-slate-200/90 bg-slate-50/80 text-slate-700 hover:border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-700'
-            }`}
-          >
-            {language === 'ta' ? 'EN' : 'தமிழ்'}
-          </button>
+            {isCompany && hasSidebar && (
+              <div className="hidden min-w-0 items-center gap-2.5 lg:flex">
+                <span className="text-sm font-bold tracking-tight text-slate-950">
+                  {getEmployerPageTitle()}
+                </span>
+                <span className="text-slate-300">/</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Local Hiring Portal • {user?.companyLocation || user?.district || 'Tamil Nadu'}
+                </span>
+              </div>
+            )}
+          </div>
 
-          {isAuthenticated ? (
-            <>
-              {/* Notification bell */}
-              <div className="relative" ref={notificationRef}>
-                <button
-                  onClick={() => setNotificationOpen((prev) => !prev)}
-                  aria-label="Notifications"
-                  aria-expanded={notificationOpen}
-                  aria-haspopup="true"
-                  className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
-                    isHeroOverlay
-                      ? 'text-white/90 hover:bg-white/15 hover:text-white'
-                      : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
-                  }`}
-                >
-                  <Bell className="h-4.5 w-4.5" />
-                  {unreadCount > 0 && (
-                    <span
-                      key={unreadCount}
-                      className="animate-badge-bounce absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-slate-900"
+          {/* Center — Contextual quick search */}
+          {isAdmin && hasSidebar ? (
+            <div ref={adminSearchRef} className="relative mx-4 hidden max-w-sm flex-1 xl:block">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const q = navSearch.trim();
+                  setAdminSearchMenuOpen(false);
+                  if (pathname.startsWith('/admin/users')) {
+                    navigate(q ? `/admin/users?search=${encodeURIComponent(q)}` : '/admin/users');
+                  } else if (pathname.startsWith('/admin/applications')) {
+                    navigate(q ? `/admin/applications?search=${encodeURIComponent(q)}` : '/admin/applications');
+                  } else {
+                    navigate(q ? `/admin/jobs?search=${encodeURIComponent(q)}` : '/admin/jobs');
+                  }
+                }}
+              >
+                <div className="relative w-full">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="search"
+                    value={navSearch}
+                    onFocus={() => setAdminSearchMenuOpen(true)}
+                    onChange={(e) => {
+                      setNavSearch(e.target.value);
+                      setAdminSearchMenuOpen(true);
+                    }}
+                    placeholder="Search users, companies, jobs..."
+                    aria-label="Global admin search"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/90 py-1.5 pr-14 pl-9 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none sm:text-sm"
+                  />
+                  <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-sans text-[10px] font-semibold text-slate-400 sm:inline-block">
+                    ⌘K
+                  </kbd>
+                </div>
+              </form>
+
+              {adminSearchMenuOpen && navSearch.trim() && (
+                <div className="animate-dropdown-in absolute top-full right-0 left-0 z-50 mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
+                  {[
+                    { label: `Search "${navSearch.trim()}" in Users`, to: `/admin/users?search=${encodeURIComponent(navSearch.trim())}` },
+                    { label: `Search "${navSearch.trim()}" in Jobs`, to: `/admin/jobs?search=${encodeURIComponent(navSearch.trim())}` },
+                    { label: `Search "${navSearch.trim()}" in Applications`, to: `/admin/applications?search=${encodeURIComponent(navSearch.trim())}` },
+                  ].map((item) => (
+                    <button
+                      key={item.to}
+                      type="button"
+                      onClick={() => {
+                        setAdminSearchMenuOpen(false);
+                        navigate(item.to);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition-colors hover:bg-blue-50 hover:text-blue-700"
                     >
-                      {unreadCount > 99 ? '99+' : unreadCount}
-                    </span>
-                  )}
-                </button>
-                <NotificationDropdown
-                  isOpen={notificationOpen}
-                  onClose={() => setNotificationOpen(false)}
+                      <Search className="h-3.5 w-3.5 text-slate-400" />
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : isCompany && hasSidebar ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const q = navSearch.trim();
+                navigate(q ? `/company/jobs?search=${encodeURIComponent(q)}` : '/company/jobs');
+              }}
+              className="mx-4 hidden max-w-xs flex-1 items-center xl:flex"
+            >
+              <div className="relative w-full">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={navSearch}
+                  onChange={(e) => setNavSearch(e.target.value)}
+                  placeholder="Search your job posts..."
+                  aria-label="Search company jobs"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/80 py-1.5 pr-3 pl-9 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none sm:text-sm"
                 />
               </div>
-
-              {/* Profile initial / avatar button (direct link to Profile, no dropdown box) */}
-              <Link
-                to="/settings/profile"
-                aria-label="Profile"
-                title={`${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Profile'}
-                className={`flex h-9 w-9 items-center justify-center rounded-full ring-1 transition-all active:scale-95 ${
-                  isHeroOverlay
-                    ? 'ring-white/40 hover:ring-white'
-                    : 'ring-slate-200/90 hover:ring-primary-400 dark:ring-slate-700'
-                }`}
-              >
-                {user?.avatar || user?.companyLogo ? (
-                  <img
-                    src={resolveMediaUrl(user.avatar || user.companyLogo)}
-                    alt={user.firstName}
-                    className="h-8 w-8 rounded-full object-cover"
-                  />
-                ) : (
-                  <span
-                    className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
-                      isHeroOverlay
-                        ? 'bg-white/20 text-white backdrop-blur-md'
-                        : 'bg-slate-900 text-white dark:bg-primary-600'
-                    }`}
-                  >
-                    {getInitials(user?.firstName, user?.lastName)}
-                  </span>
-                )}
-              </Link>
-            </>
+            </form>
           ) : (
-            <div className="hidden items-center gap-2 md:flex">
-              <Link
-                to="/login"
-                className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                  isHeroOverlay
-                    ? 'text-white/95 hover:bg-white/15'
-                    : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                }`}
+            !isCompany &&
+            !isAdmin &&
+            !hasSidebar &&
+            pathname !== '/' &&
+            pathname !== '/jobs' &&
+            !pathname.startsWith('/login') &&
+            !pathname.startsWith('/register') && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const resolved = resolveLocationAlias(navSearch);
+                  navigate(resolved ? `/jobs?search=${encodeURIComponent(resolved)}` : '/jobs');
+                }}
+                className="mx-3 hidden max-w-xs flex-1 items-center sm:flex sm:max-w-sm"
               >
-                Login
-              </Link>
-              <Link
-                to="/register"
-                className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                  isHeroOverlay
-                    ? 'bg-white text-primary-700 hover:bg-white/90'
-                    : 'bg-primary-600 text-white hover:bg-primary-700'
-                }`}
-              >
-                Register
-              </Link>
-            </div>
+                <div className="relative w-full">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="search"
+                    value={navSearch}
+                    onChange={(e) => setNavSearch(e.target.value)}
+                    placeholder={isTa ? 'வேலை / நகரம் (cbe, chn)...' : 'Search jobs, cbe, chn...'}
+                    aria-label="Search jobs"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pr-3 pl-9 text-xs text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:bg-white focus:outline-none sm:text-sm"
+                  />
+                </div>
+              </form>
+            )
           )}
 
-          {/* Mobile hamburger (guests only; authenticated users have sidebar drawer + avatar menu + bottom nav) */}
-          {!isAuthenticated && (
+          {/* Right controls */}
+          <div className="flex items-center gap-2">
+            {isAdmin && hasSidebar && (
+              <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/80 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 md:inline-flex">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                </span>
+                All systems operational
+              </span>
+            )}
+
+            {isCompany && hasSidebar && (
+              <Link
+                to="/company/jobs/create"
+                className="hidden items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-blue-700 sm:inline-flex"
+              >
+                + Post a Job
+              </Link>
+            )}
+
+            {/* EN / தமிழ் switcher */}
             <button
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-              aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-menu"
-              className={`rounded-lg p-2 transition-colors md:hidden ${
-                isHeroOverlay
-                  ? 'text-white/90 hover:bg-white/15 hover:text-white'
-                  : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
-              }`}
+              type="button"
+              onClick={handleToggleLanguage}
+              aria-label="Toggle language"
+              className="inline-flex h-9 items-center rounded-full border border-slate-200/90 bg-slate-50/90 px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100"
             >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {isTa ? 'EN' : 'தமிழ்'}
             </button>
-          )}
-        </div>
+
+            {isLanding ? (
+              <div className="flex items-center gap-2">
+                {isAuthenticated ? (
+                  <Link
+                    to={dashboardLink}
+                    className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-700"
+                  >
+                    {isCandidate ? (isTa ? 'வேலைகள்' : 'Browse Jobs') : 'Open Dashboard'}
+                  </Link>
+                ) : (
+                  <>
+                    <Link
+                      to="/login"
+                      className="rounded-xl px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                    >
+                      {isTa ? 'உள்நுழை' : 'Login'}
+                    </Link>
+                    <Link
+                      to="/register"
+                      className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-700"
+                    >
+                      {isTa ? 'பதிவு' : 'Register'}
+                    </Link>
+                  </>
+                )}
+              </div>
+            ) : isAuthenticated ? (
+              <>
+                {/* Notification Centre trigger */}
+                <div className="relative" ref={notificationRef}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccountOpen(false);
+                      setNotificationOpen((prev) => !prev);
+                    }}
+                    aria-label="Notifications"
+                    aria-expanded={notificationOpen}
+                    aria-haspopup="true"
+                    className="relative flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950"
+                  >
+                    <Bell className="h-4.5 w-4.5" />
+                    {unreadCount > 0 && (
+                      <span
+                        key={unreadCount}
+                        className="animate-badge-bounce absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white ring-2 ring-white"
+                      >
+                        {unreadCount > 99 ? '99+' : unreadCount}
+                      </span>
+                    )}
+                  </button>
+                  <NotificationDropdown
+                    isOpen={notificationOpen}
+                    onClose={() => setNotificationOpen(false)}
+                  />
+                </div>
+
+                {/* Clean circular avatar trigger with compact account popover */}
+                <div className="relative" ref={accountRef}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNotificationOpen(false);
+                      setAccountOpen((prev) => !prev);
+                    }}
+                    aria-label="Account menu"
+                    aria-expanded={accountOpen}
+                    aria-haspopup="menu"
+                    title={fullName}
+                    className="flex h-9 w-9 items-center justify-center rounded-full ring-1 ring-slate-200 transition-all hover:ring-primary-500 active:scale-95"
+                  >
+                    {user?.avatar || user?.companyLogo ? (
+                      <img
+                        src={resolveMediaUrl(user.avatar || user.companyLogo)}
+                        alt={user.firstName || 'Profile'}
+                        className="h-8.5 w-8.5 rounded-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white">
+                        {getInitials(user?.firstName, user?.lastName)}
+                      </span>
+                    )}
+                  </button>
+
+                  {accountOpen && (
+                    <div
+                      role="menu"
+                      className="animate-dropdown-in absolute top-full right-0 z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-xl"
+                    >
+                      <div className="border-b border-slate-100 px-3 py-2.5">
+                        <p className="truncate text-sm font-bold text-slate-900">
+                          {isCompany ? companyDisplay : fullName}
+                        </p>
+                        <p className="truncate text-xs text-slate-500">{user?.email}</p>
+                      </div>
+
+                      <div className="py-1">
+                        {isCandidate ? (
+                          <>
+                            <Link
+                              to="/candidate/profile"
+                              role="menuitem"
+                              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-950"
+                            >
+                              <User className="h-4 w-4 text-slate-400" />
+                              {isTa ? 'என் சுயவிவரம்' : 'My Profile'}
+                            </Link>
+                            <Link
+                              to="/candidate/applications"
+                              role="menuitem"
+                              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-950"
+                            >
+                              <FileText className="h-4 w-4 text-slate-400" />
+                              {isTa ? 'விண்ணப்பங்கள்' : 'Applied Jobs'}
+                            </Link>
+                            <Link
+                              to="/candidate/saved-jobs"
+                              role="menuitem"
+                              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-950"
+                            >
+                              <Bookmark className="h-4 w-4 text-slate-400" />
+                              {isTa ? 'சேமித்த வேலைகள்' : 'Saved Jobs'}
+                            </Link>
+                          </>
+                        ) : isCompany ? (
+                          <>
+                            <Link
+                              to="/company/dashboard"
+                              role="menuitem"
+                              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-950"
+                            >
+                              <LayoutDashboard className="h-4 w-4 text-slate-400" />
+                              Dashboard
+                            </Link>
+                            <Link
+                              to="/settings/profile"
+                              role="menuitem"
+                              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-950"
+                            >
+                              <User className="h-4 w-4 text-slate-400" />
+                              Company Profile
+                            </Link>
+                          </>
+                        ) : (
+                          <Link
+                            to={dashboardLink}
+                            role="menuitem"
+                            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-950"
+                          >
+                            <LayoutDashboard className="h-4 w-4 text-slate-400" />
+                            Dashboard
+                          </Link>
+                        )}
+                        <Link
+                          to="/settings/account"
+                          role="menuitem"
+                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-950"
+                        >
+                          <Settings className="h-4 w-4 text-slate-400" />
+                          {isTa ? 'அமைப்புகள்' : 'Settings'}
+                        </Link>
+                      </div>
+
+                      <div className="border-t border-slate-100 pt-1">
+                        <button
+                          type="button"
+                          onClick={handleLogout}
+                          role="menuitem"
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"
+                        >
+                          <LogOut className="h-4 w-4" />
+                          {isTa ? 'வெளியேறு' : 'Log out'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="hidden items-center gap-2 md:flex">
+                <Link
+                  to="/login"
+                  className="rounded-xl px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                >
+                  {isTa ? 'உள்நுழை' : 'Login'}
+                </Link>
+                <Link
+                  to="/register"
+                  className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-700"
+                >
+                  {isTa ? 'பதிவு' : 'Register'}
+                </Link>
+              </div>
+            )}
+
+            {/* Mobile hamburger (guests on non-landing pages) */}
+            {!isAuthenticated && !isLanding && (
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+                aria-expanded={mobileMenuOpen}
+                aria-controls="mobile-menu"
+                className="rounded-xl p-2 text-slate-600 transition-colors hover:bg-slate-100 md:hidden"
+              >
+                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
+            )}
+          </div>
         </nav>
       </header>
 
-      {/* Mobile drawer (rendered outside <header> so it's not trapped in the
-          stacking context created by the header's backdrop-blur filter) */}
-      {mobileMenuOpen && (
+      {/* Guest Mobile Drawer */}
+      {mobileMenuOpen && !isAuthenticated && (
         <>
           <div
             className="animate-backdrop-in fixed inset-0 top-16 z-50 bg-black/30 md:hidden"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div id="mobile-menu" className="animate-slide-in-right fixed top-16 right-0 bottom-0 z-50 w-72 overflow-y-auto border-l border-slate-200 bg-white p-4 shadow-lg md:hidden dark:border-slate-700 dark:bg-slate-900">
+          <div
+            id="mobile-menu"
+            className="animate-slide-in-right fixed top-16 right-0 bottom-0 z-50 w-72 overflow-y-auto border-l border-slate-200 bg-white p-4 shadow-xl md:hidden"
+          >
             <div className="flex flex-col gap-1">
-              {isCompany ? (
-                <>
-                  <Link
-                    to="/company/jobs"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                  >
-                    My Jobs
-                  </Link>
-                  <Link
-                    to="/company/jobs/create"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                  >
-                    Post a Job
-                  </Link>
-                </>
-              ) : (
-                <Link
-                  to="/jobs"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                >
-                  Find Jobs
-                </Link>
-              )}
-
-              {isAuthenticated ? (
-                <>
-                  <div className="my-2 border-t border-slate-200 dark:border-slate-700" />
-
-                  <div className="mb-2 flex items-center gap-3 px-3">
-                    {user?.avatar ? (
-                      <img
-                        src={user.avatar}
-                        alt={user.firstName}
-                        className="h-10 w-10 rounded-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-100 font-semibold text-primary-700 dark:bg-primary-900 dark:text-primary-300">
-                        {getInitials(user?.firstName, user?.lastName)}
-                      </div>
-                    )}
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                        {user?.firstName} {user?.lastName}
-                      </p>
-                      <RoleBadge role={user?.role} />
-                    </div>
-                  </div>
-
-                  <Link
-                    to={dashboardLink}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                  >
-                    <LayoutDashboard className="h-4 w-4" />
-                    Dashboard
-                  </Link>
-                  <Link
-                    to="/settings/profile"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                  >
-                    <Settings className="h-4 w-4" />
-                    Settings
-                  </Link>
-
-                  <div className="my-2 border-t border-slate-200 dark:border-slate-700" />
-
-                  <button
-                    onClick={handleLogout}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-danger-600 transition-colors hover:bg-danger-50 dark:text-danger-400 dark:hover:bg-danger-950/30"
-                  >
-                    <LogOut className="h-4 w-4" />
-                    Logout
-                  </button>
-                </>
-              ) : (
-                <>
-                  <div className="my-2 border-t border-slate-200 dark:border-slate-700" />
-                  <Link
-                    to="/login"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                  >
-                    Login
-                  </Link>
-                  <Link
-                    to="/register"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="rounded-lg bg-primary-600 px-3 py-2.5 text-center text-sm font-medium text-white transition-colors hover:bg-primary-700"
-                  >
-                    Register
-                  </Link>
-                </>
-              )}
+              <Link
+                to="/jobs"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+              >
+                {isTa ? 'வேலைகள் தேடு' : 'Find Jobs'}
+              </Link>
+              <Link
+                to="/"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+              >
+                {isTa ? 'முகப்பு' : 'About HireMe'}
+              </Link>
+              <div className="my-2 border-t border-slate-200" />
+              <Link
+                to="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+              >
+                {isTa ? 'உள்நுழை' : 'Login'}
+              </Link>
+              <Link
+                to="/register"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl bg-primary-600 px-3 py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-primary-700"
+              >
+                {isTa ? 'பதிவு' : 'Register'}
+              </Link>
             </div>
           </div>
         </>

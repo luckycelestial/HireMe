@@ -29,7 +29,7 @@ export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     jobType: 'Job Type',
     applyNow: 'Apply Now',
     appliedBadge: 'Already Applied',
-    callHr: 'Call HR',
+    callHr: 'Call Owner',
     whatsapp: 'WhatsApp',
     walkInDetails: 'Walk-In Interview',
     myApplications: 'My Applications',

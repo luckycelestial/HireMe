@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Camera, Upload, FileText, Trash2, Loader2, ShieldCheck } from 'lucide-react';
+import { Navigate } from 'react-router-dom';
+import { Camera, Upload, Loader2, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
 import * as authService from '../../api/authService';
@@ -262,6 +263,10 @@ const ProfileSettingsPage = () => {
       setSaving(false);
     }
   };
+
+  if (isCandidate) {
+    return <Navigate to="/candidate/profile" replace />;
+  }
 
   const FieldError = ({ name }) =>
     errors[name] ? (

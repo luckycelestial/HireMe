@@ -11,12 +11,12 @@ import {
 import { formatRelativeDate } from '../../utils/formatDate';
 
 const ICON_MAP = {
-  application_received: { icon: FileText, className: 'text-primary-500 bg-primary-50 dark:bg-primary-950/30' },
-  application_status: { icon: CheckCircle, className: 'text-success-500 bg-success-50 dark:bg-green-950/30' },
-  application_rejected: { icon: XCircle, className: 'text-danger-500 bg-danger-50 dark:bg-red-950/30' },
-  new_job: { icon: Briefcase, className: 'text-info-500 bg-info-50 dark:bg-cyan-950/30' },
-  message: { icon: MessageSquare, className: 'text-purple-500 bg-purple-50 dark:bg-purple-950/30' },
-  review: { icon: Star, className: 'text-warning-500 bg-warning-50 dark:bg-yellow-950/30' },
+  new_application: { icon: FileText, className: 'text-primary-600 bg-primary-50' },
+  status_update: { icon: CheckCircle, className: 'text-emerald-600 bg-emerald-50' },
+  job_deactivated: { icon: XCircle, className: 'text-rose-600 bg-rose-50' },
+  application_withdrawn: { icon: Briefcase, className: 'text-slate-600 bg-slate-100' },
+  account_update: { icon: Star, className: 'text-amber-600 bg-amber-50' },
+  system: { icon: MessageSquare, className: 'text-indigo-600 bg-indigo-50' },
 };
 
 const DEFAULT_ICON = { icon: Bell, className: 'text-slate-500 bg-slate-100 dark:bg-slate-700' };

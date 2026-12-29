@@ -7,27 +7,22 @@ import {
   FileText,
   MapPin,
   Calendar,
-  DollarSign,
   Clock,
-  Eye,
-  Star,
-  Users,
-  Gift,
-  CheckCircle2,
-  XCircle,
-  MinusCircle,
-  SortAsc,
   Search,
   AlertTriangle,
+  ShieldCheck,
+  ArrowUpDown,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import * as applicationService from '../../api/applicationService';
 import { openSignedCv } from '../../api/uploadService';
-import { APPLICATION_STATUSES, JOB_TYPES } from '../../utils/constants';
-import { formatSalary, getJobTypeColor, resolveMediaUrl } from '../../utils/helpers';
-import { formatRelativeDate, formatDateTime, isExpired, daysUntil } from '../../utils/formatDate';
+import useDebounce from '../../hooks/useDebounce';
+import { usePreferences } from '../../hooks/usePreferences';
+import { JOB_TYPES } from '../../utils/constants';
+import { formatSalary, resolveMediaUrl, getInitials } from '../../utils/helpers';
+import { formatRelativeDate, formatDateTime } from '../../utils/formatDate';
 import StatusBadge from '../../components/common/StatusBadge';
-import StatCard from '../../components/common/StatCard';
 import Pagination from '../../components/common/Pagination';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import EmptyState from '../../components/common/EmptyState';
@@ -37,49 +32,40 @@ const ITEMS_PER_PAGE = 10;
 const WITHDRAWABLE_STATUSES = ['pending', 'reviewed', 'shortlisted'];
 
 const STATUS_TABS = [
-  { key: 'all', label: 'All', icon: FileText },
-  { key: 'pending', label: 'Pending', icon: Clock },
-  { key: 'reviewed', label: 'Reviewed', icon: Eye },
-  { key: 'shortlisted', label: 'Shortlisted', icon: Star },
-  { key: 'interviewed', label: 'Interviewed', icon: Users },
-  { key: 'offered', label: 'Offered', icon: Gift },
-  { key: 'hired', label: 'Hired', icon: CheckCircle2 },
-  { key: 'rejected', label: 'Rejected', icon: XCircle },
-  { key: 'withdrawn', label: 'Withdrawn', icon: MinusCircle },
+  { key: 'all', labelEn: 'All Applications', labelTa: 'அனைத்தும்' },
+  { key: 'pending', labelEn: 'Pending', labelTa: 'நிலுவை' },
+  { key: 'reviewed', labelEn: 'Reviewed', labelTa: 'பரிசீலனை' },
+  { key: 'shortlisted', labelEn: 'Shortlisted', labelTa: 'தேர்வுப் பட்டியல்' },
+  { key: 'interviewed', labelEn: 'Interviewed', labelTa: 'நேர்முகம்' },
+  { key: 'offered', labelEn: 'Offered', labelTa: 'வேலை வாய்ப்பு' },
+  { key: 'hired', labelEn: 'Hired', labelTa: 'பணியமர்த்தல்' },
+  { key: 'rejected', labelEn: 'Rejected', labelTa: 'நிராகரிப்பு' },
+  { key: 'withdrawn', labelEn: 'Withdrawn', labelTa: 'திரும்பப் பெற்றது' },
 ];
-
-const SORT_OPTIONS = [
-  { value: 'newest', label: 'Newest' },
-  { value: 'oldest', label: 'Oldest' },
-];
-
-/* ─────────────────── Status Timeline ─────────────────── */
 
 const StatusTimeline = ({ statusHistory = [] }) => {
   if (!statusHistory.length) return null;
 
   return (
     <div className="relative pl-6">
-      <div className="absolute left-2 top-1 bottom-1 w-0.5 bg-slate-200 dark:bg-slate-700" />
+      <div className="absolute top-1 bottom-1 left-2 w-0.5 bg-slate-200" />
       {statusHistory.map((entry, idx) => {
         const isLast = idx === statusHistory.length - 1;
         return (
           <div key={idx} className="relative mb-3 last:mb-0">
             <div
-              className={`absolute -left-4 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white dark:border-slate-800 ${
-                isLast ? 'bg-primary-500' : 'bg-slate-300 dark:bg-slate-600'
+              className={`absolute top-1.5 -left-4 h-2.5 w-2.5 rounded-full border-2 border-white ${
+                isLast ? 'bg-primary-600' : 'bg-slate-300'
               }`}
             />
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={entry.status} size="sm" />
-              <span className="text-xs text-slate-400 dark:text-slate-500">
+              <span className="text-xs text-slate-400">
                 {formatDateTime(entry.changedAt)}
               </span>
             </div>
             {entry.note && (
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 italic">
-                "{entry.note}"
-              </p>
+              <p className="mt-1 text-xs italic text-slate-600">&ldquo;{entry.note}&rdquo;</p>
             )}
           </div>
         );
@@ -88,119 +74,86 @@ const StatusTimeline = ({ statusHistory = [] }) => {
   );
 };
 
-/* ─────────────────── Expanded Row Detail Panel ─────────────────── */
-
-const ExpandedDetail = ({ application, onWithdraw }) => {
-  const [showFullCover, setShowFullCover] = useState(false);
+const ApplicationDetailPanel = ({ application, onWithdraw }) => {
   const job = application.job || {};
   const jobType = JOB_TYPES.find((t) => t.value === job.type);
-  const deadlineExpired = job.deadline && isExpired(job.deadline);
-  const deadlineDays = job.deadline ? daysUntil(job.deadline) : null;
   const canWithdraw = WITHDRAWABLE_STATUSES.includes(application.status);
-
   const lastStatusEntry = application.statusHistory?.[application.statusHistory.length - 1];
   const companyNote = lastStatusEntry?.note || application.statusNote;
 
   return (
-    <div className="border-t border-slate-100 bg-slate-50/50 px-6 py-5 dark:border-slate-700 dark:bg-slate-800/50">
+    <div className="border-t border-slate-100 bg-[#FAF8F4] px-5 py-5 sm:px-6">
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Left Column */}
         <div className="space-y-4">
-          {/* Job Summary */}
           <div>
-            <h4 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
-              Job Summary
+            <h4 className="mb-2 text-xs font-bold tracking-wider text-slate-500 uppercase">
+              Role Snapshot
             </h4>
             <div className="flex flex-wrap gap-2 text-xs">
               {jobType && (
-                <span className={`rounded-full px-2.5 py-0.5 font-medium ${getJobTypeColor(job.type)}`}>
+                <span className="rounded-md bg-white px-2.5 py-1 font-semibold text-slate-700 ring-1 ring-slate-200">
                   {jobType.label}
                 </span>
               )}
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-600 dark:bg-slate-700 dark:text-slate-400">
-                <DollarSign className="h-3 w-3" />
+              <span className="rounded-md bg-white px-2.5 py-1 font-bold text-emerald-700 ring-1 ring-slate-200">
                 {formatSalary(job.salary)}
               </span>
-              {job.deadline && (
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 ${
-                    deadlineExpired
-                      ? 'bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-400'
-                      : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-400'
-                  }`}
+              {job.slug && (
+                <Link
+                  to={`/jobs/${job.slug}`}
+                  className="inline-flex items-center gap-1 rounded-md bg-white px-2.5 py-1 font-semibold text-primary-700 ring-1 ring-slate-200 hover:bg-primary-50"
                 >
-                  <Calendar className="h-3 w-3" />
-                  {deadlineExpired
-                    ? 'Deadline passed'
-                    : `${deadlineDays} day${deadlineDays !== 1 ? 's' : ''} left`}
-                </span>
+                  Open Job Page
+                  <ExternalLink className="h-3 w-3" />
+                </Link>
               )}
             </div>
           </div>
 
-          {/* Cover Letter */}
           {application.coverLetter && (
             <div>
-              <h4 className="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-300">
-                Cover Letter
+              <h4 className="mb-1 text-xs font-bold tracking-wider text-slate-500 uppercase">
+                Your Note
               </h4>
-              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                {showFullCover || application.coverLetter.length <= 200
-                  ? application.coverLetter
-                  : `${application.coverLetter.slice(0, 200)}...`}
+              <p className="text-sm leading-relaxed text-slate-700">
+                {application.coverLetter}
               </p>
-              {application.coverLetter.length > 200 && (
-                <button
-                  onClick={() => setShowFullCover((prev) => !prev)}
-                  className="mt-1 text-xs font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400"
-                >
-                  {showFullCover ? 'Show less' : 'Show more'}
-                </button>
-              )}
             </div>
           )}
 
-          {/* CV Link */}
           {application.cvUrl && (
             <button
               type="button"
               onClick={() => openSignedCv(application.cvUrl)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary-50 px-3 py-1.5 text-xs font-medium text-primary-700 transition-colors hover:bg-primary-100 dark:bg-primary-900/30 dark:text-primary-400 dark:hover:bg-primary-900/50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-primary-200 bg-white px-3.5 py-2 text-xs font-bold text-primary-700 transition-colors hover:bg-primary-50"
             >
               <FileText className="h-3.5 w-3.5" />
-              View your submitted CV
+              View Submitted CV
               <ExternalLink className="h-3 w-3" />
             </button>
           )}
         </div>
 
-        {/* Right Column */}
         <div className="space-y-4">
-          {/* Status Timeline */}
           <div>
-            <h4 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
-              Status Timeline
+            <h4 className="mb-2 text-xs font-bold tracking-wider text-slate-500 uppercase">
+              Application Timeline
             </h4>
             <StatusTimeline statusHistory={application.statusHistory} />
           </div>
 
-          {/* Company Note */}
           {companyNote && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/30">
-              <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
-                Note from company
-              </p>
-              <p className="mt-1 text-sm text-amber-600 dark:text-amber-300">
-                {companyNote}
-              </p>
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5">
+              <p className="text-xs font-bold text-amber-800">Message from Employer</p>
+              <p className="mt-1 text-sm text-amber-900">{companyNote}</p>
             </div>
           )}
 
-          {/* Withdraw */}
           {canWithdraw && (
             <button
+              type="button"
               onClick={() => onWithdraw(application)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-950/30"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3.5 py-2 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-50"
             >
               <AlertTriangle className="h-3.5 w-3.5" />
               Withdraw Application
@@ -212,79 +165,15 @@ const ExpandedDetail = ({ application, onWithdraw }) => {
   );
 };
 
-/* ─────────────────── Mobile Application Card ─────────────────── */
-
-const MobileApplicationCard = ({ application, isExpanded, onToggle, onWithdraw }) => {
-  const job = application.job || {};
-  const company = job.company || {};
-
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
-      <div className="p-4">
-        <div className="flex items-start gap-3">
-          {/* Company Logo */}
-          {company.companyLogo ? (
-            <img
-              src={resolveMediaUrl(company.companyLogo)}
-              alt={company.companyName}
-              className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-contain dark:border-slate-700"
-            />
-          ) : (
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-sm font-bold text-primary-700 dark:bg-primary-900 dark:text-primary-300">
-              {company.companyName?.charAt(0) || '?'}
-            </div>
-          )}
-
-          <div className="min-w-0 flex-1">
-            <Link
-              to={`/jobs/${job.slug}`}
-              className="flex items-center gap-1 text-sm font-semibold text-slate-900 hover:text-primary-600 dark:text-white dark:hover:text-primary-400"
-            >
-              <span className="truncate">{job.title || 'Unknown Job'}</span>
-              <ExternalLink className="h-3 w-3 shrink-0" />
-            </Link>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {company.companyName || 'Unknown Company'}
-            </p>
-
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <StatusBadge status={application.status} />
-              <span className="text-xs text-slate-400 dark:text-slate-500">
-                {formatRelativeDate(application.createdAt)}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Expand/Collapse */}
-      <button
-        onClick={onToggle}
-        className="flex w-full items-center justify-center gap-1 border-t border-slate-100 px-4 py-2 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-750"
-      >
-        {isExpanded ? (
-          <>
-            <ChevronUp className="h-3.5 w-3.5" /> Hide Details
-          </>
-        ) : (
-          <>
-            <ChevronDown className="h-3.5 w-3.5" /> View Details
-          </>
-        )}
-      </button>
-
-      {isExpanded && <ExpandedDetail application={application} onWithdraw={onWithdraw} />}
-    </div>
-  );
-};
-
-/* ─────────────────── Main Page ─────────────────── */
-
 const MyApplicationsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { language } = usePreferences();
+  const isTa = language === 'ta';
 
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [searchInput, setSearchInput] = useState('');
+  const debouncedSearch = useDebounce(searchInput, 400);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
@@ -296,25 +185,23 @@ const MyApplicationsPage = () => {
 
   const activeTab = searchParams.get('status') || 'all';
 
-  /* ── Fetch all status counts in a single request ── */
   const fetchStatusCounts = useCallback(async () => {
     try {
       const res = await applicationService.getMyApplicationStats();
       const stats = res?.data?.stats || res?.stats || {};
-      const countMap = { ...stats, all: stats.total || 0 };
-      setStatusCounts(countMap);
+      setStatusCounts({ ...stats, all: stats.total || 0 });
     } catch {
       /* non-critical */
     }
   }, []);
 
-  /* ── Fetch applications ── */
   const fetchApplications = useCallback(async () => {
     setLoading(true);
     try {
       const params = { page: currentPage, limit: ITEMS_PER_PAGE };
       if (activeTab !== 'all') params.status = activeTab;
       if (sortBy === 'oldest') params.sort = 'createdAt';
+      if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
 
       const res = await applicationService.getMyApplications(params);
       setApplications(res.data || []);
@@ -325,7 +212,7 @@ const MyApplicationsPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, activeTab, sortBy]);
+  }, [currentPage, activeTab, sortBy, debouncedSearch]);
 
   useEffect(() => {
     fetchApplications();
@@ -335,19 +222,12 @@ const MyApplicationsPage = () => {
     fetchStatusCounts();
   }, [fetchStatusCounts]);
 
-  /* ── Tab change ── */
   const handleTabChange = (tab) => {
     setSearchParams(tab === 'all' ? {} : { status: tab });
     setCurrentPage(1);
     setExpandedId(null);
   };
 
-  /* ── Toggle expand ── */
-  const toggleExpand = (id) => {
-    setExpandedId((prev) => (prev === id ? null : id));
-  };
-
-  /* ── Withdraw ── */
   const handleWithdraw = async () => {
     if (!withdrawTarget) return;
     setWithdrawing(true);
@@ -368,258 +248,254 @@ const MyApplicationsPage = () => {
     }
   };
 
-  /* ── Memoized tab data with counts ── */
   const tabsWithCounts = useMemo(
     () =>
       STATUS_TABS.map((tab) => ({
         ...tab,
-        count: statusCounts[tab.key] ?? '—',
+        count: statusCounts[tab.key] ?? 0,
       })),
     [statusCounts],
   );
 
   return (
     <div className="space-y-6">
-      {/* 1. Header */}
-      <div className="flex items-center justify-between">
+      {/* Header */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-            My Applications
+          <p className="text-xs font-bold tracking-[0.12em] text-primary-700 uppercase">
+            {isTa ? 'விண்ணப்ப நிலை' : 'Application Tracker'}
+          </p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+            {isTa ? 'என் விண்ணப்பங்கள்' : 'Applied Jobs'}
           </h1>
-          {totalItems > 0 && (
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              {totalItems} application{totalItems !== 1 ? 's' : ''} total
+          <p className="mt-1 text-sm text-slate-500">
+            {isTa
+              ? 'நீங்கள் விண்ணப்பித்த ஒவ்வொரு வேலையின் தற்போதைய நிலையையும் இங்கே பார்க்கலாம்.'
+              : 'Track progress across your submitted applications and employer updates.'}
+          </p>
+        </div>
+
+        {/* Summary KPI Strip */}
+        <div className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-200/90 bg-white p-2 sm:w-auto">
+          <div className="rounded-xl bg-[#FAF8F4] px-3.5 py-2 text-center">
+            <p className="text-lg font-extrabold tabular-nums text-slate-950">
+              {statusCounts.all ?? 0}
             </p>
-          )}
+            <p className="text-[11px] font-medium text-slate-500">Total</p>
+          </div>
+          <div className="rounded-xl bg-amber-50/80 px-3.5 py-2 text-center">
+            <p className="text-lg font-extrabold tabular-nums text-amber-800">
+              {statusCounts.pending ?? 0}
+            </p>
+            <p className="text-[11px] font-medium text-amber-700">Pending</p>
+          </div>
+          <div className="rounded-xl bg-emerald-50/80 px-3.5 py-2 text-center">
+            <p className="text-lg font-extrabold tabular-nums text-emerald-800">
+              {(statusCounts.shortlisted || 0) + (statusCounts.interviewed || 0) + (statusCounts.offered || 0) + (statusCounts.hired || 0)}
+            </p>
+            <p className="text-[11px] font-medium text-emerald-700">Progressed</p>
+          </div>
         </div>
       </div>
 
-      {/* Overview Stats Grid (Total, Pending, Shortlisted, Rejected) */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <button type="button" onClick={() => handleTabChange('all')} className="text-left">
-          <StatCard
-            title="Total Applications"
-            value={statusCounts.all ?? 0}
-            icon={FileText}
-            color="info"
-          />
-        </button>
-        <button type="button" onClick={() => handleTabChange('pending')} className="text-left">
-          <StatCard
-            title="Pending"
-            value={statusCounts.pending ?? 0}
-            icon={Clock}
-            color="warning"
-            subtitle="Check for updates"
-          />
-        </button>
-        <button type="button" onClick={() => handleTabChange('shortlisted')} className="text-left">
-          <StatCard
-            title="Shortlisted"
-            value={statusCounts.shortlisted ?? 0}
-            icon={Star}
-            color="success"
-          />
-        </button>
-        <button type="button" onClick={() => handleTabChange('rejected')} className="text-left">
-          <StatCard
-            title="Rejected"
-            value={statusCounts.rejected ?? 0}
-            icon={XCircle}
-            color="danger"
-          />
-        </button>
-      </div>
-
-      {/* 2. Status filter tabs (pill-style) */}
-      <div className="flex flex-wrap gap-1.5">
-        {tabsWithCounts.map(({ key, label, count }) => (
-          <button
-            key={key}
-            onClick={() => handleTabChange(key)}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
-              activeTab === key
-                ? 'bg-primary-600 text-white shadow-sm'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-400 dark:hover:bg-slate-600'
-            }`}
-          >
-            {label}
-            <span
-              className={`ml-1.5 ${
-                activeTab === key
-                  ? 'text-primary-200'
-                  : 'text-slate-400 dark:text-slate-500'
+      {/* Status Filter Tabs */}
+      <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+        {tabsWithCounts.map(({ key, labelEn, labelTa, count }) => {
+          const active = activeTab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => handleTabChange(key)}
+              className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-colors ${
+                active
+                  ? 'border-primary-700 bg-primary-700 text-white'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
-              ({count})
-            </span>
-          </button>
-        ))}
-      </div>
-
-      {/* 3. Sort */}
-      <div className="flex items-center justify-end gap-2">
-        <SortAsc className="h-4 w-4 text-slate-400" />
-        <select
-          value={sortBy}
-          onChange={(e) => {
-            setSortBy(e.target.value);
-            setCurrentPage(1);
-          }}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white"
-        >
-          {SORT_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* 4. Content */}
-      {loading ? (
-        <>
-          <div className="hidden lg:block">
-            <SkeletonTable rows={5} columns={5} />
-          </div>
-          <div className="space-y-3 lg:hidden">
-            {Array.from({ length: 3 }, (_, i) => (
-              <div
-                key={i}
-                className="animate-pulse rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800"
+              <span>{isTa ? labelTa : labelEn}</span>
+              <span
+                className={`rounded px-1.5 py-0.5 text-[11px] tabular-nums ${
+                  active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                }`}
               >
-                <div className="flex items-start gap-3">
-                  <div className="h-10 w-10 rounded-lg bg-slate-200 dark:bg-slate-700" />
-                  <div className="flex-1 space-y-2">
-                    <div className="h-4 w-40 rounded bg-slate-200 dark:bg-slate-700" />
-                    <div className="h-3 w-28 rounded bg-slate-200 dark:bg-slate-700" />
-                    <div className="h-5 w-20 rounded-full bg-slate-200 dark:bg-slate-700" />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </>
+                {count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Search + Sort Toolbar */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/90 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={searchInput}
+            onChange={(e) => {
+              setSearchInput(e.target.value);
+              setCurrentPage(1);
+            }}
+            placeholder={
+              isTa
+                ? 'வேலை தலைப்பு, நிறுவனம் அல்லது ஊர் தேடுக...'
+                : 'Search by job title, company, or location...'
+            }
+            aria-label="Search applications"
+            className="min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-9 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:bg-white focus:outline-none"
+          />
+          {searchInput && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchInput('');
+                setCurrentPage(1);
+              }}
+              aria-label="Clear search"
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+
+        <div className="relative flex min-h-10 items-center rounded-xl border border-slate-200 bg-slate-50 px-3">
+          <ArrowUpDown className="mr-2 h-3.5 w-3.5 text-slate-500" />
+          <select
+            value={sortBy}
+            onChange={(e) => {
+              setSortBy(e.target.value);
+              setCurrentPage(1);
+            }}
+            aria-label="Sort applications"
+            className="cursor-pointer bg-transparent text-xs font-bold text-slate-800 focus:outline-none sm:text-sm"
+          >
+            <option value="newest">Newest Applied</option>
+            <option value="oldest">Oldest First</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Applications List */}
+      {loading ? (
+        <SkeletonTable rows={5} columns={5} />
       ) : applications.length === 0 ? (
         <EmptyState
           icon={Search}
           title={
-            activeTab !== 'all'
-              ? 'No matching applications'
+            activeTab !== 'all' || debouncedSearch
+              ? 'No matching applications found'
               : "You haven't applied to any jobs yet"
           }
           description={
-            activeTab !== 'all'
-              ? `No applications with status "${activeTab}". Try a different filter.`
-              : 'Start browsing and find your next opportunity!'
+            activeTab !== 'all' || debouncedSearch
+              ? 'Try clearing your search or selecting All Applications.'
+              : 'Browse local openings across Tamil Nadu and submit your first application.'
           }
-          actionLabel={activeTab === 'all' ? 'Browse Jobs' : undefined}
-          actionHref={activeTab === 'all' ? '/jobs' : undefined}
+          actionLabel={activeTab === 'all' && !debouncedSearch ? 'Browse Jobs' : 'Reset Filter'}
+          actionHref={activeTab === 'all' && !debouncedSearch ? '/jobs' : undefined}
+          onAction={
+            activeTab !== 'all' || debouncedSearch
+              ? () => {
+                  setSearchInput('');
+                  handleTabChange('all');
+                }
+              : undefined
+          }
         />
       ) : (
         <>
-          {/* Desktop — expandable table */}
-          <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800 lg:block">
+          {/* Desktop Table */}
+          <div className="hidden overflow-hidden rounded-2xl border border-slate-200/90 bg-white lg:block">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/80">
-                  <th className="px-4 py-3 font-medium text-slate-600 dark:text-slate-400">
-                    Job
-                  </th>
-                  <th className="px-4 py-3 font-medium text-slate-600 dark:text-slate-400">
-                    Location
-                  </th>
-                  <th className="px-4 py-3 font-medium text-slate-600 dark:text-slate-400">
-                    Applied
-                  </th>
-                  <th className="px-4 py-3 font-medium text-slate-600 dark:text-slate-400">
-                    Status
-                  </th>
-                  <th className="px-4 py-3 font-medium text-slate-600 dark:text-slate-400">
-                    Actions
-                  </th>
+                <tr className="border-b border-slate-200 bg-[#FAF8F4] text-xs font-bold tracking-wider text-slate-500 uppercase">
+                  <th className="px-5 py-3.5">Job &amp; Employer</th>
+                  <th className="px-5 py-3.5">Location</th>
+                  <th className="px-5 py-3.5">Applied Date</th>
+                  <th className="px-5 py-3.5">Status</th>
+                  <th className="px-5 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+              <tbody className="divide-y divide-slate-100">
                 {applications.map((app) => {
                   const job = app.job || {};
                   const company = job.company || {};
-                  const jobType = JOB_TYPES.find((t) => t.value === job.type);
+                  const companyName = company.companyName || 'Local Employer';
+                  const displayLocation =
+                    job.district && job.city
+                      ? `${job.city}, ${job.district}`
+                      : job.district || job.location || 'Tamil Nadu';
                   const isOpen = expandedId === app._id;
                   const canWithdraw = WITHDRAWABLE_STATUSES.includes(app.status);
 
                   return (
                     <Fragment key={app._id}>
-                      <tr className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-750">
-                        <td className="px-4 py-3">
+                      <tr className="transition-colors hover:bg-slate-50/70">
+                        <td className="px-5 py-4">
                           <div className="flex items-center gap-3">
                             {company.companyLogo ? (
                               <img
                                 src={resolveMediaUrl(company.companyLogo)}
-                                alt={company.companyName}
-                                className="h-9 w-9 shrink-0 rounded-lg border border-slate-200 object-contain dark:border-slate-700"
+                                alt={companyName}
+                                className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 object-cover"
                               />
                             ) : (
-                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-xs font-bold text-primary-700 dark:bg-primary-900 dark:text-primary-300">
-                                {company.companyName?.charAt(0) || '?'}
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-[#FAF8F4] text-xs font-bold text-slate-700">
+                                {getInitials(companyName, '')}
                               </div>
                             )}
                             <div className="min-w-0">
                               <Link
-                                to={`/jobs/${job.slug}`}
-                                className="flex items-center gap-1 font-medium text-slate-900 hover:text-primary-600 dark:text-white dark:hover:text-primary-400"
+                                to={job.slug ? `/jobs/${job.slug}` : '/jobs'}
+                                className="flex items-center gap-1 font-bold text-slate-950 hover:text-primary-700"
                               >
-                                <span className="truncate">
-                                  {job.title || 'Unknown Job'}
-                                </span>
-                                <ExternalLink className="h-3 w-3 shrink-0 text-slate-400" />
+                                <span className="truncate">{job.title || 'Job Listing'}</span>
                               </Link>
-                              <p className="text-xs text-slate-500 dark:text-slate-400">
-                                {company.companyName || 'Unknown Company'}
+                              <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
+                                <span className="truncate">{companyName}</span>
+                                {company.verificationStatus === 'verified' && (
+                                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                                )}
                               </p>
                             </div>
                           </div>
                         </td>
 
-                        <td className="px-4 py-3">
-                          <div className="flex flex-col gap-1">
-                            {job.location && (
-                              <span className="inline-flex items-center gap-1 text-sm text-slate-600 dark:text-slate-400">
-                                <MapPin className="h-3 w-3" />
-                                {job.location}
-                              </span>
-                            )}
-                            {jobType && (
-                              <span
-                                className={`inline-block w-fit rounded-full px-2 py-0.5 text-xs font-medium ${getJobTypeColor(job.type)}`}
-                              >
-                                {jobType.label}
-                              </span>
-                            )}
-                          </div>
+                        <td className="px-5 py-4 text-sm text-slate-600">
+                          <span className="inline-flex items-center gap-1.5">
+                            <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                            {displayLocation}
+                          </span>
                         </td>
 
-                        <td className="px-4 py-3 text-sm text-slate-500 dark:text-slate-400">
-                          {formatRelativeDate(app.createdAt)}
+                        <td className="px-5 py-4 text-sm text-slate-500 tabular-nums">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                            {formatRelativeDate(app.createdAt)}
+                          </span>
                         </td>
 
-                        <td className="px-4 py-3">
+                        <td className="px-5 py-4">
                           <StatusBadge status={app.status} />
                         </td>
 
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
+                        <td className="px-5 py-4 text-right">
+                          <div className="inline-flex items-center gap-2">
                             <button
-                              onClick={() => toggleExpand(app._id)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-400 dark:hover:bg-slate-600"
+                              type="button"
+                              onClick={() => setExpandedId((p) => (p === app._id ? null : app._id))}
+                              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                             >
                               {isOpen ? (
                                 <>
-                                  <ChevronUp className="h-3.5 w-3.5" /> Hide
+                                  <ChevronUp className="h-3.5 w-3.5" />
+                                  Hide
                                 </>
                               ) : (
                                 <>
-                                  <ChevronDown className="h-3.5 w-3.5" /> View
+                                  <ChevronDown className="h-3.5 w-3.5" />
                                   Details
                                 </>
                               )}
@@ -627,8 +503,9 @@ const MyApplicationsPage = () => {
 
                             {canWithdraw && (
                               <button
+                                type="button"
                                 onClick={() => setWithdrawTarget(app)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-red-300 px-2.5 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-950/30"
+                                className="rounded-xl border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
                               >
                                 Withdraw
                               </button>
@@ -637,11 +514,10 @@ const MyApplicationsPage = () => {
                         </td>
                       </tr>
 
-                      {/* Expanded inline detail panel */}
                       {isOpen && (
                         <tr>
                           <td colSpan={5} className="p-0">
-                            <ExpandedDetail
+                            <ApplicationDetailPanel
                               application={app}
                               onWithdraw={setWithdrawTarget}
                             />
@@ -655,20 +531,90 @@ const MyApplicationsPage = () => {
             </table>
           </div>
 
-          {/* Mobile — cards */}
+          {/* Mobile Cards */}
           <div className="space-y-3 lg:hidden">
-            {applications.map((app) => (
-              <MobileApplicationCard
-                key={app._id}
-                application={app}
-                isExpanded={expandedId === app._id}
-                onToggle={() => toggleExpand(app._id)}
-                onWithdraw={setWithdrawTarget}
-              />
-            ))}
+            {applications.map((app) => {
+              const job = app.job || {};
+              const company = job.company || {};
+              const companyName = company.companyName || 'Local Employer';
+              const displayLocation =
+                job.district && job.city
+                  ? `${job.city}, ${job.district}`
+                  : job.district || job.location || 'Tamil Nadu';
+              const isOpen = expandedId === app._id;
+
+              return (
+                <div
+                  key={app._id}
+                  className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white"
+                >
+                  <div className="p-4">
+                    <div className="flex items-start gap-3">
+                      {company.companyLogo ? (
+                        <img
+                          src={resolveMediaUrl(company.companyLogo)}
+                          alt={companyName}
+                          className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-[#FAF8F4] text-xs font-bold text-slate-700">
+                          {getInitials(companyName, '')}
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          to={job.slug ? `/jobs/${job.slug}` : '/jobs'}
+                          className="block truncate text-sm font-bold text-slate-950 hover:text-primary-700"
+                        >
+                          {job.title || 'Job Listing'}
+                        </Link>
+                        <p className="mt-0.5 truncate text-xs font-medium text-slate-600">
+                          {companyName}
+                        </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                          <StatusBadge status={app.status} />
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="h-3 w-3" />
+                            {displayLocation}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            {formatRelativeDate(app.createdAt)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId((p) => (p === app._id ? null : app._id))}
+                    className="flex min-h-10 w-full items-center justify-center gap-1 border-t border-slate-100 bg-slate-50/70 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                  >
+                    {isOpen ? (
+                      <>
+                        <ChevronUp className="h-3.5 w-3.5" />
+                        Hide Timeline &amp; Details
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="h-3.5 w-3.5" />
+                        View Timeline &amp; Actions
+                      </>
+                    )}
+                  </button>
+
+                  {isOpen && (
+                    <ApplicationDetailPanel
+                      application={app}
+                      onWithdraw={setWithdrawTarget}
+                    />
+                  )}
+                </div>
+              );
+            })}
           </div>
 
-          {/* 7. Pagination */}
           {totalPages > 1 && (
             <Pagination
               currentPage={currentPage}
@@ -681,13 +627,12 @@ const MyApplicationsPage = () => {
         </>
       )}
 
-      {/* 5. Withdraw confirmation modal */}
       <ConfirmModal
         isOpen={!!withdrawTarget}
         onClose={() => setWithdrawTarget(null)}
         onConfirm={handleWithdraw}
         title="Withdraw Application"
-        message={`Withdraw your application for '${withdrawTarget?.job?.title || 'this job'}' at ${withdrawTarget?.job?.company?.companyName || 'this company'}? This action cannot be undone.`}
+        message={`Withdraw your application for "${withdrawTarget?.job?.title || 'this job'}" at ${withdrawTarget?.job?.company?.companyName || 'this employer'}?`}
         confirmText="Withdraw"
         variant="danger"
         isLoading={withdrawing}

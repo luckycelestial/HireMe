@@ -41,7 +41,7 @@ const APPLICATION_SORT_OPTIONS = {
 const resolveApplicationSort = (sortKey) =>
   APPLICATION_SORT_OPTIONS[sortKey] || { createdAt: -1 };
 
-const JOB_POPULATE_FIELDS = 'title slug location type isActive company salary deadline';
+const JOB_POPULATE_FIELDS = 'title slug location district city type isActive company salary deadline';
 
 const CANDIDATE_POPULATE_FIELDS =
   'firstName lastName email title avatar skills experience location phone linkedinUrl githubUrl portfolioUrl';
@@ -164,6 +164,24 @@ export const getMyApplications = async (req, res, next) => {
       filter.status = req.query.status;
     }
 
+    if (typeof req.query.search === 'string' && req.query.search.trim()) {
+      const rx = new RegExp(escapeRegex(req.query.search.trim()), 'i');
+      const matchedCompanies = await User.find({ role: 'company', companyName: rx }, '_id');
+      const matchedJobs = await Job.find(
+        {
+          $or: [
+            { title: rx },
+            { location: rx },
+            { district: rx },
+            { city: rx },
+            ...(matchedCompanies.length ? [{ company: { $in: matchedCompanies.map((c) => c._id) } }] : []),
+          ],
+        },
+        '_id'
+      );
+      filter.job = { $in: matchedJobs.map((j) => j._id) };
+    }
+
     const sortOption = req.query.sort === 'createdAt' ? { createdAt: 1 } : { createdAt: -1 };
 
     const [applications, total] = await Promise.all([
@@ -174,7 +192,7 @@ export const getMyApplications = async (req, res, next) => {
           select: JOB_POPULATE_FIELDS,
           populate: {
             path: 'company',
-            select: 'companyName companyLogo',
+            select: 'companyName companyLogo verificationStatus',
           },
         })
         .sort(sortOption)

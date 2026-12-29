@@ -286,8 +286,8 @@ export const getCompanyDashboardStats = async (req, res, next) => {
         Application.find({ company: companyId })
           .sort({ createdAt: -1 })
           .limit(5)
-          .populate('candidate', 'firstName lastName')
-          .populate('job', 'title'),
+          .populate('candidate', 'firstName lastName avatar location experience phone')
+          .populate('job', 'title slug district city location'),
 
         Application.aggregate([
           { $match: { company: companyId } },

@@ -109,6 +109,26 @@ export const updateProfileValidator = [
     .trim()
     .isLength({ max: 20 }).withMessage('Phone cannot exceed 20 characters')
     .escape(),
+  body('location')
+    .optional()
+    .trim()
+    .isLength({ max: 100 }).withMessage('Location cannot exceed 100 characters')
+    .escape(),
+  body('district')
+    .optional({ values: 'falsy' })
+    .trim()
+    .isLength({ max: 80 }).withMessage('District cannot exceed 80 characters'),
+  body('city')
+    .optional({ values: 'falsy' })
+    .trim()
+    .isLength({ max: 80 }).withMessage('City cannot exceed 80 characters'),
+  body('qualification')
+    .optional({ values: 'falsy' })
+    .isIn(['any', 'below-10th', '10th', '12th', 'iti', 'diploma', 'ug', 'pg', 'doctorate', 'other'])
+    .withMessage('Invalid qualification value'),
+  body('preferredLanguage')
+    .optional()
+    .isIn(['en', 'ta']).withMessage('Preferred language must be en or ta'),
   body('title')
     .optional()
     .trim()

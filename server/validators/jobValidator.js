@@ -324,6 +324,9 @@ export const jobQueryValidator = [
   query('fresher')
     .optional()
     .isBoolean().withMessage('fresher must be a boolean'),
+  query('verified')
+    .optional()
+    .isBoolean().withMessage('verified must be a boolean'),
   query('district')
     .optional()
     .isString().trim().isLength({ max: 200 }),

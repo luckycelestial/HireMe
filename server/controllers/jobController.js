@@ -151,6 +151,18 @@ export const getAllJobs = async (req, res, next) => {
 
     const andClauses = [];
 
+    // Optional company match when searching by employer name
+    let matchedCompanyIds = [];
+    if (req.query.search) {
+      const searchTerms = expandLocationTerms(req.query.search);
+      const companyRx = searchTerms.map((t) => new RegExp(escapeRegex(t), 'i'));
+      const matchedCompanies = await User.find(
+        { role: 'company', companyName: { $in: companyRx } },
+        '_id'
+      );
+      matchedCompanyIds = matchedCompanies.map((c) => c._id);
+    }
+
     // Bloom Filter fast pre-check: skip MongoDB regex scan if term is definitely absent
     if (req.query.search || req.query.location) {
       const bf = await getJobBloomFilter(Job);
@@ -161,6 +173,7 @@ export const getAllJobs = async (req, res, next) => {
 
       const anySearchPossible =
         !req.query.search ||
+        matchedCompanyIds.length > 0 ||
         expandLocationTerms(req.query.search).some((t) =>
           t.split(/\s+/).every((word) => word.length < 3 || bf.mightContain(word))
         );
@@ -181,19 +194,22 @@ export const getAllJobs = async (req, res, next) => {
       }
     }
 
-    // Full-text search on title, description, location, district & city (with TN aliases)
+    // Full-text search on title, description, location, district, city & company name (with TN aliases)
     if (req.query.search) {
       const terms = expandLocationTerms(req.query.search);
       const searchRegexes = terms.map((t) => new RegExp(escapeRegex(t), 'i'));
-      andClauses.push({
-        $or: searchRegexes.flatMap((rx) => [
-          { title: rx },
-          { description: rx },
-          { location: rx },
-          { district: rx },
-          { city: rx },
-        ]),
-      });
+      const orConditions = searchRegexes.flatMap((rx) => [
+        { title: rx },
+        { description: rx },
+        { location: rx },
+        { district: rx },
+        { city: rx },
+        { skills: rx },
+      ]);
+      if (matchedCompanyIds.length > 0) {
+        orConditions.push({ company: { $in: matchedCompanyIds } });
+      }
+      andClauses.push({ $or: orConditions });
     }
 
     // Job type filter (comma-separated support)
@@ -213,10 +229,6 @@ export const getAllJobs = async (req, res, next) => {
           { city: rx },
         ]),
       });
-    }
-
-    if (andClauses.length > 0) {
-      filter.$and = andClauses;
     }
 
     // Tamil Nadu District, City, Category, Qualification & Fresher filters
@@ -328,8 +340,17 @@ export const getAllJobs = async (req, res, next) => {
           '_id'
         );
         const companyIds = companyUsers.map((u) => u._id);
-        filter.company = { $in: companyIds };
+        andClauses.push({ company: { $in: companyIds } });
       }
+    }
+
+    // Verified employers only filter
+    if (req.query.verified === 'true') {
+      const verifiedCompanies = await User.find(
+        { role: 'company', verificationStatus: 'verified' },
+        '_id'
+      );
+      andClauses.push({ company: { $in: verifiedCompanies.map((u) => u._id) } });
     }
 
     // Featured filter
@@ -346,6 +367,10 @@ export const getAllJobs = async (req, res, next) => {
     if (req.query.postedWithin) {
       const threshold = getPostedWithinThreshold(req.query.postedWithin);
       if (threshold) filter.createdAt = { $gte: threshold };
+    }
+
+    if (andClauses.length > 0) {
+      filter.$and = andClauses;
     }
 
     // Sort — validate against allowed list, default to newest (nearest uses geo + BFS hop)
@@ -588,6 +613,33 @@ export const getMyJobs = async (req, res, next) => {
       filter.isActive = true;
     } else if (req.query.status === 'inactive') {
       filter.isActive = false;
+    }
+
+    if (typeof req.query.search === 'string' && req.query.search.trim()) {
+      const rx = new RegExp(escapeRegex(req.query.search.trim()), 'i');
+      filter.$or = [
+        { title: rx },
+        { location: rx },
+        { district: rx },
+        { city: rx },
+        { department: rx },
+      ];
+    }
+
+    if (typeof req.query.category === 'string' && req.query.category.trim()) {
+      filter.category = req.query.category.trim();
+    }
+
+    if (typeof req.query.location === 'string' && req.query.location.trim()) {
+      const locRx = new RegExp(escapeRegex(req.query.location.trim()), 'i');
+      filter.$and = [
+        ...(filter.$and || []),
+        { $or: [{ location: locRx }, { district: locRx }, { city: locRx }] },
+      ];
+    }
+
+    if (req.query.urgent === 'true') {
+      filter.isUrgent = true;
     }
 
     const [jobs, total, totalJobs, activeJobs] = await Promise.all([

@@ -219,7 +219,9 @@ export default function JobDetailScreen() {
               onPress={() => Linking.openURL(`tel:${contact!.phone}`)}
             >
               <Ionicons name="call-outline" size={18} color="#FFFFFF" />
-              <Text style={styles.bottomCallText}>{t('callHr')}</Text>
+              <Text style={styles.bottomCallText} numberOfLines={1}>
+                {t('callHr')}
+              </Text>
             </Pressable>
           )}
           {hasWhatsapp && (
@@ -234,7 +236,9 @@ export default function JobDetailScreen() {
               }}
             >
               <Ionicons name="logo-whatsapp" size={18} color="#059669" />
-              <Text style={styles.bottomWaText}>{t('whatsapp')}</Text>
+              <Text style={styles.bottomWaText} numberOfLines={1}>
+                {t('whatsapp')}
+              </Text>
             </Pressable>
           )}
         </View>

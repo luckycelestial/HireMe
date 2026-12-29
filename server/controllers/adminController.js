@@ -44,6 +44,9 @@ export const getAdminDashboard = async (req, res, next) => {
       currentPeriodUsers,
       currentPeriodJobs,
       currentPeriodApplications,
+      openReports,
+      pendingVerifications,
+      pendingJobApprovals,
     ] = await Promise.all([
       User.countDocuments(),
       User.countDocuments({ role: 'candidate' }),
@@ -61,12 +64,12 @@ export const getAdminDashboard = async (req, res, next) => {
       User.find()
         .sort({ createdAt: -1 })
         .limit(5)
-        .select('firstName lastName role email createdAt'),
+        .select('firstName lastName role companyName email verificationStatus isActive createdAt'),
       Job.find()
         .sort({ createdAt: -1 })
         .limit(5)
-        .select('title type createdAt')
-        .populate('company', 'companyName'),
+        .select('title type location district city isActive approvalStatus createdAt')
+        .populate('company', 'companyName verificationStatus'),
       User.countDocuments({ createdAt: { $gte: todayStart } }),
       Job.countDocuments({ createdAt: { $gte: todayStart } }),
       Application.countDocuments({ createdAt: { $gte: todayStart } }),
@@ -76,6 +79,9 @@ export const getAdminDashboard = async (req, res, next) => {
       User.countDocuments({ createdAt: { $gte: thirtyDaysAgo } }),
       Job.countDocuments({ createdAt: { $gte: thirtyDaysAgo } }),
       Application.countDocuments({ createdAt: { $gte: thirtyDaysAgo } }),
+      JobReport.countDocuments({ status: 'open' }),
+      User.countDocuments({ role: 'company', verificationStatus: 'pending' }),
+      Job.countDocuments({ approvalStatus: 'pending' }),
     ]);
 
     const calcGrowth = (current, previous) => {
@@ -102,6 +108,10 @@ export const getAdminDashboard = async (req, res, next) => {
       applicationsByStatus: statusMap,
       recentUsers,
       recentJobs,
+      openReports,
+      pendingVerifications,
+      pendingJobApprovals,
+      moderationPending: openReports + pendingVerifications + pendingJobApprovals,
       todayStats: {
         users: todayUsers,
         jobs: todayJobs,
@@ -137,6 +147,10 @@ export const getAllUsers = async (req, res, next) => {
 
     if (req.query.isActive !== undefined) {
       filter.isActive = req.query.isActive === 'true';
+    }
+
+    if (req.query.verificationStatus) {
+      filter.verificationStatus = req.query.verificationStatus;
     }
 
     if (req.query.search) {
@@ -467,8 +481,48 @@ export const getAllJobsAdmin = async (req, res, next) => {
       filter.isActive = req.query.isActive === 'true';
     }
 
+    if (req.query.verificationStatus) {
+      filter.verificationStatus = req.query.verificationStatus;
+    }
+
     if (req.query.isFeatured !== undefined) {
       filter.isFeatured = req.query.isFeatured === 'true';
+    }
+
+    if (req.query.approvalStatus) {
+      filter.approvalStatus = req.query.approvalStatus;
+    }
+
+    if (req.query.location) {
+      const escapedLocation = escapeRegex(req.query.location.trim());
+      filter.$or = [
+        { location: { $regex: escapedLocation, $options: 'i' } },
+        { district: { $regex: escapedLocation, $options: 'i' } },
+        { city: { $regex: escapedLocation, $options: 'i' } },
+      ];
+    }
+
+    if (req.query.company && mongoose.Types.ObjectId.isValid(req.query.company)) {
+      filter.company = new mongoose.Types.ObjectId(req.query.company);
+    }
+
+    if (req.query.expired === 'true') {
+      filter.$and = [
+        ...(filter.$and || []),
+        {
+          $or: [
+            { isActive: false },
+            { applicationDeadline: { $lt: new Date() } },
+          ],
+        },
+      ];
+    }
+
+    const openReportJobIds = await JobReport.distinct('job', { status: 'open' });
+    const flaggedSet = new Set(openReportJobIds.map((id) => id.toString()));
+
+    if (req.query.flagged === 'true') {
+      filter._id = { $in: openReportJobIds };
     }
 
     const SORT_OPTIONS = {
@@ -502,6 +556,7 @@ export const getAllJobsAdmin = async (req, res, next) => {
                 $project: {
                   companyName: 1,
                   companyLogo: 1,
+                  verificationStatus: 1,
                   firstName: 1,
                   lastName: 1,
                   email: 1,
@@ -516,6 +571,8 @@ export const getAllJobsAdmin = async (req, res, next) => {
             $or: [
               { title: searchRegex },
               { description: searchRegex },
+              { location: searchRegex },
+              { district: searchRegex },
               { 'company.companyName': searchRegex },
             ],
           },
@@ -528,10 +585,15 @@ export const getAllJobsAdmin = async (req, res, next) => {
         Job.aggregate([...pipeline, { $skip: skip }, { $limit: limit }]),
       ]);
 
+      const enrichedJobs = jobs.map((job) => ({
+        ...job,
+        isFlagged: flaggedSet.has(job._id.toString()),
+      }));
+
       const total = countResult[0]?.total || 0;
       const totalPages = Math.ceil(total / limit);
 
-      return sendPaginated(res, jobs, {
+      return sendPaginated(res, enrichedJobs, {
         page,
         totalPages,
         total,
@@ -543,16 +605,22 @@ export const getAllJobsAdmin = async (req, res, next) => {
 
     const [jobs, total] = await Promise.all([
       Job.find(filter)
-        .populate('company', 'companyName companyLogo firstName lastName email')
+        .populate('company', 'companyName companyLogo verificationStatus firstName lastName email')
         .sort(sortOption)
         .skip(skip)
         .limit(limit),
       Job.countDocuments(filter),
     ]);
 
+    const enrichedJobs = jobs.map((job) => {
+      const obj = job.toObject();
+      obj.isFlagged = flaggedSet.has(job._id.toString());
+      return obj;
+    });
+
     const totalPages = Math.ceil(total / limit);
 
-    sendPaginated(res, jobs, {
+    sendPaginated(res, enrichedJobs, {
       page,
       totalPages,
       total,
@@ -791,6 +859,7 @@ export const getPlatformAnalytics = async (req, res, next) => {
       topSkills,
       avgApplicationsPerJob,
       geographicDistribution,
+      categoryDistribution,
     ] = await Promise.all([
       // User registrations per week, split by role
       User.aggregate([
@@ -892,6 +961,13 @@ export const getPlatformAnalytics = async (req, res, next) => {
         { $sort: { count: -1 } },
         { $limit: 10 },
       ]),
+
+      // Category breakdown
+      Job.aggregate([
+        { $group: { _id: '$category', count: { $sum: 1 }, activeCount: { $sum: { $cond: ['$isActive', 1, 0] } } } },
+        { $sort: { count: -1 } },
+        { $limit: 10 },
+      ]),
     ]);
 
     const hiringSuccessRate = totalApplications > 0
@@ -911,6 +987,11 @@ export const getPlatformAnalytics = async (req, res, next) => {
       geographicDistribution: geographicDistribution.map(({ _id, count }) => ({
         location: _id,
         count,
+      })),
+      categoryDistribution: categoryDistribution.map(({ _id, count, activeCount }) => ({
+        category: _id || 'Uncategorized',
+        count,
+        activeCount,
       })),
     }, 'Platform analytics retrieved successfully');
   } catch (error) {

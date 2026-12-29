@@ -1,6 +1,19 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Save, X } from 'lucide-react';
+import {
+  Save,
+  X,
+  ArrowRight,
+  ArrowLeft,
+  Check,
+  MapPin,
+  Phone,
+  MessageCircle,
+  GraduationCap,
+  Briefcase,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 import {
   JOB_TYPES,
   EXPERIENCE_LEVELS,
@@ -11,6 +24,9 @@ import {
   TN_QUALIFICATIONS,
 } from '../../utils/constants';
 import * as metaService from '../../api/metaService';
+import { useAuth } from '../../hooks/useAuth';
+import { formatSalary, getInitials } from '../../utils/helpers';
+import GenderIcon from '../common/GenderIcon';
 import TagInput from '../common/TagInput';
 import CharacterCounter from '../common/CharacterCounter';
 import Spinner from '../common/Spinner';
@@ -20,10 +36,36 @@ const TEXTAREA_MAX = 3000;
 const DRAFT_KEY = 'jb_job_draft';
 const AUTO_SAVE_INTERVAL = 30_000;
 
+const STEPS = [
+  { id: 1, label: 'Job Details', subtitle: 'Role, location & type' },
+  { id: 2, label: 'Requirements & Salary', subtitle: 'Wage, skills & eligibility' },
+  { id: 3, label: 'Screening & Contact', subtitle: 'Perks, phone & questions' },
+  { id: 4, label: 'Review & Publish', subtitle: 'Verify before going live' },
+];
+
 const POPULAR_SKILLS = [
-  'Customer Service', 'Sales', 'Billing', 'Inventory', 'Delivery',
-  'Two-Wheeler Driving', 'Four-Wheeler Driving', 'CNC Operating', 'Electrician', 'Plumbing',
-  'Welding', 'Tailoring', 'Housekeeping', 'Data Entry', 'Tamil',
+  'Customer Service',
+  'Sales',
+  'Billing',
+  'Inventory',
+  'Delivery',
+  'Two-Wheeler Driving',
+  'Four-Wheeler Driving',
+  'CNC Operating',
+  'Electrician',
+  'Plumbing',
+  'Welding',
+  'Tailoring',
+  'Housekeeping',
+  'Data Entry',
+  'Tamil',
+];
+
+const SHIFT_OPTIONS = [
+  { value: 'day', label: 'Day Shift' },
+  { value: 'night', label: 'Night Shift' },
+  { value: 'rotational', label: 'Rotational' },
+  { value: 'flexible', label: 'Flexible' },
 ];
 
 const INITIAL_STATE = {
@@ -32,13 +74,13 @@ const INITIAL_STATE = {
   requirements: '',
   responsibilities: '',
   benefits: '',
-  type: '',
+  type: 'full-time',
   location: '',
   district: '',
   city: '',
-  category: 'other',
-  qualification: 'any',
-  isFresherFriendly: false,
+  category: 'retail-sales',
+  qualification: '10th',
+  isFresherFriendly: true,
   isUrgent: false,
   shift: 'day',
   genderPreference: 'any',
@@ -50,19 +92,19 @@ const INITIAL_STATE = {
   },
   requireCv: false,
   contactOptions: {
-    allowPhone: false,
+    allowPhone: true,
     phone: '',
-    allowWhatsapp: false,
+    allowWhatsapp: true,
     whatsapp: '',
     isWalkIn: false,
     walkInAddress: '',
     walkInTiming: '',
   },
-  experienceLevel: '',
-  educationLevel: '',
+  experience: 'entry',
+  education: 'any',
   department: '',
   positions: 1,
-  salary: { min: '', max: '', currency: 'INR', period: 'monthly' },
+  salary: { min: 12000, max: 20000, currency: 'INR', period: 'monthly' },
   skills: [],
   deadline: '',
 };
@@ -75,7 +117,7 @@ const buildInitialState = (data) => {
     requirements: data.requirements || '',
     responsibilities: data.responsibilities || '',
     benefits: data.benefits || '',
-    type: data.type || '',
+    type: data.type || 'full-time',
     location: data.location || '',
     district: data.district || '',
     city: data.city || '',
@@ -101,13 +143,13 @@ const buildInitialState = (data) => {
       walkInAddress: data.contactOptions?.walkInAddress || '',
       walkInTiming: data.contactOptions?.walkInTiming || '',
     },
-    experienceLevel: data.experienceLevel || data.experience || '',
-    educationLevel: data.educationLevel || data.education || '',
+    experience: data.experience || data.experienceLevel || 'entry',
+    education: data.education || data.educationLevel || 'any',
     department: data.department || '',
     positions: data.positions || 1,
     salary: {
-      min: data.salary?.min || '',
-      max: data.salary?.max || '',
+      min: data.salary?.min ?? '',
+      max: data.salary?.max ?? '',
       currency: data.salary?.currency || 'INR',
       period: data.salary?.period || 'monthly',
     },
@@ -116,42 +158,37 @@ const buildInitialState = (data) => {
   };
 };
 
-/* ─────────────────── Validation ─────────────────── */
-
 const validate = (form) => {
   const errors = {};
-
-  if (!form.title.trim()) errors.title = 'Title is required';
-  if (!form.description.trim()) errors.description = 'Description is required';
-  else if (form.description.trim().length < 20) errors.description = 'Description must be at least 20 characters';
-
+  if (!form.title.trim() || form.title.trim().length < 3) {
+    errors.title = 'Job title must be at least 3 characters';
+  }
+  if (!form.description.trim()) {
+    errors.description = 'Description is required';
+  } else if (form.description.trim().length < 50) {
+    errors.description = `Add at least ${50 - form.description.trim().length} more characters (minimum 50)`;
+  }
   if (!form.type) errors.type = 'Job type is required';
-  if (!form.location.trim()) errors.location = 'Location is required';
+  if (!form.location.trim()) errors.location = 'Area / landmark location is required';
 
   if (form.deadline) {
     const deadlineDate = new Date(form.deadline);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    if (deadlineDate < today) errors.deadline = 'Deadline must be a future date';
+    if (deadlineDate <= today) errors.deadline = 'Deadline must be a future date';
   }
 
-  if (form.salary.min && form.salary.max) {
-    if (Number(form.salary.min) > Number(form.salary.max)) {
-      errors.salaryMin = 'Min salary cannot exceed max salary';
-    }
+  if (form.salary.min && form.salary.max && Number(form.salary.min) > Number(form.salary.max)) {
+    errors.salaryMin = 'Minimum salary cannot exceed maximum salary';
   }
-
   return errors;
 };
 
-/* ─────────────────── Component ─────────────────── */
-
 const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) => {
+  const { user } = useAuth();
+  const [step, setStep] = useState(1);
   const [form, setForm] = useState(() => buildInitialState(initialData));
   const [touched, setTouched] = useState({});
-  // Read the existing draft synchronously on mount so we don't trigger an
-  // extra render via setState-in-effect. localStorage is a synchronous API
-  // available during render, so a lazy initializer is the right tool.
   const [showDraftPrompt, setShowDraftPrompt] = useState(() => {
     if (mode !== 'create') return false;
     try {
@@ -160,23 +197,41 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
       return false;
     }
   });
-  const autoSaveRef = useRef(null);
   const [districts, setDistricts] = useState([]);
+  const autoSaveRef = useRef(null);
 
   useEffect(() => {
     metaService
       .getLocations()
-      .then((res) => {
-        setDistricts(res?.data?.districts || res?.districts || []);
-      })
+      .then((res) => setDistricts(res?.data?.districts || res?.districts || []))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (mode !== 'create') return;
+    autoSaveRef.current = setInterval(() => {
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(form));
+      } catch {
+        /* noop */
+      }
+    }, AUTO_SAVE_INTERVAL);
+    return () => clearInterval(autoSaveRef.current);
+  }, [form, mode]);
+
+  const [prevInitialData, setPrevInitialData] = useState(initialData);
+  if (initialData !== prevInitialData) {
+    setPrevInitialData(initialData);
+    if (initialData) setForm(buildInitialState(initialData));
+  }
 
   const restoreDraft = () => {
     try {
       const saved = JSON.parse(localStorage.getItem(DRAFT_KEY));
       if (saved) setForm(saved);
-    } catch { /* noop */ }
+    } catch {
+      /* noop */
+    }
     setShowDraftPrompt(false);
   };
 
@@ -185,30 +240,6 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
     setShowDraftPrompt(false);
   };
 
-  /* ── Auto-save draft (create mode only) ── */
-  useEffect(() => {
-    if (mode !== 'create') return;
-
-    autoSaveRef.current = setInterval(() => {
-      try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(form));
-      } catch { /* noop */ }
-    }, AUTO_SAVE_INTERVAL);
-
-    return () => clearInterval(autoSaveRef.current);
-  }, [form, mode]);
-
-  /* ── Populate from initialData when editing ──
-     Tracks the previous prop reference and resets the form during render
-     instead of inside an effect. This avoids the cascading re-render that
-     happens when setState is called synchronously inside useEffect.        */
-  const [prevInitialData, setPrevInitialData] = useState(initialData);
-  if (initialData !== prevInitialData) {
-    setPrevInitialData(initialData);
-    if (initialData) setForm(buildInitialState(initialData));
-  }
-
-  /* ── Field handlers ── */
   const handleChange = useCallback((field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
     setTouched((prev) => ({ ...prev, [field]: true }));
@@ -221,91 +252,149 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
     }));
   }, []);
 
-  const handleBlur = useCallback((field) => {
-    setTouched((prev) => ({ ...prev, [field]: true }));
+  const handlePerkChange = useCallback((key, val) => {
+    setForm((prev) => ({ ...prev, perks: { ...prev.perks, [key]: val } }));
   }, []);
 
-  /* ── Real-time validation ──
-     `errors` is fully derived from `form`, so it's computed during render
-     instead of mirrored into state via an effect (avoids cascading renders).
-     useMemo keeps the reference stable across renders that don't change form. */
+  const handleContactChange = useCallback((key, val) => {
+    setForm((prev) => ({
+      ...prev,
+      contactOptions: { ...prev.contactOptions, [key]: val },
+    }));
+  }, []);
+
   const errors = useMemo(() => validate(form), [form]);
 
-  /* ── Submit ── */
+  const goToStep = (nextStep) => {
+    if (nextStep > step && step === 1) {
+      setTouched((prev) => ({
+        ...prev,
+        title: true,
+        type: true,
+        location: true,
+        description: true,
+      }));
+      if (errors.title || errors.type || errors.location || errors.description) {
+        return;
+      }
+    }
+    if (nextStep > step && step === 2) {
+      setTouched((prev) => ({ ...prev, salaryMin: true, deadline: true }));
+      if (errors.salaryMin || errors.deadline) {
+        return;
+      }
+    }
+    setStep(nextStep);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     setTouched({
-      title: true, description: true, type: true,
-      location: true, skills: true, deadline: true,
+      title: true,
+      description: true,
+      type: true,
+      location: true,
       salaryMin: true,
+      deadline: true,
     });
 
     if (Object.keys(errors).length > 0) {
-      const firstErrorField = Object.keys(errors)[0];
-      const el = document.getElementById(firstErrorField);
-      if (el) setTimeout(() => el.focus(), 50);
+      if (errors.title || errors.type || errors.location || errors.description) setStep(1);
+      else setStep(2);
       return;
     }
 
     const payload = {
-      ...form,
+      title: form.title.trim(),
+      description: form.description.trim(),
+      requirements: form.requirements.trim() || undefined,
+      responsibilities: form.responsibilities.trim() || undefined,
+      benefits: form.benefits.trim() || undefined,
+      type: form.type,
+      location: form.location.trim(),
+      district: form.district || undefined,
+      city: form.city.trim() || undefined,
+      category: form.category || undefined,
+      qualification: form.qualification || undefined,
+      isFresherFriendly: form.isFresherFriendly,
+      isUrgent: form.isUrgent,
+      shift: form.shift,
+      genderPreference: form.genderPreference,
+      perks: form.perks,
+      requireCv: form.requireCv,
+      contactOptions: form.contactOptions,
+      experience: form.experience || undefined,
+      education: form.education || undefined,
+      department: form.department.trim() || undefined,
+      positions: Number(form.positions) || 1,
       salary: {
-        ...form.salary,
         min: form.salary.min ? Number(form.salary.min) : undefined,
         max: form.salary.max ? Number(form.salary.max) : undefined,
+        currency: form.salary.currency || 'INR',
+        period: form.salary.period || 'monthly',
       },
-      positions: Number(form.positions) || 1,
+      skills: form.skills,
+      deadline: form.deadline || undefined,
     };
 
     if (mode === 'create') localStorage.removeItem(DRAFT_KEY);
-
     onSubmit(payload);
   };
 
+  const inputBase =
+    'w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/15 focus:outline-none';
+  const labelClass = 'mb-1.5 block text-xs font-bold tracking-wide text-slate-700 uppercase';
   const fieldError = (field) =>
     touched[field] && errors[field] ? (
-      <p id={`${field}-error`} role="alert" className="mt-1 text-xs text-danger-600 dark:text-red-400">{errors[field]}</p>
+      <p className="mt-1 text-xs font-medium text-rose-600">{errors[field]}</p>
     ) : null;
 
-  const ariaProps = (field, required = false) => ({
-    ...(required && { 'aria-required': true }),
-    ...(touched[field] && errors[field] && {
-      'aria-invalid': true,
-      'aria-describedby': `${field}-error`,
-    }),
-  });
-
-  /* ─── Input base classes ─── */
-  const inputBase =
-    'w-full rounded-lg border px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:outline-none dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500';
-  const inputNormal =
-    'border-slate-300 focus:border-primary-500 focus:ring-primary-500/20 dark:border-slate-600';
-  const inputError =
-    'border-danger-500 focus:border-danger-500 focus:ring-danger-500/20 dark:border-red-500';
-
-  const getInputClass = (field) =>
-    `${inputBase} ${touched[field] && errors[field] ? inputError : inputNormal}`;
+  // Live preview derivations
+  const companyName = user?.companyName || 'Your Business';
+  const previewLocation =
+    form.district && form.city
+      ? `${form.city}, ${form.district}`
+      : form.district || form.location || 'Salem, Tamil Nadu';
+  const previewQual =
+    TN_QUALIFICATIONS.find((q) => q.value === form.qualification)?.label || 'Any Qual.';
+  const previewGender =
+    form.genderPreference === 'female'
+      ? 'Women Only'
+      : form.genderPreference === 'male'
+        ? 'Men Only'
+        : 'All Candidates';
+  const previewSalary = formatSalary(
+    form.salary.min || form.salary.max
+      ? {
+          min: Number(form.salary.min) || undefined,
+          max: Number(form.salary.max) || undefined,
+          currency: form.salary.currency || 'INR',
+          period: form.salary.period || 'monthly',
+        }
+      : null,
+  );
 
   return (
-    <>
-      {/* Draft prompt */}
+    <div className="space-y-6">
+      {/* Saved Draft Banner */}
       {showDraftPrompt && (
-        <div className="mb-6 flex items-center justify-between rounded-lg border border-primary-200 bg-primary-50 px-4 py-3 dark:border-primary-800 dark:bg-primary-950/30">
-          <p className="text-sm text-primary-700 dark:text-primary-300">
-            You have a saved draft. Would you like to resume?
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-5 py-3.5">
+          <p className="text-sm font-medium text-blue-900">
+            You have an unsaved job draft from earlier.
           </p>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={restoreDraft}
-              className="rounded-md bg-primary-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-700"
+              className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-blue-700"
             >
               Resume Draft
             </button>
             <button
               type="button"
               onClick={dismissDraft}
-              className="rounded-md border border-primary-300 px-3 py-1.5 text-xs font-medium text-primary-700 hover:bg-primary-100 dark:border-primary-700 dark:text-primary-300"
+              className="rounded-lg border border-blue-300 px-3.5 py-1.5 text-xs font-bold text-blue-800 hover:bg-blue-100"
             >
               Discard
             </button>
@@ -313,171 +402,176 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate>
-        <div className="grid gap-8 lg:grid-cols-2">
-          {/* ── Left Column — Basic Information ── */}
-          <div className="space-y-6">
-            <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-              <h2 className="mb-5 text-lg font-semibold text-slate-900 dark:text-white">
-                Basic Information
-              </h2>
+      {/* Visual Wizard Stepper */}
+      <nav aria-label="Job posting steps" className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+        <ol className="grid gap-3 sm:grid-cols-4">
+          {STEPS.map((s) => {
+            const active = step === s.id;
+            const completed = step > s.id;
+            return (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  onClick={() => goToStep(s.id)}
+                  className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-all ${
+                    active
+                      ? 'border-blue-600 bg-blue-50/70'
+                      : completed
+                        ? 'border-emerald-200 bg-emerald-50/50'
+                        : 'border-slate-100 bg-slate-50/60 hover:bg-slate-100'
+                  }`}
+                >
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
+                      active
+                        ? 'bg-blue-600 text-white'
+                        : completed
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-slate-200 text-slate-600'
+                    }`}
+                  >
+                    {completed ? <Check className="h-4 w-4" /> : s.id}
+                  </span>
+                  <div className="min-w-0">
+                    <p
+                      className={`truncate text-xs font-bold ${
+                        active ? 'text-blue-900' : 'text-slate-900'
+                      }`}
+                    >
+                      {s.label}
+                    </p>
+                    <p className="truncate text-[11px] text-slate-500">{s.subtitle}</p>
+                  </div>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
 
-              {/* Title */}
-              <div className="mb-4">
-                <label htmlFor="title" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Job Title <span className="text-danger-500">*</span>
+      {/* Main Split: Wizard Form (Left) + Real-Time Local Card Preview (Right) */}
+      <form onSubmit={handleSubmit} noValidate className="grid gap-7 lg:grid-cols-12">
+        <div className="space-y-6 lg:col-span-7">
+          {/* STEP 1: JOB DETAILS */}
+          {step === 1 && (
+            <section className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+              <div>
+                <h2 className="text-lg font-bold text-slate-950">Step 1: Job Details</h2>
+                <p className="text-xs text-slate-500">
+                  Clear role titles and local landmarks help nearby workers find you quickly.
+                </p>
+              </div>
+
+              <div>
+                <label htmlFor="title" className={labelClass}>
+                  Job Title <span className="text-rose-500">*</span>
                 </label>
                 <input
                   id="title"
-                  type="text"
                   value={form.title}
                   onChange={(e) => handleChange('title', e.target.value)}
-                  onBlur={() => handleBlur('title')}
-                  placeholder="e.g. Showroom Sales Girl / Delivery Rider"
-                  className={getInputClass('title')}
-                  {...ariaProps('title', true)}
+                  placeholder="e.g. Showroom Sales Executive, CNC Lathe Operator, Delivery Rider"
+                  className={inputBase}
                 />
                 {fieldError('title')}
               </div>
 
-              {/* Description */}
-              <div className="mb-4">
-                <label htmlFor="description" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Description <span className="text-danger-500">*</span>
-                </label>
-                <textarea
-                  id="description"
-                  rows={6}
-                  value={form.description}
-                  onChange={(e) => handleChange('description', e.target.value)}
-                  onBlur={() => handleBlur('description')}
-                  placeholder="Describe work timings, duties, weekly off, and any overtime or bonus details..."
-                  className={`resize-y ${getInputClass('description')}`}
-                  maxLength={DESCRIPTION_MAX}
-                  {...ariaProps('description', true)}
-                />
-                <div className="mt-1 flex items-center justify-between">
-                  {fieldError('description') || <span />}
-                  <CharacterCounter current={form.description.length} max={DESCRIPTION_MAX} />
-                </div>
-              </div>
-
-              {/* Requirements */}
-              <div className="mb-4">
-                <label htmlFor="requirements" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Requirements
-                </label>
-                <textarea
-                  id="requirements"
-                  rows={4}
-                  value={form.requirements}
-                  onChange={(e) => handleChange('requirements', e.target.value)}
-                  placeholder="List the required qualifications..."
-                  className={`resize-y ${inputBase} ${inputNormal}`}
-                  maxLength={TEXTAREA_MAX}
-                />
-                <div className="mt-1 flex justify-end">
-                  <CharacterCounter current={form.requirements.length} max={TEXTAREA_MAX} />
-                </div>
-              </div>
-
-              {/* Responsibilities */}
-              <div className="mb-4">
-                <label htmlFor="responsibilities" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Responsibilities
-                </label>
-                <textarea
-                  id="responsibilities"
-                  rows={4}
-                  value={form.responsibilities}
-                  onChange={(e) => handleChange('responsibilities', e.target.value)}
-                  placeholder="Outline the key responsibilities..."
-                  className={`resize-y ${inputBase} ${inputNormal}`}
-                  maxLength={TEXTAREA_MAX}
-                />
-                <div className="mt-1 flex justify-end">
-                  <CharacterCounter current={form.responsibilities.length} max={TEXTAREA_MAX} />
-                </div>
-              </div>
-
-              {/* Benefits */}
+              {/* Predefined Work Type Tags */}
               <div>
-                <label htmlFor="benefits" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Benefits
-                </label>
-                <textarea
-                  id="benefits"
-                  rows={4}
-                  value={form.benefits}
-                  onChange={(e) => handleChange('benefits', e.target.value)}
-                  placeholder="Describe the perks and benefits..."
-                  className={`resize-y ${inputBase} ${inputNormal}`}
-                  maxLength={TEXTAREA_MAX}
-                />
-                <div className="mt-1 flex justify-end">
-                  <CharacterCounter current={form.benefits.length} max={TEXTAREA_MAX} />
+                <span className={labelClass}>
+                  Employment Type <span className="text-rose-500">*</span>
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {JOB_TYPES.map((jt) => {
+                    const selected = form.type === jt.value;
+                    return (
+                      <button
+                        key={jt.value}
+                        type="button"
+                        onClick={() => handleChange('type', jt.value)}
+                        className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${
+                          selected
+                            ? 'border-blue-600 bg-blue-600 text-white'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        {jt.label}
+                      </button>
+                    );
+                  })}
                 </div>
-              </div>
-            </div>
-          </div>
-
-          {/* ── Right Column — Job Details ── */}
-          <div className="space-y-6">
-            <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-              <h2 className="mb-5 text-lg font-semibold text-slate-900 dark:text-white">
-                Job Details
-              </h2>
-
-              {/* Type */}
-              <div className="mb-4">
-                <label htmlFor="type" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Job Type <span className="text-danger-500">*</span>
-                </label>
-                <select
-                  id="type"
-                  value={form.type}
-                  onChange={(e) => handleChange('type', e.target.value)}
-                  onBlur={() => handleBlur('type')}
-                  className={getInputClass('type')}
-                  {...ariaProps('type', true)}
-                >
-                  <option value="">Select type</option>
-                  {JOB_TYPES.map((t) => (
-                    <option key={t.value} value={t.value}>{t.label}</option>
-                  ))}
-                </select>
                 {fieldError('type')}
               </div>
 
-              {/* Location */}
-              <div className="mb-4">
-                <label htmlFor="location" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Location / Area <span className="text-danger-500">*</span>
-                </label>
-                <input
-                  id="location"
-                  type="text"
-                  value={form.location}
-                  onChange={(e) => handleChange('location', e.target.value)}
-                  onBlur={() => handleBlur('location')}
-                  placeholder="e.g. Guindy, Chennai"
-                  className={getInputClass('location')}
-                  {...ariaProps('location', true)}
-                />
-                {fieldError('location')}
+              {/* Shift Tags & Urgency */}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <span className={labelClass}>Shift Timing</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SHIFT_OPTIONS.map((sh) => (
+                      <button
+                        key={sh.value}
+                        type="button"
+                        onClick={() => handleChange('shift', sh.value)}
+                        className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                          form.shift === sh.value
+                            ? 'border-blue-600 bg-blue-50 text-blue-700'
+                            : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        {sh.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-end">
+                  <label className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs font-bold text-amber-900">
+                    <input
+                      type="checkbox"
+                      checked={form.isUrgent}
+                      onChange={(e) => handleChange('isUrgent', e.target.checked)}
+                      className="h-4 w-4 rounded border-amber-400 text-amber-600"
+                    />
+                    <span>Mark as Urgent Hiring</span>
+                  </label>
+                </div>
               </div>
 
-              {/* TN District & City */}
-              <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="district" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                    District (Tamil Nadu)
-                  </label>
+                  <label htmlFor="category" className={labelClass}>Category</label>
+                  <select
+                    id="category"
+                    value={form.category}
+                    onChange={(e) => handleChange('category', e.target.value)}
+                    className={inputBase}
+                  >
+                    {TN_JOB_CATEGORIES.map((c) => (
+                      <option key={c.value} value={c.value}>{c.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="department" className={labelClass}>Department (optional)</label>
+                  <input
+                    id="department"
+                    value={form.department}
+                    onChange={(e) => handleChange('department', e.target.value)}
+                    placeholder="e.g. Sales Floor, Production, Dispatch"
+                    className={inputBase}
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="district" className={labelClass}>Tamil Nadu District</label>
                   <select
                     id="district"
                     value={form.district}
                     onChange={(e) => handleChange('district', e.target.value)}
-                    className={`${inputBase} ${inputNormal}`}
+                    className={inputBase}
                   >
                     <option value="">Select district</option>
                     {districts.map((d) => (
@@ -486,408 +580,632 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="city" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                    City / Town
-                  </label>
+                  <label htmlFor="city" className={labelClass}>Town / Area</label>
                   <input
                     id="city"
-                    type="text"
                     value={form.city}
                     onChange={(e) => handleChange('city', e.target.value)}
-                    placeholder="e.g. Tambaram"
-                    className={`${inputBase} ${inputNormal}`}
+                    placeholder="e.g. T. Nagar, Tiruchengode, Guindy"
+                    className={inputBase}
                   />
                 </div>
               </div>
 
-              {/* Category & Qualification */}
-              <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="category" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                    Category
+              <div>
+                <label htmlFor="location" className={labelClass}>
+                  Full Street / Landmark Location <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  id="location"
+                  value={form.location}
+                  onChange={(e) => handleChange('location', e.target.value)}
+                  placeholder="e.g. Opposite Old Bus Stand, Salem"
+                  className={inputBase}
+                />
+                <p className="mt-1 text-xs text-slate-500">
+                  Tip: Suggest local landmarks or nearby bus stops so local workers know commute time.
+                </p>
+                {fieldError('location')}
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="description" className={labelClass}>
+                    Job Description <span className="text-rose-500">*</span>
                   </label>
-                  <select
-                    id="category"
-                    value={form.category}
-                    onChange={(e) => handleChange('category', e.target.value)}
-                    className={`${inputBase} ${inputNormal}`}
-                  >
-                    {TN_JOB_CATEGORIES.map((c) => (
-                      <option key={c.value} value={c.value}>{c.label}</option>
-                    ))}
-                  </select>
+                  <CharacterCounter current={form.description.length} max={DESCRIPTION_MAX} />
                 </div>
+                <textarea
+                  id="description"
+                  rows={4}
+                  maxLength={DESCRIPTION_MAX}
+                  value={form.description}
+                  onChange={(e) => handleChange('description', e.target.value)}
+                  placeholder="Describe daily duties, working hours, salary payout schedule, and workplace environment..."
+                  className={`${inputBase} resize-none`}
+                />
+                {fieldError('description')}
+              </div>
+            </section>
+          )}
+
+          {/* STEP 2: REQUIREMENTS & SALARY */}
+          {step === 2 && (
+            <section className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+              <div>
+                <h2 className="text-lg font-bold text-slate-950">Step 2: Requirements &amp; Salary</h2>
+                <p className="text-xs text-slate-500">
+                  Transparent salary ranges receive more local responses.
+                </p>
+              </div>
+
+              {/* Salary Inputs + Monthly Range Slider */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
+                <div className="grid gap-3 sm:grid-cols-4">
+                  <div>
+                    <label className={labelClass}>Min Pay</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={form.salary.min}
+                      onChange={(e) => handleSalaryChange('min', e.target.value)}
+                      className={inputBase}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Max Pay</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={form.salary.max}
+                      onChange={(e) => handleSalaryChange('max', e.target.value)}
+                      className={inputBase}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Currency</label>
+                    <select
+                      value={form.salary.currency}
+                      onChange={(e) => handleSalaryChange('currency', e.target.value)}
+                      className={inputBase}
+                    >
+                      {SALARY_CURRENCIES.map((c) => (
+                        <option key={c.value} value={c.value}>{c.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className={labelClass}>Period</label>
+                    <select
+                      value={form.salary.period}
+                      onChange={(e) => handleSalaryChange('period', e.target.value)}
+                      className={inputBase}
+                    >
+                      {SALARY_PERIODS.map((p) => (
+                        <option key={p.value} value={p.value}>{p.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {form.salary.period === 'monthly' && (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <div className="mb-1 flex justify-between text-xs font-semibold text-slate-600">
+                        <span>Quick Min Wage Slider</span>
+                        <span>₹{(Number(form.salary.min) || 0).toLocaleString('en-IN')}</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="5000"
+                        max="60000"
+                        step="1000"
+                        value={Math.min(60000, Math.max(5000, Number(form.salary.min) || 12000))}
+                        onChange={(e) => handleSalaryChange('min', Number(e.target.value))}
+                        className="w-full accent-blue-600"
+                      />
+                    </div>
+                    <div>
+                      <div className="mb-1 flex justify-between text-xs font-semibold text-slate-600">
+                        <span>Quick Max Wage Slider</span>
+                        <span>₹{(Number(form.salary.max) || 0).toLocaleString('en-IN')}</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="5000"
+                        max="80000"
+                        step="1000"
+                        value={Math.min(80000, Math.max(5000, Number(form.salary.max) || 20000))}
+                        onChange={(e) => handleSalaryChange('max', Number(e.target.value))}
+                        className="w-full accent-blue-600"
+                      />
+                    </div>
+                  </div>
+                )}
+                {fieldError('salaryMin')}
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="qualification" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                    Qualification
-                  </label>
+                  <label htmlFor="qualification" className={labelClass}>Minimum Qualification</label>
                   <select
                     id="qualification"
                     value={form.qualification}
                     onChange={(e) => handleChange('qualification', e.target.value)}
-                    className={`${inputBase} ${inputNormal}`}
+                    className={inputBase}
                   >
                     {TN_QUALIFICATIONS.map((q) => (
                       <option key={q.value} value={q.value}>{q.label}</option>
                     ))}
                   </select>
                 </div>
-              </div>
 
-              {/* Fresher & Urgent Toggles */}
-              <div className="mb-4 space-y-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-700/40">
-                <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700 dark:text-slate-200">
-                  <input
-                    type="checkbox"
-                    checked={form.isFresherFriendly}
-                    onChange={(e) => handleChange('isFresherFriendly', e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                  />
-                  <span>Fresher Friendly Job</span>
-                </label>
-                <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700 dark:text-slate-200">
-                  <input
-                    type="checkbox"
-                    checked={form.isUrgent}
-                    onChange={(e) => handleChange('isUrgent', e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
-                  />
-                  <span>Urgent Hiring</span>
-                </label>
-              </div>
-
-              {/* Shift & Gender Preference */}
-              <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="shift" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                    Work Shift
-                  </label>
+                  <label htmlFor="experience" className={labelClass}>Experience Level</label>
                   <select
-                    id="shift"
-                    value={form.shift}
-                    onChange={(e) => handleChange('shift', e.target.value)}
-                    className={`${inputBase} ${inputNormal}`}
+                    id="experience"
+                    value={form.experience}
+                    onChange={(e) => handleChange('experience', e.target.value)}
+                    className={inputBase}
                   >
-                    <option value="day">Day Shift</option>
-                    <option value="night">Night Shift</option>
-                    <option value="rotational">Rotational Shift</option>
-                    <option value="flexible">Flexible Timing</option>
+                    {EXPERIENCE_LEVELS.map((l) => (
+                      <option key={l.value} value={l.value}>{l.label}</option>
+                    ))}
                   </select>
                 </div>
+
                 <div>
-                  <label htmlFor="genderPreference" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                    Gender Preference
-                  </label>
+                  <label htmlFor="genderPreference" className={labelClass}>Gender Preference</label>
                   <select
                     id="genderPreference"
                     value={form.genderPreference}
                     onChange={(e) => handleChange('genderPreference', e.target.value)}
-                    className={`${inputBase} ${inputNormal}`}
+                    className={inputBase}
                   >
-                    <option value="any">Any (Male / Female)</option>
-                    <option value="female">Female Only (e.g. Sales Girl)</option>
+                    <option value="any">Male &amp; Female (Any)</option>
+                    <option value="female">Female Only (Women / Sales Girl)</option>
                     <option value="male">Male Only</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="education" className={labelClass}>Degree Classification</label>
+                  <select
+                    id="education"
+                    value={form.education}
+                    onChange={(e) => handleChange('education', e.target.value)}
+                    className={inputBase}
+                  >
+                    {EDUCATION_LEVELS.map((l) => (
+                      <option key={l.value} value={l.value}>{l.label}</option>
+                    ))}
                   </select>
                 </div>
               </div>
 
-              {/* Blue-collar Perks */}
-              <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-700/40">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Facilities / Perks
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="positions" className={labelClass}>Number of Vacancies</label>
+                  <input
+                    id="positions"
+                    type="number"
+                    min="1"
+                    max="100"
+                    value={form.positions}
+                    onChange={(e) => handleChange('positions', e.target.value)}
+                    className={inputBase}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="deadline" className={labelClass}>Application Deadline</label>
+                  <input
+                    id="deadline"
+                    type="date"
+                    value={form.deadline}
+                    onChange={(e) => handleChange('deadline', e.target.value)}
+                    className={inputBase}
+                  />
+                  {fieldError('deadline')}
+                </div>
+              </div>
+
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-sm font-semibold text-emerald-900">
+                <input
+                  type="checkbox"
+                  checked={form.isFresherFriendly}
+                  onChange={(e) => handleChange('isFresherFriendly', e.target.checked)}
+                  className="h-4 w-4 rounded border-emerald-400 text-emerald-600"
+                />
+                <span>Freshers &amp; first-time applicants can apply</span>
+              </label>
+
+              <div>
+                <label className={labelClass}>Key Skills</label>
+                <TagInput
+                  tags={form.skills}
+                  onChange={(val) => handleChange('skills', val)}
+                  placeholder="Add skill tags (e.g. Billing, Tamil, License)..."
+                  maxTags={15}
+                  suggestions={POPULAR_SKILLS}
+                />
+              </div>
+            </section>
+          )}
+
+          {/* STEP 3: SCREENING & CONTACT */}
+          {step === 3 && (
+            <section className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+              <div>
+                <h2 className="text-lg font-bold text-slate-950">
+                  Step 3: Screening, Perks &amp; Direct Contact
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Enable phone, WhatsApp, and walk-in instructions to hire local staff faster.
                 </p>
-                <div className="grid grid-cols-2 gap-2">
+              </div>
+
+              {/* Perks */}
+              <div>
+                <span className={labelClass}>Workplace Facilities &amp; Perks</span>
+                <div className="grid gap-2.5 sm:grid-cols-2">
                   {[
-                    { key: 'foodProvided', label: 'Free Food' },
-                    { key: 'accommodationProvided', label: 'Room / Hostel' },
-                    { key: 'pfEsi', label: 'PF / ESI' },
-                    { key: 'travelAllowance', label: 'Petrol / Travel' },
-                  ].map(({ key, label }) => (
-                    <label key={key} className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200">
+                    { key: 'foodProvided', label: 'Free Food / Canteen' },
+                    { key: 'accommodationProvided', label: 'Room / Hostel Provided' },
+                    { key: 'pfEsi', label: 'PF / ESI Coverage' },
+                    { key: 'travelAllowance', label: 'Travel / Petrol Allowance' },
+                  ].map((item) => (
+                    <label
+                      key={item.key}
+                      className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-800"
+                    >
                       <input
                         type="checkbox"
-                        checked={Boolean(form.perks?.[key])}
-                        onChange={(e) =>
-                          handleChange('perks', { ...form.perks, [key]: e.target.checked })
-                        }
-                        className="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                        checked={form.perks[item.key]}
+                        onChange={(e) => handlePerkChange(item.key, e.target.checked)}
+                        className="h-4 w-4 rounded border-slate-300 text-blue-600"
                       />
-                      <span>{label}</span>
+                      <span>{item.label}</span>
                     </label>
                   ))}
                 </div>
               </div>
 
-              {/* Experience Level */}
-              <div className="mb-4">
-                <label htmlFor="experienceLevel" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Experience Level
-                </label>
-                <select
-                  id="experienceLevel"
-                  value={form.experienceLevel}
-                  onChange={(e) => handleChange('experienceLevel', e.target.value)}
-                  className={`${inputBase} ${inputNormal}`}
-                >
-                  <option value="">Select level</option>
-                  {EXPERIENCE_LEVELS.map((l) => (
-                    <option key={l.value} value={l.value}>{l.label}</option>
-                  ))}
-                </select>
-              </div>
+              {/* Contact Options */}
+              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                <span className={labelClass}>Candidate Contact Options</span>
 
-              {/* Education Level */}
-              <div className="mb-4">
-                <label htmlFor="educationLevel" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Education Level
+                <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={!form.requireCv}
+                    onChange={(e) => handleChange('requireCv', !e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                  />
+                  <span>No Resume / CV Required (Recommended for local workers)</span>
                 </label>
-                <select
-                  id="educationLevel"
-                  value={form.educationLevel}
-                  onChange={(e) => handleChange('educationLevel', e.target.value)}
-                  className={`${inputBase} ${inputNormal}`}
-                >
-                  <option value="">Select level</option>
-                  {EDUCATION_LEVELS.map((l) => (
-                    <option key={l.value} value={l.value}>{l.label}</option>
-                  ))}
-                </select>
-              </div>
 
-              {/* Department */}
-              <div className="mb-4">
-                <label htmlFor="department" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Department
-                </label>
-                <input
-                  id="department"
-                  type="text"
-                  value={form.department}
-                  onChange={(e) => handleChange('department', e.target.value)}
-                  placeholder="e.g. Engineering"
-                  className={`${inputBase} ${inputNormal}`}
-                />
-              </div>
-
-              {/* Positions */}
-              <div className="mb-4">
-                <label htmlFor="positions" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Number of Positions
-                </label>
-                <input
-                  id="positions"
-                  type="number"
-                  min={1}
-                  value={form.positions}
-                  onChange={(e) => handleChange('positions', e.target.value)}
-                  className={`${inputBase} ${inputNormal}`}
-                />
-              </div>
-
-              {/* Salary */}
-              <div className="mb-4">
-                <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Salary Range
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <input
-                      type="number"
-                      min={0}
-                      value={form.salary.min}
-                      onChange={(e) => handleSalaryChange('min', e.target.value)}
-                      placeholder="Min"
-                      className={`${inputBase} ${touched.salaryMin && errors.salaryMin ? inputError : inputNormal}`}
-                    />
+                <div className="grid gap-3 pt-2 sm:grid-cols-2">
+                  <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3.5">
+                    <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800">
+                      <input
+                        type="checkbox"
+                        checked={form.contactOptions.allowPhone}
+                        onChange={(e) => handleContactChange('allowPhone', e.target.checked)}
+                        className="h-4 w-4 rounded text-blue-600"
+                      />
+                      Allow Direct HR Call
+                    </label>
+                    {form.contactOptions.allowPhone && (
+                      <input
+                        type="tel"
+                        value={form.contactOptions.phone}
+                        onChange={(e) => handleContactChange('phone', e.target.value)}
+                        placeholder="+91 98400 12345"
+                        className={inputBase}
+                      />
+                    )}
                   </div>
-                  <div>
-                    <input
-                      type="number"
-                      min={0}
-                      value={form.salary.max}
-                      onChange={(e) => handleSalaryChange('max', e.target.value)}
-                      placeholder="Max"
-                      className={`${inputBase} ${inputNormal}`}
-                    />
+
+                  <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3.5">
+                    <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800">
+                      <input
+                        type="checkbox"
+                        checked={form.contactOptions.allowWhatsapp}
+                        onChange={(e) => handleContactChange('allowWhatsapp', e.target.checked)}
+                        className="h-4 w-4 rounded text-emerald-600"
+                      />
+                      Allow WhatsApp Messages
+                    </label>
+                    {form.contactOptions.allowWhatsapp && (
+                      <input
+                        type="tel"
+                        value={form.contactOptions.whatsapp}
+                        onChange={(e) => handleContactChange('whatsapp', e.target.value)}
+                        placeholder="+91 98400 12345"
+                        className={inputBase}
+                      />
+                    )}
                   </div>
                 </div>
-                {touched.salaryMin && errors.salaryMin && (
-                  <p className="mt-1 text-xs text-danger-600 dark:text-red-400">{errors.salaryMin}</p>
-                )}
-                <div className="mt-3 grid grid-cols-2 gap-3">
-                  <select
-                    value={form.salary.currency}
-                    onChange={(e) => handleSalaryChange('currency', e.target.value)}
-                    className={`${inputBase} ${inputNormal}`}
-                  >
-                    {SALARY_CURRENCIES.map((c) => (
-                      <option key={c.value} value={c.value}>{c.label}</option>
-                    ))}
-                  </select>
-                  <select
-                    value={form.salary.period}
-                    onChange={(e) => handleSalaryChange('period', e.target.value)}
-                    className={`${inputBase} ${inputNormal}`}
-                  >
-                    {SALARY_PERIODS.map((p) => (
-                      <option key={p.value} value={p.value}>{p.label}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
 
-              {/* Skills */}
-              <div className="mb-4">
-                <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Skills (Optional)
-                </label>
-                <TagInput
-                  tags={form.skills}
-                  onChange={(skills) => {
-                    handleChange('skills', skills);
-                  }}
-                  placeholder="Type a skill and press Enter..."
-                  maxTags={15}
-                  suggestions={POPULAR_SKILLS}
-                />
-                {fieldError('skills')}
-              </div>
-
-              {/* Deadline */}
-              <div className="mb-4">
-                <label htmlFor="deadline" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Application Deadline
-                </label>
-                <input
-                  id="deadline"
-                  type="date"
-                  value={form.deadline}
-                  onChange={(e) => handleChange('deadline', e.target.value)}
-                  onBlur={() => handleBlur('deadline')}
-                  min={new Date().toISOString().slice(0, 10)}
-                  className={getInputClass('deadline')}
-                />
-                {fieldError('deadline')}
-              </div>
-
-              {/* Employer Contact Options */}
-              <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-700">
-                <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                  Candidate Contact Options
-                </h3>
-                <div className="space-y-2">
-                  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
-                    <input
-                      type="checkbox"
-                      checked={form.contactOptions.allowPhone}
-                      onChange={(e) =>
-                        handleChange('contactOptions', { ...form.contactOptions, allowPhone: e.target.checked })
-                      }
-                      className="h-4 w-4 rounded border-slate-300 text-primary-600"
-                    />
-                    Allow Phone Call
-                  </label>
-                  {form.contactOptions.allowPhone && (
-                    <input
-                      type="tel"
-                      value={form.contactOptions.phone}
-                      onChange={(e) =>
-                        handleChange('contactOptions', { ...form.contactOptions, phone: e.target.value })
-                      }
-                      placeholder="Phone number (e.g. +91 98765 43210)"
-                      className={`${inputBase} ${inputNormal}`}
-                    />
-                  )}
-                  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
-                    <input
-                      type="checkbox"
-                      checked={form.contactOptions.allowWhatsapp}
-                      onChange={(e) =>
-                        handleChange('contactOptions', { ...form.contactOptions, allowWhatsapp: e.target.checked })
-                      }
-                      className="h-4 w-4 rounded border-slate-300 text-primary-600"
-                    />
-                    Allow WhatsApp
-                  </label>
-                  {form.contactOptions.allowWhatsapp && (
-                    <input
-                      type="tel"
-                      value={form.contactOptions.whatsapp}
-                      onChange={(e) =>
-                        handleChange('contactOptions', { ...form.contactOptions, whatsapp: e.target.value })
-                      }
-                      placeholder="WhatsApp number (with country code, e.g. 919876543210)"
-                      className={`${inputBase} ${inputNormal}`}
-                    />
-                  )}
-                  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3.5">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800">
                     <input
                       type="checkbox"
                       checked={form.contactOptions.isWalkIn}
-                      onChange={(e) =>
-                        handleChange('contactOptions', { ...form.contactOptions, isWalkIn: e.target.checked })
-                      }
-                      className="h-4 w-4 rounded border-slate-300 text-primary-600"
+                      onChange={(e) => handleContactChange('isWalkIn', e.target.checked)}
+                      className="h-4 w-4 rounded text-amber-600"
                     />
-                    Walk-In Interview Available
+                    Host Direct Walk-In Interviews
                   </label>
                   {form.contactOptions.isWalkIn && (
-                    <div className="space-y-2">
+                    <div className="grid gap-3 pt-1 sm:grid-cols-2">
                       <input
-                        type="text"
                         value={form.contactOptions.walkInAddress}
-                        onChange={(e) =>
-                          handleChange('contactOptions', { ...form.contactOptions, walkInAddress: e.target.value })
-                        }
-                        placeholder="Walk-in venue address"
-                        className={`${inputBase} ${inputNormal}`}
+                        onChange={(e) => handleContactChange('walkInAddress', e.target.value)}
+                        placeholder="Walk-in address / landmark"
+                        className={inputBase}
                       />
                       <input
-                        type="text"
                         value={form.contactOptions.walkInTiming}
-                        onChange={(e) =>
-                          handleChange('contactOptions', { ...form.contactOptions, walkInTiming: e.target.value })
-                        }
-                        placeholder="Timing (e.g. Mon-Sat, 10 AM - 4 PM)"
-                        className={`${inputBase} ${inputNormal}`}
+                        onChange={(e) => handleContactChange('walkInTiming', e.target.value)}
+                        placeholder="e.g. Mon–Sat, 10 AM – 4 PM"
+                        className={inputBase}
                       />
                     </div>
                   )}
                 </div>
               </div>
+
+              {/* Screening Requirements / Responsibilities / Extra Benefits */}
+              <div>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="requirements" className={labelClass}>
+                    Screening Questions &amp; Document Checklist
+                  </label>
+                  <CharacterCounter current={form.requirements.length} max={TEXTAREA_MAX} />
+                </div>
+                <textarea
+                  id="requirements"
+                  rows={3}
+                  maxLength={TEXTAREA_MAX}
+                  value={form.requirements}
+                  onChange={(e) => handleChange('requirements', e.target.value)}
+                  placeholder="e.g. Valid Aadhaar card, Two-wheeler driving license, conversational Tamil..."
+                  className={`${inputBase} resize-none`}
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="responsibilities" className={labelClass}>
+                    Key Daily Responsibilities (optional)
+                  </label>
+                  <CharacterCounter current={form.responsibilities.length} max={TEXTAREA_MAX} />
+                </div>
+                <textarea
+                  id="responsibilities"
+                  rows={3}
+                  maxLength={TEXTAREA_MAX}
+                  value={form.responsibilities}
+                  onChange={(e) => handleChange('responsibilities', e.target.value)}
+                  placeholder="List core daily tasks clearly..."
+                  className={`${inputBase} resize-none`}
+                />
+              </div>
+            </section>
+          )}
+
+          {/* STEP 4: REVIEW & PUBLISH */}
+          {step === 4 && (
+            <section className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+              <div>
+                <h2 className="text-lg font-bold text-slate-950">Step 4: Review &amp; Publish</h2>
+                <p className="text-xs text-slate-500">
+                  Double-check your listing details before publishing live to Tamil Nadu candidates.
+                </p>
+              </div>
+
+              <dl className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs font-bold text-slate-500 uppercase">Job Title</dt>
+                  <dd className="mt-0.5 font-bold text-slate-950">{form.title || 'Missing'}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-bold text-slate-500 uppercase">Salary</dt>
+                  <dd className="mt-0.5 font-bold text-emerald-700">{previewSalary}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-bold text-slate-500 uppercase">Location</dt>
+                  <dd className="mt-0.5 font-medium text-slate-800">{previewLocation}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-bold text-slate-500 uppercase">Eligibility</dt>
+                  <dd className="mt-0.5 font-medium text-slate-800">
+                    {previewQual} • {previewGender}
+                  </dd>
+                </div>
+              </dl>
+
+              {Object.keys(errors).length > 0 && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800">
+                  <p className="font-bold">Please resolve before publishing:</p>
+                  <ul className="mt-1.5 list-disc pl-4 space-y-1">
+                    {Object.values(errors).map((err) => (
+                      <li key={err}>{err}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 text-xs text-blue-900">
+                <p className="font-bold">Description Preview</p>
+                <p className="mt-1 whitespace-pre-line leading-relaxed text-slate-700">
+                  {form.description || 'No description entered yet.'}
+                </p>
+              </div>
+            </section>
+          )}
+
+          {/* Stepper Navigation Buttons */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-sm">
+            <div className="flex items-center gap-2">
+              {step > 1 ? (
+                <button
+                  type="button"
+                  onClick={() => goToStep(step - 1)}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  Back
+                </button>
+              ) : (
+                <Link
+                  to="/company/jobs"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                >
+                  <X className="h-4 w-4" />
+                  Cancel
+                </Link>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              {step < 4 ? (
+                <button
+                  type="button"
+                  onClick={() => goToStep(step + 1)}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white transition-colors hover:bg-blue-700"
+                >
+                  Continue
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-600 px-6 text-sm font-bold text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:opacity-60"
+                >
+                  {isLoading ? (
+                    <>
+                      <Spinner size="sm" />
+                      {mode === 'edit' ? 'Saving...' : 'Publishing...'}
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4" />
+                      {mode === 'edit' ? 'Save Changes' : 'Publish Job Listing'}
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           </div>
         </div>
 
-        {/* ── Bottom Actions ── */}
-        <div className="mt-8 flex items-center justify-end gap-3 border-t border-slate-200 pt-6 dark:border-slate-700">
-          <Link
-            to="/company/jobs"
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
-          >
-            <X className="h-4 w-4" />
-            Cancel
-          </Link>
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {isLoading ? (
-              <>
-                <Spinner size="sm" />
-                {mode === 'create' ? 'Posting...' : 'Saving...'}
-              </>
-            ) : (
-              <>
-                <Save className="h-4 w-4" />
-                {mode === 'create' ? 'Post Job' : 'Save Changes'}
-              </>
-            )}
-          </button>
-        </div>
+        {/* RIGHT STICKY REAL-TIME SEEKER PREVIEW */}
+        <aside className="lg:col-span-5">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm lg:sticky lg:top-20">
+            <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-blue-600" />
+                <span className="text-xs font-bold tracking-wider text-slate-900 uppercase">
+                  Live Seeker Card Preview
+                </span>
+              </div>
+              <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+                Mobile &amp; Web
+              </span>
+            </div>
+
+            {/* Mirrored JobCard Look */}
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+              <div className="p-5">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700">
+                    {getInitials(companyName, '')}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <p className="truncate text-sm font-semibold text-slate-700">
+                        {companyName}
+                      </p>
+                      {user?.verificationStatus === 'verified' && (
+                        <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-400">Just now</p>
+                  </div>
+                </div>
+
+                <div className="mt-3.5 flex flex-wrap gap-1.5">
+                  {form.isUrgent && (
+                    <span className="rounded-md bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-700">
+                      Urgent
+                    </span>
+                  )}
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                    {JOB_TYPES.find((t) => t.value === form.type)?.label || 'Full Time'}
+                  </span>
+                </div>
+
+                <h3 className="mt-2 text-lg leading-snug font-bold text-slate-950">
+                  {form.title || 'Showroom Sales Executive — Saree Counter'}
+                </h3>
+
+                <p className="mt-2 text-lg font-extrabold tabular-nums text-emerald-700">
+                  {previewSalary}
+                </p>
+
+                <div className="mt-4 space-y-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+                      <MapPin className="h-3.5 w-3.5 text-blue-600" />
+                      {previewLocation}
+                    </span>
+                    {form.genderPreference !== 'any' && (
+                      <span className="inline-flex items-center gap-1 font-semibold text-pink-700">
+                        <GenderIcon gender={form.genderPreference} className="h-3.5 w-3.5" />
+                        {previewGender}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap gap-x-4 gap-y-1">
+                    <span className="inline-flex items-center gap-1">
+                      <Briefcase className="h-3.5 w-3.5 text-slate-400" />
+                      {form.isFresherFriendly ? 'Fresher Friendly' : 'Experienced'}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <GraduationCap className="h-3.5 w-3.5 text-slate-400" />
+                      {previewQual}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3">
+                <span className="inline-flex min-h-9 items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800">
+                  Details
+                </span>
+                {form.contactOptions.allowPhone && (
+                  <span className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white">
+                    <Phone className="h-3.5 w-3.5" />
+                    Call HR
+                  </span>
+                )}
+                {form.contactOptions.allowWhatsapp && (
+                  <span className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-xl border border-emerald-200 bg-white px-3 text-xs font-bold text-emerald-700">
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    WhatsApp
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </aside>
       </form>
-    </>
+    </div>
   );
 };
 

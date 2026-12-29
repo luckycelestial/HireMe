@@ -1,571 +1,480 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
-  Users,
-  Briefcase,
-  FileText,
-  Percent,
   TrendingUp,
+  Briefcase,
+  Building2,
   MapPin,
-  Award,
   BarChart3,
+  Award,
+  RefreshCw,
+  Users,
+  AlertCircle,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
 import * as adminService from '../../api/adminService';
-import StatCard from '../../components/common/StatCard';
 
-/* ─────────────────── Helpers ─────────────────── */
-
-const ROLE_COLORS = {
-  candidate: { bar: 'bg-blue-500', label: 'Candidates' },
-  company: { bar: 'bg-purple-500', label: 'Companies' },
-  admin: { bar: 'bg-amber-500', label: 'Admins' },
-};
-
-/**
- * Aggregate weekly buckets that come back from the analytics aggregation
- * pipeline ({ _id: { week, year, role? }, count }) into a chronologically
- * ordered list of week labels. Optionally splits the count by role.
- */
-const buildWeeklyTimeline = (rawBuckets, { splitByRole = false } = {}) => {
-  if (!rawBuckets?.length) return [];
-
-  const map = new Map();
-
-  for (const entry of rawBuckets) {
-    const { year, week, role } = entry._id || {};
-    if (year == null || week == null) continue;
-
-    const key = `${year}-W${String(week).padStart(2, '0')}`;
-    if (!map.has(key)) {
-      map.set(key, { key, year, week, total: 0, roles: {} });
-    }
-    const bucket = map.get(key);
-    bucket.total += entry.count || 0;
-    if (splitByRole && role) {
-      bucket.roles[role] = (bucket.roles[role] || 0) + (entry.count || 0);
-    }
-  }
-
-  return Array.from(map.values()).sort((a, b) => {
-    if (a.year !== b.year) return a.year - b.year;
-    return a.week - b.week;
-  });
-};
-
-/* ─────────────────── Skeleton ─────────────────── */
-
-const AnalyticsSkeleton = () => (
-  <div className="animate-pulse space-y-8">
-    <div className="space-y-2">
-      <div className="h-7 w-72 rounded bg-slate-200 dark:bg-slate-700" />
-      <div className="h-4 w-56 rounded bg-slate-200 dark:bg-slate-700" />
-    </div>
-
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {Array.from({ length: 4 }, (_, i) => (
-        <div
-          key={i}
-          className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800"
-        >
-          <div className="flex items-start justify-between">
-            <div className="flex-1 space-y-3">
-              <div className="h-4 w-24 rounded bg-slate-200 dark:bg-slate-700" />
-              <div className="h-7 w-16 rounded bg-slate-200 dark:bg-slate-700" />
-            </div>
-            <div className="h-10 w-10 rounded-lg bg-slate-200 dark:bg-slate-700" />
-          </div>
-        </div>
-      ))}
-    </div>
-
-    {Array.from({ length: 3 }, (_, i) => (
-      <div
-        key={i}
-        className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800"
-      >
-        <div className="mb-6 h-5 w-44 rounded bg-slate-200 dark:bg-slate-700" />
-        <div className="space-y-3">
-          {Array.from({ length: 6 }, (_, j) => (
-            <div key={j} className="h-6 w-full rounded bg-slate-200 dark:bg-slate-700" />
-          ))}
-        </div>
-      </div>
-    ))}
-  </div>
-);
-
-/* ─────────────────── Stacked Weekly User Growth ─────────────────── */
-
-const UserGrowthChart = ({ rawBuckets }) => {
-  const weeklyData = useMemo(
-    () => buildWeeklyTimeline(rawBuckets, { splitByRole: true }),
-    [rawBuckets],
-  );
-
-  if (!weeklyData.length) {
-    return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-        <h2 className="mb-2 text-lg font-semibold text-slate-900 dark:text-white">
-          User Registrations by Week
-        </h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          No registration data for the last 12 weeks.
-        </p>
-      </div>
-    );
-  }
-
-  const maxTotal = Math.max(...weeklyData.map((w) => w.total), 1);
-  const totalRegistered = weeklyData.reduce((sum, w) => sum + w.total, 0);
-
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-      <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-          User Registrations by Week
-        </h2>
-        <span className="text-sm text-slate-500 dark:text-slate-400">
-          {totalRegistered} total in 12 weeks
-        </span>
-      </div>
-
-      <div className="flex items-end gap-1.5" style={{ height: '220px' }}>
-        {weeklyData.map((bucket) => {
-          const heightPercent = Math.max((bucket.total / maxTotal) * 100, 3);
-          const segments = ['candidate', 'company', 'admin'].filter(
-            (role) => bucket.roles[role],
-          );
-
-          return (
-            <div
-              key={bucket.key}
-              className="group relative flex h-full flex-1 flex-col items-center justify-end"
-            >
-              <div className="pointer-events-none absolute -top-12 left-1/2 z-10 hidden min-w-max -translate-x-1/2 items-center justify-center rounded bg-slate-800 px-2 py-1 text-xs font-medium text-white shadow-lg group-hover:flex dark:bg-slate-600">
-                <div className="space-y-0.5">
-                  <p className="font-semibold">Week {bucket.week}</p>
-                  {segments.map((role) => (
-                    <p key={role}>
-                      {ROLE_COLORS[role]?.label}: {bucket.roles[role]}
-                    </p>
-                  ))}
-                </div>
-              </div>
-
-              <div
-                className="flex w-full flex-col-reverse overflow-hidden rounded-t"
-                style={{ height: `${heightPercent}%` }}
-              >
-                {segments.map((role) => {
-                  const segmentPercent = (bucket.roles[role] / bucket.total) * 100;
-                  return (
-                    <div
-                      key={role}
-                      className={`${ROLE_COLORS[role].bar} transition-all duration-500`}
-                      style={{ height: `${segmentPercent}%` }}
-                    />
-                  );
-                })}
-              </div>
-
-              <span className="mt-2 w-full truncate text-center text-[10px] text-slate-500 dark:text-slate-400">
-                W{bucket.week}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-slate-100 pt-4 dark:border-slate-700">
-        {Object.entries(ROLE_COLORS).map(([role, { bar, label }]) => (
-          <div
-            key={role}
-            className="flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-400"
-          >
-            <span className={`inline-block h-3 w-3 rounded-full ${bar}`} />
-            <span>{label}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-};
-
-/* ─────────────────── Weekly Bars (Jobs / Applications) ─────────────────── */
-
-const WeeklyBars = ({ title, rawBuckets, color = 'bg-primary-500', subtitle }) => {
-  const weeklyData = useMemo(() => buildWeeklyTimeline(rawBuckets), [rawBuckets]);
-
-  if (!weeklyData.length) {
-    return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-        <h2 className="mb-2 text-lg font-semibold text-slate-900 dark:text-white">
-          {title}
-        </h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          No data for the last 12 weeks.
-        </p>
-      </div>
-    );
-  }
-
-  const maxCount = Math.max(...weeklyData.map((w) => w.total), 1);
-  const total = weeklyData.reduce((sum, w) => sum + w.total, 0);
-
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-      <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-          {title}
-        </h2>
-        <span className="text-sm text-slate-500 dark:text-slate-400">
-          {subtitle || `${total} total in 12 weeks`}
-        </span>
-      </div>
-
-      <div className="flex items-end gap-1.5" style={{ height: '180px' }}>
-        {weeklyData.map((week) => {
-          const heightPercent = Math.max((week.total / maxCount) * 100, 3);
-          return (
-            <div
-              key={week.key}
-              className="group relative flex h-full flex-1 flex-col items-center justify-end"
-            >
-              <div className="pointer-events-none absolute -top-7 left-1/2 z-10 hidden -translate-x-1/2 items-center justify-center rounded bg-slate-800 px-2 py-1 text-xs font-medium text-white shadow-lg group-hover:flex dark:bg-slate-600">
-                {week.total}
-              </div>
-              <div
-                className={`w-full cursor-pointer rounded-t ${color} transition-all duration-500 hover:opacity-80`}
-                style={{ height: `${heightPercent}%` }}
-              />
-              <span className="mt-2 w-full truncate text-center text-[10px] text-slate-500 dark:text-slate-400">
-                W{week.week}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
-
-/* ─────────────────── Top Companies ─────────────────── */
-
-const TopCompaniesTable = ({ companies }) => {
-  if (!companies?.length) {
-    return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-        <h2 className="mb-2 text-lg font-semibold text-slate-900 dark:text-white">
-          Top Companies by Job Count
-        </h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          No company data available yet.
-        </p>
-      </div>
-    );
-  }
-
-  const maxJobs = Math.max(...companies.map((c) => c.jobCount), 1);
-
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-      <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">
-        Top Companies by Job Count
-      </h2>
-
-      <div className="space-y-3">
-        {companies.map((company, index) => {
-          const widthPercent = (company.jobCount / maxJobs) * 100;
-          return (
-            <div key={company._id} className="flex items-center gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-bold text-primary-600 dark:bg-primary-950/30 dark:text-primary-400">
-                {index + 1}
-              </span>
-
-              {company.companyLogo ? (
-                <img
-                  src={company.companyLogo}
-                  alt={company.companyName}
-                  className="h-8 w-8 shrink-0 rounded-full object-cover"
-                />
-              ) : (
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-purple-100 text-xs font-bold text-purple-700 dark:bg-purple-900/30 dark:text-purple-400">
-                  {company.companyName?.charAt(0)?.toUpperCase() || '?'}
-                </div>
-              )}
-
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
-                  {company.companyName || 'Unknown company'}
-                </p>
-                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
-                  <div
-                    className="h-full rounded-full bg-linear-to-r from-primary-500 to-primary-400 transition-all duration-700"
-                    style={{ width: `${widthPercent}%` }}
-                  />
-                </div>
-              </div>
-
-              <span className="shrink-0 text-sm font-semibold text-slate-700 dark:text-slate-300">
-                {company.jobCount} jobs
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
-
-/* ─────────────────── Top Skills ─────────────────── */
-
-const TopSkillsList = ({ skills }) => {
-  if (!skills?.length) {
-    return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-        <h2 className="mb-2 text-lg font-semibold text-slate-900 dark:text-white">
-          Most In-Demand Skills
-        </h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          No skills data available yet.
-        </p>
-      </div>
-    );
-  }
-
-  const maxCount = Math.max(...skills.map((s) => s.count), 1);
-
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-      <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">
-        Most In-Demand Skills
-      </h2>
-
-      <div className="space-y-3">
-        {skills.map((item) => {
-          const widthPercent = Math.max((item.count / maxCount) * 100, 5);
-          return (
-            <div key={item.skill} className="flex items-center gap-3">
-              <span className="w-28 shrink-0 truncate text-sm font-medium text-slate-700 dark:text-slate-300">
-                {item.skill}
-              </span>
-              <div className="h-7 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
-                <div
-                  className="flex h-full items-center rounded-full bg-linear-to-r from-emerald-500 to-emerald-400 pl-3 transition-all duration-700"
-                  style={{ width: `${widthPercent}%`, minWidth: '32px' }}
-                >
-                  <span className="text-xs font-semibold text-white drop-shadow-sm">
-                    {item.count}
-                  </span>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
-
-/* ─────────────────── Geographic Distribution ─────────────────── */
-
-const GeographicList = ({ locations }) => {
-  if (!locations?.length) {
-    return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-        <h2 className="mb-2 text-lg font-semibold text-slate-900 dark:text-white">
-          Top Job Locations
-        </h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          No location data available yet.
-        </p>
-      </div>
-    );
-  }
-
-  const totalJobs = locations.reduce((sum, l) => sum + l.count, 0);
-
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
-      <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">
-        Top Job Locations
-      </h2>
-
-      <div className="space-y-2">
-        {locations.map((entry, index) => {
-          const percentage = ((entry.count / totalJobs) * 100).toFixed(1);
-          return (
-            <div
-              key={entry.location || index}
-              className="flex items-center justify-between gap-3 rounded-lg border border-slate-100 px-3 py-2 dark:border-slate-700"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <MapPin className="h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500" />
-                <span className="truncate text-sm font-medium text-slate-700 dark:text-slate-200">
-                  {entry.location || 'Unknown'}
-                </span>
-              </div>
-              <div className="flex shrink-0 items-center gap-3 text-sm">
-                <span className="text-slate-500 dark:text-slate-400">{percentage}%</span>
-                <span className="font-semibold text-slate-800 dark:text-slate-200">
-                  {entry.count}
-                </span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
-
-/* ─────────────────── Main Page ─────────────────── */
+const BAR_COLORS = [
+  'bg-blue-600',
+  'bg-emerald-500',
+  'bg-teal-500',
+  'bg-amber-500',
+  'bg-indigo-500',
+  'bg-slate-600',
+];
 
 const AdminAnalyticsPage = () => {
-  const [analytics, setAnalytics] = useState(null);
+  const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const fetchAnalytics = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await adminService.getPlatformAnalytics();
+      setData(res?.data || res);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to load platform analytics.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const fetchAnalytics = async () => {
-      try {
-        const response = await adminService.getPlatformAnalytics();
-        setAnalytics(response.data || response);
-      } catch (error) {
-        toast.error(error.message || 'Failed to load platform analytics');
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchAnalytics();
-  }, []);
+  }, [fetchAnalytics]);
 
-  const dateRange = useMemo(() => {
-    const now = new Date();
-    const twelveWeeksAgo = new Date(now.getTime() - 12 * 7 * 86400000);
-    const fmt = (d) =>
-      d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    return `${fmt(twelveWeeksAgo)} — ${fmt(now)}`;
-  }, []);
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-28 animate-pulse rounded-2xl border border-slate-200/70 bg-white" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className="h-72 animate-pulse rounded-2xl border border-slate-200/70 bg-white" />
+          <div className="h-72 animate-pulse rounded-2xl border border-slate-200/70 bg-white" />
+        </div>
+      </div>
+    );
+  }
 
-  if (loading) return <AnalyticsSkeleton />;
+  if (error || !data) {
+    return (
+      <div className="rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-sm">
+        <AlertCircle className="mx-auto h-10 w-10 text-rose-500" />
+        <h2 className="mt-3 text-base font-bold text-slate-950">Analytics unavailable</h2>
+        <p className="mt-1 text-sm text-slate-500">{error}</p>
+        <button
+          type="button"
+          onClick={fetchAnalytics}
+          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+        >
+          <RefreshCw className="h-4 w-4" />
+          Retry
+        </button>
+      </div>
+    );
+  }
 
-  const {
-    userGrowth = [],
-    jobTrends = [],
-    applicationTrends = [],
-    hiringSuccessRate = 0,
-    topCompanies = [],
-    topSkills = [],
-    averageApplicationsPerJob = 0,
-    geographicDistribution = [],
-  } = analytics || {};
+  const userGrowth = data.userGrowth || [];
+  const jobTrends = data.jobTrends || [];
+  const applicationTrends = data.applicationTrends || [];
+  const categories = data.categoryDistribution || [];
+  const locations = data.geographicDistribution || [];
+  const topCompanies = data.topCompanies || [];
+  const topSkills = data.topSkills || [];
 
-  const totalNewUsers = userGrowth.reduce((sum, e) => sum + (e.count || 0), 0);
-  const totalNewJobs = jobTrends.reduce((sum, e) => sum + (e.count || 0), 0);
-  const totalNewApplications = applicationTrends.reduce(
-    (sum, e) => sum + (e.count || 0),
-    0,
+  const totalSignups = userGrowth.reduce((s, d) => s + (d.count || 0), 0);
+  const totalPeriodJobs = jobTrends.reduce((s, d) => s + (d.count || 0), 0);
+  const totalPeriodApps = applicationTrends.reduce((s, d) => s + (d.count || 0), 0);
+
+  // Align weekly user growth by role (candidates vs companies)
+  const signupWeekMap = new Map();
+  userGrowth.forEach((item) => {
+    const week = item._id?.week ?? 0;
+    const year = item._id?.year ?? 0;
+    const role = item._id?.role || 'candidate';
+    const key = `${year}-W${String(week).padStart(2, '0')}`;
+    const entry = signupWeekMap.get(key) || {
+      key,
+      label: `W${week}`,
+      candidate: 0,
+      company: 0,
+      total: 0,
+    };
+    if (role === 'company') entry.company += item.count || 0;
+    else if (role === 'candidate') entry.candidate += item.count || 0;
+    entry.total += item.count || 0;
+    signupWeekMap.set(key, entry);
+  });
+  const weeklySignups = Array.from(signupWeekMap.values()).slice(-10);
+  const maxUserGrowth = Math.max(
+    ...weeklySignups.map((w) => Math.max(w.candidate, w.company, 1)),
+    1
   );
 
+  // Align weekly job & application trends by year-week label
+  const weekMap = new Map();
+  jobTrends.forEach((j) => {
+    const key = `${j._id.year}-W${String(j._id.week).padStart(2, '0')}`;
+    weekMap.set(key, { key, label: `W${j._id.week}`, jobs: j.count || 0, apps: 0 });
+  });
+  applicationTrends.forEach((a) => {
+    const key = `${a._id.year}-W${String(a._id.week).padStart(2, '0')}`;
+    const existing = weekMap.get(key) || { key, label: `W${a._id.week}`, jobs: 0, apps: 0 };
+    existing.apps = a.count || 0;
+    weekMap.set(key, existing);
+  });
+  const combinedWeekly = Array.from(weekMap.values()).slice(-10);
+  const maxWeeklyVal = Math.max(
+    ...combinedWeekly.map((w) => Math.max(w.jobs, w.apps)),
+    1
+  );
+
+  const maxCategoryCount = Math.max(...categories.map((c) => c.count || 0), 1);
+  const maxLocationCount = Math.max(...locations.map((l) => l.count || 0), 1);
+  const maxCompanyCount = Math.max(...topCompanies.map((c) => c.jobCount || 0), 1);
+
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-          Platform Analytics
-        </h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{dateRange}</p>
-      </div>
-
-      {/* Headline metrics */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="New Users (12w)"
-          value={totalNewUsers}
-          icon={Users}
-          color="primary"
-          subtitle="Across all roles"
-        />
-        <StatCard
-          title="Jobs Posted (12w)"
-          value={totalNewJobs}
-          icon={Briefcase}
-          color="success"
-        />
-        <StatCard
-          title="Applications (12w)"
-          value={totalNewApplications}
-          icon={FileText}
-          color="warning"
-        />
-        <StatCard
-          title="Hiring Success Rate"
-          value={`${hiringSuccessRate}%`}
-          icon={Percent}
-          color="info"
-          subtitle="Hired of total applications"
-        />
-      </div>
-
-      {/* User registrations */}
-      <UserGrowthChart rawBuckets={userGrowth} />
-
-      {/* Two-column trends */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <WeeklyBars
-          title="Jobs Posted by Week"
-          rawBuckets={jobTrends}
-          color="bg-emerald-500"
-        />
-        <WeeklyBars
-          title="Applications by Week"
-          rawBuckets={applicationTrends}
-          color="bg-amber-500"
-        />
-      </div>
-
-      {/* Average apps per job + Top skills */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-linear-to-br from-primary-50 to-blue-50 p-6 lg:col-span-1 dark:border-slate-700 dark:from-primary-950/20 dark:to-blue-950/20">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-primary-100 p-2.5 dark:bg-primary-900/40">
-              <BarChart3 className="h-5 w-5 text-primary-600 dark:text-primary-400" />
-            </div>
-            <div>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                Avg. Applications per Active Job
-              </p>
-              <p className="mt-1 text-3xl font-bold text-slate-900 dark:text-white">
-                {averageApplicationsPerJob}
-              </p>
-            </div>
-          </div>
-          <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
-            Average application volume across currently active job listings on the
-            platform.
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
+            Platform Analytics
+          </h1>
+          <p className="mt-0.5 text-sm text-slate-500">
+            Growth velocity, category distribution, and district demand across Tamil Nadu.
           </p>
         </div>
 
-        <div className="lg:col-span-2">
-          <TopSkillsList skills={topSkills} />
-        </div>
+        <button
+          type="button"
+          onClick={fetchAnalytics}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          <RefreshCw className="h-3.5 w-3.5 text-slate-500" />
+          Refresh Data
+        </button>
       </div>
 
-      {/* Top companies + Locations */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <TopCompaniesTable companies={topCompanies} />
-        <GeographicList locations={geographicDistribution} />
+      {/* Headline Metrics */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          {
+            label: 'Hiring Success Rate',
+            value: `${data.hiringSuccessRate ?? 0}%`,
+            sub: 'Hired vs total applications',
+            icon: Award,
+            tone: 'bg-emerald-50 text-emerald-600',
+          },
+          {
+            label: 'Avg Applications / Job',
+            value: data.averageApplicationsPerJob ?? 0,
+            sub: 'Across active job postings',
+            icon: BarChart3,
+            tone: 'bg-blue-50 text-blue-600',
+          },
+          {
+            label: 'Recent Signups',
+            value: totalSignups.toLocaleString(),
+            sub: 'Last 12 months window',
+            icon: Users,
+            tone: 'bg-teal-50 text-teal-600',
+          },
+          {
+            label: 'Recent Activity Ratio',
+            value: `${totalPeriodJobs} / ${totalPeriodApps}`,
+            sub: 'Jobs posted / Applications (12w)',
+            icon: TrendingUp,
+            tone: 'bg-amber-50 text-amber-600',
+          },
+        ].map(({ label, value, sub, icon: Icon, tone }) => (
+          <div
+            key={label}
+            className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm"
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-xs font-semibold text-slate-500 uppercase">{label}</p>
+                <p className="tabular-nums mt-2 text-2xl font-bold text-slate-950">{value}</p>
+              </div>
+              <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${tone}`}>
+                <Icon className="h-5 w-5" />
+              </span>
+            </div>
+            <p className="mt-3 text-xs text-slate-500">{sub}</p>
+          </div>
+        ))}
       </div>
 
-      {/* Footnote */}
-      <div className="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
-        <TrendingUp className="h-3.5 w-3.5" />
-        <span>
-          Trend charts show the most recent 12 ISO weeks. Top companies, skills and
-          locations reflect the full platform.
-        </span>
-        <Award className="ml-auto h-3.5 w-3.5" />
+      {/* Growth & Funnel Charts */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {/* Weekly User Growth: Candidates vs Companies */}
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-slate-950">User Growth Over Time</h2>
+              <p className="text-xs text-slate-500">Weekly signups: Candidates vs. Companies</p>
+            </div>
+            <div className="flex items-center gap-3 text-xs font-medium text-slate-600">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm bg-teal-500" />
+                Candidates
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm bg-blue-600" />
+                Companies
+              </span>
+            </div>
+          </div>
+
+          {weeklySignups.length === 0 ? (
+            <div className="flex h-52 items-center justify-center text-xs text-slate-400">
+              No registration trend data recorded yet
+            </div>
+          ) : (
+            <div className="mt-6 flex h-52 items-end gap-2 sm:gap-3">
+              {weeklySignups.map((item) => {
+                const candH = Math.max(
+                  item.candidate > 0 ? 10 : 4,
+                  Math.round((item.candidate / maxUserGrowth) * 100)
+                );
+                const compH = Math.max(
+                  item.company > 0 ? 10 : 4,
+                  Math.round((item.company / maxUserGrowth) * 100)
+                );
+                return (
+                  <div key={item.key} className="flex flex-1 flex-col items-center gap-2">
+                    <span className="tabular-nums text-[10px] font-semibold text-slate-500">
+                      {item.candidate}/{item.company}
+                    </span>
+                    <div className="flex h-36 w-full items-end justify-center gap-1 rounded-lg bg-slate-50 p-1">
+                      <div
+                        style={{ height: `${candH}%` }}
+                        title={`Candidates: ${item.candidate}`}
+                        className="w-1/2 rounded-sm bg-teal-500"
+                      />
+                      <div
+                        style={{ height: `${compH}%` }}
+                        title={`Companies: ${item.company}`}
+                        className="w-1/2 rounded-sm bg-blue-600"
+                      />
+                    </div>
+                    <span className="text-[11px] font-medium text-slate-500">{item.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* Jobs Posted vs Applications Funnel */}
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-slate-950">Jobs vs. Applications</h2>
+              <p className="text-xs text-slate-500">Weekly supply and demand cadence</p>
+            </div>
+            <div className="flex items-center gap-3 text-xs font-medium text-slate-600">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm bg-blue-600" />
+                Jobs
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />
+                Applications
+              </span>
+            </div>
+          </div>
+
+          {combinedWeekly.length === 0 ? (
+            <div className="flex h-52 items-center justify-center text-xs text-slate-400">
+              No weekly funnel activity recorded yet
+            </div>
+          ) : (
+            <div className="mt-6 flex h-52 items-end gap-2 sm:gap-3">
+              {combinedWeekly.map((w) => {
+                const jobsH = Math.max(w.jobs > 0 ? 10 : 4, Math.round((w.jobs / maxWeeklyVal) * 100));
+                const appsH = Math.max(w.apps > 0 ? 10 : 4, Math.round((w.apps / maxWeeklyVal) * 100));
+                return (
+                  <div key={w.key} className="flex flex-1 flex-col items-center gap-2">
+                    <span className="tabular-nums text-[10px] font-semibold text-slate-500">
+                      {w.jobs}/{w.apps}
+                    </span>
+                    <div className="flex h-36 w-full items-end justify-center gap-1 rounded-lg bg-slate-50 p-1">
+                      <div
+                        style={{ height: `${jobsH}%` }}
+                        title={`Jobs: ${w.jobs}`}
+                        className="w-1/2 rounded-sm bg-blue-600"
+                      />
+                      <div
+                        style={{ height: `${appsH}%` }}
+                        title={`Applications: ${w.apps}`}
+                        className="w-1/2 rounded-sm bg-emerald-500"
+                      />
+                    </div>
+                    <span className="text-[11px] font-medium text-slate-500">{w.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Category & Geographic Breakdown */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {/* Top Hiring Categories */}
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-slate-950">Top Hiring Local Categories</h2>
+              <p className="text-xs text-slate-500">Distribution across industry sectors</p>
+            </div>
+            <Briefcase className="h-4.5 w-4.5 text-slate-400" />
+          </div>
+
+          {categories.length === 0 ? (
+            <p className="py-8 text-center text-xs text-slate-400">No category data available</p>
+          ) : (
+            <div className="space-y-3.5">
+              {categories.map((cat, idx) => {
+                const pct = Math.round((cat.count / maxCategoryCount) * 100);
+                return (
+                  <div key={cat.category} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold capitalize text-slate-800">
+                        {String(cat.category || 'Uncategorized').replace(/-/g, ' ')}
+                      </span>
+                      <span className="tabular-nums text-slate-500">
+                        <strong className="text-slate-900">{cat.count}</strong> jobs ({cat.activeCount} live)
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        style={{ width: `${pct}%` }}
+                        className={`h-full rounded-full ${BAR_COLORS[idx % BAR_COLORS.length]}`}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* Geographic / District Breakdown */}
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-slate-950">Geographic & Area Breakdown</h2>
+              <p className="text-xs text-slate-500">Active job demand by Tamil Nadu location</p>
+            </div>
+            <MapPin className="h-4.5 w-4.5 text-slate-400" />
+          </div>
+
+          {locations.length === 0 ? (
+            <p className="py-8 text-center text-xs text-slate-400">No location data available</p>
+          ) : (
+            <div className="space-y-3.5">
+              {locations.map((loc) => {
+                const pct = Math.round((loc.count / maxLocationCount) * 100);
+                return (
+                  <div key={loc.location} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-slate-800">
+                        {loc.location || 'Tamil Nadu'}
+                      </span>
+                      <span className="tabular-nums font-bold text-slate-900">
+                        {loc.count} active
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        style={{ width: `${pct}%` }}
+                        className="h-full rounded-full bg-teal-500"
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Bottom: Top Companies & Top Skills */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-slate-950">Top Hiring Employers</h2>
+              <p className="text-xs text-slate-500">Employers by published listings</p>
+            </div>
+            <Building2 className="h-4.5 w-4.5 text-slate-400" />
+          </div>
+
+          {topCompanies.length === 0 ? (
+            <p className="py-8 text-center text-xs text-slate-400">No company activity yet</p>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {topCompanies.map((comp, idx) => {
+                const pct = Math.round((comp.jobCount / maxCompanyCount) * 100);
+                return (
+                  <div key={comp._id || idx} className="flex items-center gap-3 py-2.5">
+                    <span className="tabular-nums w-5 text-xs font-bold text-slate-400">
+                      #{idx + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="truncate font-semibold text-slate-900">
+                          {comp.companyName || 'Employer'}
+                        </span>
+                        <span className="tabular-nums font-bold text-blue-700">
+                          {comp.jobCount} jobs
+                        </span>
+                      </div>
+                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div
+                          style={{ width: `${pct}%` }}
+                          className="h-full rounded-full bg-blue-600"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-slate-950">In-Demand Skills</h2>
+              <p className="text-xs text-slate-500">Most frequently listed requirements</p>
+            </div>
+          </div>
+
+          {topSkills.length === 0 ? (
+            <p className="py-8 text-center text-xs text-slate-400">No skill tags found</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {topSkills.map((s) => (
+                <span
+                  key={s.skill}
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-1.5 text-xs font-semibold text-slate-800"
+                >
+                  <span>{s.skill}</span>
+                  <span className="tabular-nums rounded-md bg-white px-1.5 py-0.5 text-[11px] font-bold text-blue-700 ring-1 ring-slate-200/80">
+                    {s.count}
+                  </span>
+                </span>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

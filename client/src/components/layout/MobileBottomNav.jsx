@@ -1,11 +1,10 @@
 import { Link, useLocation } from 'react-router-dom';
 import {
-  Home,
   LogIn,
   UserPlus,
   LayoutDashboard,
   FileText,
-  Heart,
+  Bookmark,
   User,
   Briefcase,
   PlusCircle,
@@ -20,22 +19,32 @@ import { useT } from '../../utils/i18n';
 import { resolveMediaUrl } from '../../utils/helpers';
 
 const GUEST_ITEMS = [
-  { to: '/', labelKey: 'home', icon: Home, match: (p) => p === '/' || p.startsWith('/jobs') },
+  { to: '/jobs', labelKey: 'jobs', icon: Briefcase, match: (p) => p.startsWith('/jobs') },
   { to: '/login', labelKey: 'login', icon: LogIn, match: (p) => p === '/login' },
   { to: '/register', labelKey: 'register', icon: UserPlus, match: (p) => p === '/register' },
 ];
 
 const CANDIDATE_ITEMS = [
-  { to: '/', labelKey: 'home', icon: Home, match: (p) => p === '/' || p.startsWith('/jobs') },
-  { to: '/candidate/applications', labelKey: 'applied', icon: FileText, match: (p) => p.startsWith('/candidate/applications') },
+  { to: '/jobs', labelKey: 'jobs', icon: Briefcase, match: (p) => p.startsWith('/jobs') },
   {
-    to: '/settings/profile',
+    to: '/candidate/applications',
+    labelKey: 'applied',
+    icon: FileText,
+    match: (p) => p.startsWith('/candidate/applications'),
+  },
+  {
+    to: '/candidate/profile',
     labelKey: 'profile',
     icon: User,
     featured: true,
-    match: (p) => p.startsWith('/settings/profile') || p.startsWith('/candidate/profile'),
+    match: (p) => p.startsWith('/candidate/profile') || p.startsWith('/settings/profile'),
   },
-  { to: '/candidate/saved-jobs', labelKey: 'saved', icon: Heart, match: (p) => p.startsWith('/candidate/saved-jobs') },
+  {
+    to: '/candidate/saved-jobs',
+    labelKey: 'saved',
+    icon: Bookmark,
+    match: (p) => p.startsWith('/candidate/saved-jobs'),
+  },
   {
     to: '/settings/account',
     labelKey: 'settings',
@@ -52,10 +61,15 @@ const COMPANY_ITEMS = [
     icon: Briefcase,
     match: (p) =>
       p === '/company/jobs' ||
-      (p.startsWith('/company/jobs/') && p !== '/company/jobs/create'),
+      (p.startsWith('/company/jobs/') && p !== '/company/jobs/create' && !p.endsWith('/applications')),
   },
-  { to: '/company/jobs/create', labelKey: 'post', icon: PlusCircle, match: (p) => p === '/company/jobs/create' },
-  { to: '/company/analytics', labelKey: 'stats', icon: BarChart3, match: (p) => p.startsWith('/company/analytics') },
+  { to: '/company/jobs/create', labelKey: 'post', icon: PlusCircle, featured: true, match: (p) => p === '/company/jobs/create' },
+  {
+    to: '/company/applicants',
+    labelKey: 'applied',
+    icon: Users,
+    match: (p) => p.startsWith('/company/applicants') || p.endsWith('/applications'),
+  },
   { to: '/settings/profile', labelKey: 'settings', icon: Settings, match: (p) => p.startsWith('/settings') },
 ];
 
@@ -73,8 +87,7 @@ const MobileBottomNav = () => {
   const { language } = usePreferences();
   const t = useT(language);
 
-  // Job detail page renders its own focused Call/WhatsApp/Apply bottom CTA bar on mobile
-  if (pathname.startsWith('/jobs/') && pathname !== '/jobs') {
+  if (pathname === '/' || (pathname.startsWith('/jobs/') && pathname !== '/jobs')) {
     return null;
   }
 
@@ -88,7 +101,7 @@ const MobileBottomNav = () => {
   return (
     <nav
       aria-label="Mobile bottom navigation"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/80 bg-white/95 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] backdrop-blur-md supports-[backdrop-filter]:bg-white/85 lg:hidden dark:border-slate-800 dark:bg-slate-900/95"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/90 bg-white/95 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] backdrop-blur-md lg:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <div className="mx-auto flex h-16 max-w-lg items-center justify-around px-1">
@@ -103,11 +116,11 @@ const MobileBottomNav = () => {
                 className="flex min-w-0 flex-1 flex-col items-center justify-center pb-1"
               >
                 <div
-                  className={`-mt-5 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-gradient-to-tr from-primary-600 to-blue-500 text-white shadow-[0_8px_20px_-2px_rgba(37,99,235,0.55)] ring-4 ring-white transition-transform active:scale-95 dark:ring-slate-900 ${
-                    active ? 'scale-105 brightness-110' : 'hover:scale-105'
+                  className={`-mt-5 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-primary-600 text-white shadow-[0_8px_20px_-4px_rgba(37,99,235,0.55)] ring-4 ring-white transition-transform active:scale-95 ${
+                    active ? 'scale-105 bg-primary-700' : 'hover:bg-primary-700'
                   }`}
                 >
-                  {user?.avatar ? (
+                  {to === '/candidate/profile' && user?.avatar ? (
                     <img
                       src={resolveMediaUrl(user.avatar)}
                       alt={user.firstName || 'Profile'}
@@ -119,9 +132,7 @@ const MobileBottomNav = () => {
                 </div>
                 <span
                   className={`mt-0.5 truncate text-[11px] font-semibold ${
-                    active
-                      ? 'text-primary-600 dark:text-primary-400'
-                      : 'text-slate-700 dark:text-slate-200'
+                    active ? 'text-primary-700' : 'text-slate-700'
                   }`}
                 >
                   {t(labelKey)}
@@ -135,10 +146,10 @@ const MobileBottomNav = () => {
               key={to}
               to={to}
               aria-current={active ? 'page' : undefined}
-              className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium transition-colors ${
+              className={`flex min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium transition-colors ${
                 active
-                  ? 'text-primary-600 dark:text-primary-400'
-                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                  ? 'font-semibold text-primary-700'
+                  : 'text-slate-500 hover:text-slate-900'
               }`}
             >
               <Icon className={`h-5 w-5 shrink-0 ${active ? 'stroke-[2.25]' : ''}`} />
