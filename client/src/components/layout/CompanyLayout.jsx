@@ -9,7 +9,6 @@ import {
   Settings,
   ExternalLink,
   ShieldCheck,
-  MapPin,
   LogOut,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
@@ -68,20 +67,17 @@ export const CompanySidebar = () => {
   return (
     <aside className="fixed top-0 bottom-0 left-0 z-30 hidden w-64 overflow-y-auto border-r border-slate-200/80 bg-white lg:block">
       <div className="flex h-full flex-col">
-        {/* Brand header — combined briefcase + location pin mark */}
-        <div className="flex h-16 shrink-0 items-center border-b border-slate-100 px-5">
+        {/* Brand header */}
+        <div className="flex h-16 shrink-0 items-center border-b border-slate-200/70 px-5">
           <Link to="/company/dashboard" className="group flex items-center gap-2.5">
-            <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-blue-600 to-blue-800 text-white shadow-sm transition-transform group-hover:scale-105">
-              <Briefcase className="h-4.5 w-4.5" />
-              <span className="absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-white">
-                <MapPin className="h-2.5 w-2.5 stroke-[2.5]" />
-              </span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600 text-white transition-transform group-hover:scale-105">
+              <Briefcase className="h-4 w-4" />
             </span>
-            <div>
+            <div className="flex items-baseline gap-1.5">
               <span className="text-[17px] font-bold tracking-tight text-slate-950">
                 HireMe
               </span>
-              <span className="ml-1.5 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-blue-700 uppercase">
+              <span className="text-[11px] font-medium tracking-wide text-slate-500 uppercase">
                 Employer
               </span>
             </div>
@@ -89,31 +85,26 @@ export const CompanySidebar = () => {
         </div>
 
         {/* Navigation links */}
-        <nav aria-label="Company navigation" className="flex-1 space-y-1 px-3 py-4">
-          {NAV_ITEMS.map(({ to, label, icon: Icon, highlight }) => {
+        <nav aria-label="Company navigation" className="flex-1 space-y-0.5 px-3 py-4">
+          {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
             const active = isNavItemActive(to, pathname);
             return (
               <Link
                 key={to}
                 to={to}
                 aria-current={active ? 'page' : undefined}
-                className={`group flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all ${
+                className={`group flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] transition-colors ${
                   active
-                    ? 'bg-blue-50/90 font-semibold text-blue-700 ring-1 ring-blue-100'
-                    : highlight
-                      ? 'mt-1 bg-primary-700 font-semibold text-white shadow-xs hover:bg-primary-800'
-                      : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-950'
+                    ? 'bg-primary-50 font-semibold text-primary-700'
+                    : 'font-medium text-slate-600 hover:bg-slate-100/70 hover:text-slate-950'
                 }`}
               >
-                <span className="flex items-center gap-3">
-                  <Icon className="h-4.5 w-4.5 shrink-0" />
-                  <span>{label}</span>
-                </span>
-                {highlight && !active && (
-                  <span className="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white">
-                    NEW
-                  </span>
-                )}
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${
+                    active ? 'text-primary-600' : 'text-slate-400 group-hover:text-slate-700'
+                  }`}
+                />
+                <span>{label}</span>
               </Link>
             );
           })}
