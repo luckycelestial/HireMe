@@ -18,6 +18,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { COLORS, SPACING, TOUCH_MIN } from '../../constants/theme';
 import { authService } from '../../services/auth.service';
 import { useAuthStore } from '../../store/auth.store';
+import { usePreferencesStore } from '../../store/preferences.store';
+import { TAMIL_FONTS } from '../../constants/i18n';
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email address'),
@@ -28,6 +30,10 @@ type LoginForm = z.infer<typeof loginSchema>;
 
 export default function LoginScreen() {
   const setSession = useAuthStore((s) => s.setSession);
+  const language = usePreferencesStore((s) => s.language);
+  const setLanguage = usePreferencesStore((s) => s.setLanguage);
+  const t = usePreferencesStore((s) => s.t);
+  const isTa = language === 'ta';
   const [serverError, setServerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -70,11 +76,29 @@ export default function LoginScreen() {
           contentContainerStyle={styles.container}
           keyboardShouldPersistTaps="handled"
         >
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={[styles.brand, isTa && { fontFamily: TAMIL_FONTS.bold }]}>{t('brandFull')}</Text>
+            <Pressable
+              onPress={() => setLanguage(isTa ? 'en' : 'ta')}
+              style={{
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: COLORS.border,
+                backgroundColor: '#FFFFFF',
+                paddingHorizontal: 12,
+                paddingVertical: 5,
+              }}
+            >
+              <Text style={{ fontSize: 12, fontWeight: '700', color: COLORS.primary }}>
+                {isTa ? 'EN' : 'தமிழ்'}
+              </Text>
+            </Pressable>
+          </View>
+
           <View style={styles.header}>
-            <Text style={styles.brand}>HireMe Tamil Nadu</Text>
-            <Text style={styles.title}>Welcome Back</Text>
-            <Text style={styles.subtitle}>
-              Sign in to find local jobs across Tamil Nadu
+            <Text style={[styles.title, isTa && { fontFamily: TAMIL_FONTS.bold }]}>{t('welcomeBack')}</Text>
+            <Text style={[styles.subtitle, isTa && { fontFamily: TAMIL_FONTS.regular }]}>
+              {t('signInSub')}
             </Text>
           </View>
 
@@ -85,7 +109,7 @@ export default function LoginScreen() {
           )}
 
           <View style={styles.field}>
-            <Text style={styles.label}>Email</Text>
+            <Text style={[styles.label, isTa && { fontFamily: TAMIL_FONTS.semibold }]}>{t('email')}</Text>
             <Controller
               control={control}
               name="email"
@@ -106,14 +130,14 @@ export default function LoginScreen() {
           </View>
 
           <View style={styles.field}>
-            <Text style={styles.label}>Password</Text>
+            <Text style={[styles.label, isTa && { fontFamily: TAMIL_FONTS.semibold }]}>{t('password')}</Text>
             <Controller
               control={control}
               name="password"
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextInput
-                  style={styles.input}
-                  placeholder="Enter your password"
+                  style={[styles.input, isTa && { fontFamily: TAMIL_FONTS.regular }]}
+                  placeholder={t('passwordPlaceholder')}
                   placeholderTextColor={COLORS.textMuted}
                   secureTextEntry
                   onBlur={onBlur}
@@ -129,7 +153,7 @@ export default function LoginScreen() {
             <Link href="/(auth)/forgot-password" asChild>
               <Pressable hitSlop={8}>
                 <Text style={{ fontSize: 13, fontWeight: '700', color: COLORS.primary }}>
-                  Forgot Password?
+                  {t('forgotPassword')}
                 </Text>
               </Pressable>
             </Link>
@@ -143,7 +167,9 @@ export default function LoginScreen() {
             {loading ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text style={styles.primaryBtnText}>Sign In</Text>
+              <Text style={[styles.primaryBtnText, isTa && { fontFamily: TAMIL_FONTS.bold }]}>
+                {t('signIn')}
+              </Text>
             )}
           </Pressable>
 
@@ -152,14 +178,20 @@ export default function LoginScreen() {
             onPress={handleDemoCandidate}
             disabled={loading}
           >
-            <Text style={styles.demoBtnText}>Quick Demo Candidate Login</Text>
+            <Text style={[styles.demoBtnText, isTa && { fontFamily: TAMIL_FONTS.bold }]}>
+              {t('quickDemo')}
+            </Text>
           </Pressable>
 
           <View style={styles.footer}>
-            <Text style={styles.footerText}>New to HireMe? </Text>
+            <Text style={[styles.footerText, isTa && { fontFamily: TAMIL_FONTS.regular }]}>
+              {t('newToHireMe')}{' '}
+            </Text>
             <Link href="/(auth)/register" asChild>
               <Pressable hitSlop={8}>
-                <Text style={styles.footerLink}>Create Account</Text>
+                <Text style={[styles.footerLink, isTa && { fontFamily: TAMIL_FONTS.bold }]}>
+                  {t('createAccount')}
+                </Text>
               </Pressable>
             </Link>
           </View>

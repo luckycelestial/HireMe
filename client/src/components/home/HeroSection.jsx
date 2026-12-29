@@ -82,8 +82,8 @@ const HeroSection = ({ language, stats, spotlightJob }) => {
                   உங்கள் ஊருக்கு அருகில்{' '}
                   <span className="font-editorial font-normal text-primary-700 italic">
                     நம்பகமான
-                  </span>{' '}
-                  நேரடி வேலைகள்.
+                  </span>
+                  {' '}நேரடி வேலைகள்.
                 </>
               ) : (
                 <>

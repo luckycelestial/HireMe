@@ -20,6 +20,7 @@ import { useAuthStore } from '../../store/auth.store';
 import { authService } from '../../services/auth.service';
 import { uploadService } from '../../services/upload.service';
 import { applicationService } from '../../services/application.service';
+import { usePreferencesStore } from '../../store/preferences.store';
 
 function resolveAvatarUrl(raw?: string): string | undefined {
   if (!raw) return undefined;
@@ -42,6 +43,9 @@ const QUAL_OPTIONS = [
 export default function ProfileScreen() {
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
+  const language = usePreferencesStore((s) => s.language);
+  const t = usePreferencesStore((s) => s.t);
+  const isTa = language === 'ta';
 
   const statsQuery = useQuery({
     queryKey: ['my-application-stats'],
@@ -151,20 +155,24 @@ export default function ProfileScreen() {
               {fullName}
             </Text>
             <Text style={styles.trade} numberOfLines={1}>
-              {user?.title || 'Job Seeker · Tamil Nadu'}
+              {user?.title
+                ? user.title.replace(/&amp;/g, '&')
+                : isTa
+                  ? 'வேலை தேடுநர் · தமிழ்நாடு'
+                  : 'Job Seeker · Tamil Nadu'}
             </Text>
 
             <View style={styles.pillRow}>
               <View style={styles.metaPill}>
                 <Ionicons name="school-outline" size={12} color="#2563EB" />
                 <Text style={styles.metaPillText}>
-                  {user?.qualification || 'Any Qual.'}
+                  {user?.qualification || (isTa ? 'எந்த தகுதியும்' : 'Any Qual.')}
                 </Text>
               </View>
               <View style={styles.metaPill}>
                 <Ionicons name="briefcase-outline" size={12} color="#059669" />
                 <Text style={styles.metaPillText}>
-                  {user?.experience ? user.experience.toUpperCase() : 'Fresher'}
+                  {user?.experience ? user.experience.toUpperCase() : isTa ? 'புதியவர்' : 'Fresher'}
                 </Text>
               </View>
             </View>
@@ -175,7 +183,7 @@ export default function ProfileScreen() {
         <View style={styles.editRow}>
           <Pressable style={styles.editBtn} onPress={openEditModal}>
             <Ionicons name="settings-outline" size={15} color="#FFFFFF" />
-            <Text style={styles.editBtnText}>EDIT INFO</Text>
+            <Text style={styles.editBtnText}>{t('editProfile')}</Text>
           </Pressable>
         </View>
 
@@ -187,9 +195,9 @@ export default function ProfileScreen() {
             </View>
             <View style={styles.infoTextWrap}>
               <Text style={styles.infoValue} numberOfLines={1}>
-                {user?.email || 'No email'}
+                {user?.email || (isTa ? 'மின்னஞ்சல் இல்லை' : 'No email')}
               </Text>
-              <Text style={styles.infoSub}>Account email</Text>
+              <Text style={styles.infoSub}>{isTa ? 'கணக்கு மின்னஞ்சல்' : 'Account email'}</Text>
             </View>
           </View>
 
@@ -201,7 +209,9 @@ export default function ProfileScreen() {
               <Text style={styles.infoValue}>
                 {user?.phone || '+91 ------ ------'}
               </Text>
-              <Text style={styles.infoSub}>Phone for HR calls</Text>
+              <Text style={styles.infoSub}>
+                {isTa ? 'நிறுவன அழைப்பு எண்' : 'Phone for HR calls'}
+              </Text>
             </View>
           </View>
 
@@ -211,9 +221,11 @@ export default function ProfileScreen() {
             </View>
             <View style={styles.infoTextWrap}>
               <Text style={styles.infoValue} numberOfLines={1}>
-                {user?.district || user?.location || 'Location not set'}
+                {user?.district || user?.location || (isTa ? 'இடம் அமைக்கவில்லை' : 'Location not set')}
               </Text>
-              <Text style={styles.infoSub}>Preferred work district</Text>
+              <Text style={styles.infoSub}>
+                {isTa ? 'விரும்பும் வேலை மாவட்டம்' : 'Preferred work district'}
+              </Text>
             </View>
           </View>
         </View>
@@ -221,33 +233,33 @@ export default function ProfileScreen() {
 
       {/* Career Overview Card (2x2 dashed grid) */}
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Profile Overview</Text>
-        <Text style={styles.sectionSub}>ACTIVITY & ELIGIBILITY</Text>
+        <Text style={styles.sectionTitle}>{isTa ? 'சுயவிவர சுருக்கம்' : 'Profile Overview'}</Text>
+        <Text style={styles.sectionSub}>{isTa ? 'செயல்பாடு மற்றும் தகுதி' : 'ACTIVITY & ELIGIBILITY'}</Text>
 
         <View style={styles.gridRow}>
           <View style={styles.statTile}>
-            <Text style={styles.statLabel}>QUALIFICATION</Text>
+            <Text style={styles.statLabel}>{t('qualification')}</Text>
             <Text style={styles.statVal} numberOfLines={1}>
               {user?.qualification || '—'}
             </Text>
           </View>
           <View style={styles.statTile}>
-            <Text style={styles.statLabel}>EXPERIENCE</Text>
+            <Text style={styles.statLabel}>{isTa ? 'அனுபவம்' : 'EXPERIENCE'}</Text>
             <Text style={styles.statVal} numberOfLines={1}>
-              {user?.experience ? user.experience : 'Fresher'}
+              {user?.experience ? user.experience : isTa ? 'புதியவர்' : 'Fresher'}
             </Text>
           </View>
         </View>
 
         <View style={styles.gridRow}>
           <View style={styles.statTile}>
-            <Text style={styles.statLabel}>DISTRICT</Text>
+            <Text style={styles.statLabel}>{isTa ? 'மாவட்டம்' : 'DISTRICT'}</Text>
             <Text style={styles.statVal} numberOfLines={1}>
               {user?.district || user?.location || '—'}
             </Text>
           </View>
           <View style={styles.statTile}>
-            <Text style={styles.statLabel}>APPLIED JOBS</Text>
+            <Text style={styles.statLabel}>{isTa ? 'விண்ணப்பங்கள்' : 'APPLIED JOBS'}</Text>
             <Text style={styles.statVal}>{totalApplied}</Text>
           </View>
         </View>
@@ -263,29 +275,29 @@ export default function ProfileScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Edit Profile</Text>
+              <Text style={styles.modalTitle}>{t('editProfile')}</Text>
               <Pressable onPress={() => setEditOpen(false)} hitSlop={10}>
                 <Ionicons name="close" size={24} color="#475569" />
               </Pressable>
             </View>
 
             <ScrollView contentContainerStyle={styles.modalBody} keyboardShouldPersistTaps="handled">
-              <Text style={styles.label}>First Name</Text>
+              <Text style={styles.label}>{isTa ? 'முதல் பெயர்' : 'First Name'}</Text>
               <TextInput style={styles.input} value={firstName} onChangeText={setFirstName} />
 
-              <Text style={styles.label}>Last Name</Text>
+              <Text style={styles.label}>{isTa ? 'கடைசி பெயர்' : 'Last Name'}</Text>
               <TextInput style={styles.input} value={lastName} onChangeText={setLastName} />
 
-              <Text style={styles.label}>Job Title / Trade</Text>
+              <Text style={styles.label}>{isTa ? 'பணி / தொழில் பிரிவு' : 'Job Title / Trade'}</Text>
               <TextInput
                 style={styles.input}
                 value={title}
                 onChangeText={setTitle}
-                placeholder="e.g. Electrician, Driver, Sales"
+                placeholder={isTa ? 'எ.கா. எலக்ட்ரீஷியன், டிரைவர், சேல்ஸ்' : 'e.g. Electrician, Driver, Sales'}
                 placeholderTextColor={COLORS.textMuted}
               />
 
-              <Text style={styles.label}>Phone Number</Text>
+              <Text style={styles.label}>{isTa ? 'தொலைபேசி எண்' : 'Phone Number'}</Text>
               <TextInput
                 style={styles.input}
                 value={phone}
@@ -295,16 +307,16 @@ export default function ProfileScreen() {
                 placeholderTextColor={COLORS.textMuted}
               />
 
-              <Text style={styles.label}>City / District</Text>
+              <Text style={styles.label}>{isTa ? 'நகரம் / மாவட்டம்' : 'City / District'}</Text>
               <TextInput
                 style={styles.input}
                 value={location}
                 onChangeText={setLocation}
-                placeholder="e.g. Madurai, Tamil Nadu"
+                placeholder={isTa ? 'எ.கா. மதுரை, தமிழ்நாடு' : 'e.g. Madurai, Tamil Nadu'}
                 placeholderTextColor={COLORS.textMuted}
               />
 
-              <Text style={styles.label}>Qualification</Text>
+              <Text style={styles.label}>{t('qualification')}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
                 {QUAL_OPTIONS.map((q) => {
                   const active = qualification === q.value;
@@ -343,7 +355,7 @@ export default function ProfileScreen() {
                 {saving ? (
                   <ActivityIndicator color="#FFFFFF" />
                 ) : (
-                  <Text style={styles.saveBtnText}>Save Profile</Text>
+                  <Text style={styles.saveBtnText}>{t('saveProfile')}</Text>
                 )}
               </Pressable>
             </ScrollView>

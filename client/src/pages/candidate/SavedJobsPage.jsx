@@ -258,8 +258,8 @@ const SavedJobsPage = () => {
                 job.district && job.city
                   ? `${job.city}, ${job.district}`
                   : job.district || job.location || 'Tamil Nadu';
-              const typeLabel =
-                JOB_TYPES.find((t) => t.value === job.type)?.label || job.type;
+              const typeObj = JOB_TYPES.find((t) => t.value === job.type);
+              const typeLabel = (isTa ? typeObj?.labelTa : typeObj?.label) || job.type;
               const isApplied = appliedJobIds.has(job._id);
               const detailHref = job.slug ? `/jobs/${job.slug}` : `/jobs/${job._id}`;
 
@@ -299,7 +299,7 @@ const SavedJobsPage = () => {
                       </div>
 
                       <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
-                        Active
+                        {isTa ? 'செயலில்' : 'Active'}
                       </span>
                     </div>
 
@@ -311,7 +311,7 @@ const SavedJobsPage = () => {
 
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                       <p className="text-base font-extrabold tabular-nums text-emerald-700">
-                        {formatSalary(job.salary)}
+                        {formatSalary(job.salary, language)}
                       </p>
                       <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
                         <Briefcase className="h-3 w-3" />
@@ -325,7 +325,7 @@ const SavedJobsPage = () => {
                     {isApplied ? (
                       <span className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-50 px-3 text-xs font-bold text-emerald-800">
                         <CheckCircle2 className="h-4 w-4" />
-                        Applied
+                        {isTa ? 'விண்ணப்பித்தீர்கள்' : 'Applied'}
                       </span>
                     ) : (
                       <button
@@ -333,7 +333,7 @@ const SavedJobsPage = () => {
                         onClick={() => setApplyTarget(job)}
                         className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl bg-primary-700 px-3 text-xs font-bold text-white transition-colors hover:bg-primary-800"
                       >
-                        Apply Now
+                        {isTa ? 'உடனே விண்ணப்பி' : 'Apply Now'}
                       </button>
                     )}
 
@@ -341,7 +341,7 @@ const SavedJobsPage = () => {
                       to={detailHref}
                       className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl border border-slate-200 px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
                     >
-                      View Details
+                      {isTa ? 'விவரங்கள்' : 'View Details'}
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
 

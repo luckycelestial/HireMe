@@ -20,6 +20,7 @@ import { COLORS, SPACING } from '../../constants/theme';
 import { jobService } from '../../services/job.service';
 import { useAuthStore } from '../../store/auth.store';
 import { usePreferencesStore } from '../../store/preferences.store';
+import { TAMIL_FONTS } from '../../constants/i18n';
 import { getKeywordSuggestions, resolveLocationAlias } from '../../utils/locationAliases';
 import { JobCard } from '../../components/JobCard';
 import { EmptyView, ErrorView, LoadingView } from '../../components/StateView';
@@ -103,6 +104,7 @@ export default function HomeScreen() {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const { language, setLanguage, t } = usePreferencesStore();
+  const isTa = language === 'ta';
 
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
@@ -279,10 +281,12 @@ export default function HomeScreen() {
 
             {/* Clean Greeting & Display Headline + Immersive Workers Illustration */}
             <View style={styles.heroContent}>
-              <Text style={styles.greeting}>
+              <Text style={[styles.greeting, isTa && { fontFamily: TAMIL_FONTS.semibold }]}>
                 {user?.firstName ? `${t('welcomeBack')}, ${user.firstName}` : t('welcomeGuest')}
               </Text>
-              <Text style={styles.heroTitle}>{t('findNextJob')}</Text>
+              <Text style={[styles.heroTitle, isTa && { fontFamily: TAMIL_FONTS.bold }]}>
+                {t('findNextJob')}
+              </Text>
               <View style={styles.heroImgWrap}>
                 <Image
                   source={require('../../assets/hero-illustration.png')}
@@ -306,7 +310,7 @@ export default function HomeScreen() {
             <View style={styles.searchRow}>
               <Ionicons name="search-outline" size={18} color="#94A3B8" />
               <TextInput
-                style={styles.searchInput}
+                style={[styles.searchInput, isTa && { fontFamily: TAMIL_FONTS.regular }]}
                 placeholder={t('searchPlaceholder')}
                 placeholderTextColor="#94A3B8"
                 value={searchInput}

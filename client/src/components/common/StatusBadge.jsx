@@ -9,6 +9,9 @@ import {
   MinusCircle,
 } from 'lucide-react';
 
+import { usePreferences } from '../../hooks/usePreferences';
+import { APPLICATION_STATUSES } from '../../utils/constants';
+
 const STATUS_CONFIG = {
   pending: {
     bg: 'bg-amber-50 dark:bg-amber-950/30',
@@ -66,10 +69,15 @@ const SIZE_MAP = {
 };
 
 const StatusBadge = ({ status, size = 'sm' }) => {
+  const { language } = usePreferences();
+  const isTa = language === 'ta';
   const config = STATUS_CONFIG[status] || STATUS_CONFIG.pending;
   const Icon = config.icon;
+  const statusMeta = APPLICATION_STATUSES.find((s) => s.value === status);
 
-  const label = status.charAt(0).toUpperCase() + status.slice(1);
+  const label =
+    (isTa ? statusMeta?.labelTa : statusMeta?.label) ||
+    status.charAt(0).toUpperCase() + status.slice(1);
 
   return (
     <span

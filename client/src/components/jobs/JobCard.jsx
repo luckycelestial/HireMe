@@ -18,8 +18,11 @@ import { EXPERIENCE_LEVELS, JOB_TYPES, TN_QUALIFICATIONS } from '../../utils/con
 import { usePreferences } from '../../hooks/usePreferences';
 import { useT } from '../../utils/i18n';
 
-const getOptionLabel = (list, value) =>
-  list.find((item) => item.value === value)?.label || value;
+const getOptionLabel = (list, value, isTa = false) => {
+  const item = list.find((i) => i.value === value);
+  if (!item) return value;
+  return (isTa ? item.labelTa : item.label) || item.label || value;
+};
 
 const JobCard = ({
   job,
@@ -71,10 +74,10 @@ const JobCard = ({
 
   const experienceLabel = isFresherFriendly
     ? isTa
-      ? 'Fresher பொருந்தும்'
+      ? 'அனுபவமற்றோர்'
       : 'Fresher Friendly'
     : experience && experience !== 'any'
-      ? getOptionLabel(EXPERIENCE_LEVELS, experience)
+      ? getOptionLabel(EXPERIENCE_LEVELS, experience, isTa)
       : isTa
         ? 'எந்த அனுபவமும்'
         : 'Any Experience';
@@ -171,10 +174,10 @@ const JobCard = ({
               </div>
               <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
                 <Clock className="h-3 w-3 shrink-0 text-slate-400" />
-                <span>{formatRelativeDate(createdAt)}</span>
+                <span>{formatRelativeDate(createdAt, language)}</span>
                 {!expired && daysLeft !== null && daysLeft <= 5 && daysLeft >= 0 && (
                   <span className="font-semibold text-amber-700">
-                    • {daysLeft === 0 ? 'Closes today' : `${daysLeft}d left`}
+                    • {isTa ? (daysLeft === 0 ? 'இன்று கடைசி' : `${daysLeft} நாட்கள்`) : (daysLeft === 0 ? 'Closes today' : `${daysLeft}d left`)}
                   </span>
                 )}
               </p>
@@ -212,7 +215,7 @@ const JobCard = ({
               </span>
             )}
             <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
-              {getOptionLabel(JOB_TYPES, type)}
+              {getOptionLabel(JOB_TYPES, type, isTa)}
             </span>
           </div>
 
@@ -222,7 +225,7 @@ const JobCard = ({
         </Link>
 
         <p className="mt-2 text-lg font-extrabold tracking-tight tabular-nums text-emerald-700">
-          {formatSalary(salary)}
+          {formatSalary(salary, language)}
         </p>
 
         {/* Row 3: Essential Suitability Specs (Location, Experience, Qualification, optional Gender) */}

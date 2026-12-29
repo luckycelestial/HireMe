@@ -1,10 +1,11 @@
 import { APPLICATION_STATUSES } from './constants';
 
 /**
- * "$5,000 - $10,000/mo"
+ * "₹14,000 - ₹21,000/mo" or Tamil localized unit
  */
-export const formatSalary = (salary) => {
-  if (!salary) return 'Not specified';
+export const formatSalary = (salary, lang = 'en') => {
+  const isTa = lang === 'ta';
+  if (!salary) return isTa ? 'சம்பளம் குறிப்பிடவில்லை' : 'Not specified';
 
   const { min, max, currency = 'INR', period = 'monthly' } = salary;
 
@@ -14,13 +15,35 @@ export const formatSalary = (salary) => {
     maximumFractionDigits: 0,
   });
 
-  const periodLabel =
-    period === 'yearly' ? '/yr' : period === 'hourly' ? '/hr' : '/mo';
+  const periodLabel = isTa
+    ? period === 'yearly'
+      ? '/ஆண்டு'
+      : period === 'hourly'
+        ? '/மணி'
+        : '/மாதம்'
+    : period === 'yearly'
+      ? '/yr'
+      : period === 'hourly'
+        ? '/hr'
+        : '/mo';
 
   if (min && max) return `${formatter.format(min)} - ${formatter.format(max)}${periodLabel}`;
-  if (min) return `From ${formatter.format(min)}${periodLabel}`;
-  if (max) return `Up to ${formatter.format(max)}${periodLabel}`;
-  return 'Not specified';
+  if (min) return isTa ? `${formatter.format(min)} முதல்${periodLabel}` : `From ${formatter.format(min)}${periodLabel}`;
+  if (max) return isTa ? `${formatter.format(max)} வரை${periodLabel}` : `Up to ${formatter.format(max)}${periodLabel}`;
+  return isTa ? 'சம்பளம் குறிப்பிடவில்லை' : 'Not specified';
+};
+
+/**
+ * Decodes common HTML entities (&amp;, &quot;, &#39;, &lt;, &gt;) stored in legacy inputs.
+ */
+export const decodeHtml = (str) => {
+  if (!str || typeof str !== 'string') return str || '';
+  return str
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&#x27;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>');
 };
 
 /**

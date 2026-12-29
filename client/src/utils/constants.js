@@ -1,20 +1,20 @@
 export const JOB_TYPES = [
-  { value: 'full-time', label: 'Full Time' },
-  { value: 'part-time', label: 'Part Time' },
-  { value: 'remote', label: 'Remote' },
-  { value: 'hybrid', label: 'Hybrid' },
-  { value: 'contract', label: 'Contract' },
-  { value: 'internship', label: 'Internship' },
+  { value: 'full-time', label: 'Full Time', labelTa: 'முழு நேரம்' },
+  { value: 'part-time', label: 'Part Time', labelTa: 'பகுதி நேரம்' },
+  { value: 'remote', label: 'Remote', labelTa: 'வீட்டிலிருந்தே' },
+  { value: 'hybrid', label: 'Hybrid', labelTa: 'ஹைப்ரிட்' },
+  { value: 'contract', label: 'Contract', labelTa: 'ஒப்பந்தம்' },
+  { value: 'internship', label: 'Internship', labelTa: 'பயிற்சி' },
 ];
 
 export const EXPERIENCE_LEVELS = [
-  { value: 'entry', label: 'Entry Level' },
-  { value: 'junior', label: 'Junior' },
-  { value: 'mid', label: 'Mid Level' },
-  { value: 'senior', label: 'Senior' },
-  { value: 'lead', label: 'Lead' },
-  { value: 'manager', label: 'Manager' },
-  { value: 'any', label: 'Any Level' },
+  { value: 'entry', label: 'Entry Level', labelTa: 'தொடக்க நிலை' },
+  { value: 'junior', label: 'Junior', labelTa: 'ஜூனியர்' },
+  { value: 'mid', label: 'Mid Level', labelTa: 'நடுத்தர நிலை' },
+  { value: 'senior', label: 'Senior', labelTa: 'சீனியர்' },
+  { value: 'lead', label: 'Lead', labelTa: 'தலைமை' },
+  { value: 'manager', label: 'Manager', labelTa: 'மேலாளர்' },
+  { value: 'any', label: 'Any Level', labelTa: 'எந்த நிலையும்' },
 ];
 
 export const EDUCATION_LEVELS = [
@@ -28,14 +28,14 @@ export const EDUCATION_LEVELS = [
 ];
 
 export const APPLICATION_STATUSES = [
-  { value: 'pending', label: 'Pending', color: 'warning' },
-  { value: 'reviewed', label: 'Reviewed', color: 'info' },
-  { value: 'shortlisted', label: 'Shortlisted', color: 'primary' },
-  { value: 'interviewed', label: 'Interviewed', color: 'primary' },
-  { value: 'offered', label: 'Offered', color: 'success' },
-  { value: 'hired', label: 'Hired', color: 'success' },
-  { value: 'rejected', label: 'Rejected', color: 'danger' },
-  { value: 'withdrawn', label: 'Withdrawn', color: 'default' },
+  { value: 'pending', label: 'Pending', labelTa: 'நிலுவை', color: 'warning' },
+  { value: 'reviewed', label: 'Reviewed', labelTa: 'பரிசீலனை', color: 'info' },
+  { value: 'shortlisted', label: 'Shortlisted', labelTa: 'தேர்வுப் பட்டியல்', color: 'primary' },
+  { value: 'interviewed', label: 'Interviewed', labelTa: 'நேர்முகம்', color: 'primary' },
+  { value: 'offered', label: 'Offered', labelTa: 'வேலை வாய்ப்பு', color: 'success' },
+  { value: 'hired', label: 'Hired', labelTa: 'பணியமர்த்தல்', color: 'success' },
+  { value: 'rejected', label: 'Rejected', labelTa: 'நிராகரிப்பு', color: 'danger' },
+  { value: 'withdrawn', label: 'Withdrawn', labelTa: 'திரும்பப் பெற்றது', color: 'default' },
 ];
 
 export const COMPANY_SIZES = ['1-10', '11-50', '51-200', '201-500', '501-1000', '1000+'];
@@ -54,14 +54,14 @@ export const COMPANY_INDUSTRIES = [
 ];
 
 export const SORT_OPTIONS = [
-  { value: 'nearest', label: 'Nearest First' },
-  { value: 'newest', label: 'Newest First' },
-  { value: 'oldest', label: 'Oldest First' },
-  { value: 'salary-high', label: 'Highest Salary' },
-  { value: 'salary-low', label: 'Lowest Salary' },
-  { value: 'deadline', label: 'Deadline Soon' },
-  { value: 'most-applied', label: 'Most Applied' },
-  { value: 'most-viewed', label: 'Most Viewed' },
+  { value: 'nearest', label: 'Nearest First', labelTa: 'அருகிலுள்ளவை முதலில்' },
+  { value: 'newest', label: 'Newest First', labelTa: 'புதியவை முதலில்' },
+  { value: 'oldest', label: 'Oldest First', labelTa: 'பழையவை முதலில்' },
+  { value: 'salary-high', label: 'Highest Salary', labelTa: 'அதிக சம்பளம்' },
+  { value: 'salary-low', label: 'Lowest Salary', labelTa: 'குறைந்த சம்பளம்' },
+  { value: 'deadline', label: 'Deadline Soon', labelTa: 'முடியும் தேதி அருகில்' },
+  { value: 'most-applied', label: 'Most Applied', labelTa: 'அதிக விண்ணப்பங்கள்' },
+  { value: 'most-viewed', label: 'Most Viewed', labelTa: 'அதிக பார்வைகள்' },
 ];
 
 export const POSTED_WITHIN_OPTIONS = [

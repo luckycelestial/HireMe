@@ -34,7 +34,12 @@ export const PreferencesProvider = ({ children }) => {
     const valid = newLang === 'ta' ? 'ta' : 'en';
     setLanguageState(valid);
     localStorage.setItem('jb_lang', valid);
+    document.documentElement.lang = valid;
   }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = language === 'ta' ? 'ta' : 'en';
+  }, [language]);
 
   const setSidebarCollapsed = useCallback((value) => {
     setSidebarCollapsedState((prev) => {

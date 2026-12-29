@@ -217,13 +217,21 @@ const AccountSettingsPage = () => {
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div className="rounded-xl border border-slate-100 bg-[#FAF8F4] p-4">
-            <p className="text-xs font-semibold text-slate-500 uppercase">Email Address</p>
+            <p className="text-xs font-semibold text-slate-500 uppercase">
+              {isTa ? 'மின்னஞ்சல் முகவரி' : 'Email Address'}
+            </p>
             <p className="mt-1 text-sm font-bold text-slate-900">{user?.email || '—'}</p>
           </div>
           <div className="rounded-xl border border-slate-100 bg-[#FAF8F4] p-4">
-            <p className="text-xs font-semibold text-slate-500 uppercase">Account Role</p>
+            <p className="text-xs font-semibold text-slate-500 uppercase">
+              {isTa ? 'கணக்கு வகை' : 'Account Role'}
+            </p>
             <p className="mt-1 text-sm font-bold capitalize text-slate-900">
-              {user?.role === 'candidate' ? 'Job Seeker (Candidate)' : user?.role || 'User'}
+              {user?.role === 'candidate'
+                ? isTa
+                  ? 'வேலை தேடுநர் (Candidate)'
+                  : 'Job Seeker (Candidate)'
+                : user?.role || 'User'}
             </p>
           </div>
         </div>

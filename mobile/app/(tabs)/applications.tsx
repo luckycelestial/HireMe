@@ -12,6 +12,7 @@ import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { COLORS, SPACING, STATUS_COLORS, TOUCH_MIN } from '../../constants/theme';
 import { applicationService } from '../../services/application.service';
+import { usePreferencesStore } from '../../store/preferences.store';
 import { EmptyView, ErrorView, LoadingView } from '../../components/StateView';
 
 const STATUS_FILTERS = ['', 'pending', 'reviewed', 'shortlisted', 'offered', 'hired', 'rejected'];
@@ -19,6 +20,9 @@ const STATUS_FILTERS = ['', 'pending', 'reviewed', 'shortlisted', 'offered', 'hi
 export default function ApplicationsScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const language = usePreferencesStore((s) => s.language);
+  const t = usePreferencesStore((s) => s.t);
+  const isTa = language === 'ta';
   const [statusFilter, setStatusFilter] = useState('');
 
   const statsQuery = useQuery({
@@ -53,7 +57,13 @@ export default function ApplicationsScreen() {
     ]);
   };
 
-  if (appsQuery.isLoading) return <LoadingView message="Loading your applications..." />;
+  if (appsQuery.isLoading) {
+    return (
+      <LoadingView
+        message={isTa ? 'உங்கள் விண்ணப்பங்கள் ஏற்றப்படுகின்றன...' : 'Loading your applications...'}
+      />
+    );
+  }
   if (appsQuery.isError) {
     return (
       <ErrorView
@@ -73,6 +83,7 @@ export default function ApplicationsScreen() {
           {STATUS_FILTERS.map((s) => {
             const active = statusFilter === s;
             const count = s === '' ? stats.total : stats[s];
+            const label = s ? t(s) : t('allStatus');
             return (
               <Pressable
                 key={s || 'all'}
@@ -80,7 +91,7 @@ export default function ApplicationsScreen() {
                 onPress={() => setStatusFilter(s)}
               >
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                  {s ? s.charAt(0).toUpperCase() + s.slice(1) : 'All'}
+                  {label}
                   {count != null ? ` (${count})` : ''}
                 </Text>
               </Pressable>
@@ -100,8 +111,8 @@ export default function ApplicationsScreen() {
         }}
         ListEmptyComponent={
           <EmptyView
-            title="No applications yet"
-            subtitle="Browse local Tamil Nadu jobs and tap Apply Now."
+            title={t('noAppsTitle')}
+            subtitle={t('noAppsSub')}
           />
         }
         renderItem={({ item }) => {
@@ -119,22 +130,23 @@ export default function ApplicationsScreen() {
                   {item.job?.title || 'Job Unavailable'}
                 </Text>
                 <View style={[styles.badge, { backgroundColor: badge.bg }]}>
-                  <Text style={[styles.badgeText, { color: badge.text }]}>{item.status}</Text>
+                  <Text style={[styles.badgeText, { color: badge.text }]}>{t(item.status)}</Text>
                 </View>
               </View>
               <Text style={styles.company}>
-                {item.job?.company?.companyName || 'Employer'} •{' '}
+                {item.job?.company?.companyName || t('localEmployer')} •{' '}
                 {item.job?.district || item.job?.location || ''}
               </Text>
               <Text style={styles.date}>
-                Applied {new Date(item.createdAt).toLocaleDateString('en-IN')}
+                {isTa ? 'விண்ணப்பித்த தேதி: ' : 'Applied '}
+                {new Date(item.createdAt).toLocaleDateString('en-IN')}
               </Text>
               {canWithdraw && (
                 <Pressable
                   style={styles.withdrawBtn}
                   onPress={() => confirmWithdraw(item._id, item.job?.title || 'this job')}
                 >
-                  <Text style={styles.withdrawText}>Withdraw</Text>
+                  <Text style={styles.withdrawText}>{t('withdraw')}</Text>
                 </Pressable>
               )}
             </Pressable>

@@ -87,7 +87,7 @@ const filtersToSearchParams = (filters) => {
   return params;
 };
 
-const formatChipLabel = (key, val) => {
+const formatChipLabel = (key, val, isTa = false) => {
   if (key === 'category') {
     return TN_JOB_CATEGORIES.find((c) => c.value === val)?.label || val;
   }
@@ -95,17 +95,19 @@ const formatChipLabel = (key, val) => {
     return TN_QUALIFICATIONS.find((q) => q.value === val)?.label || val;
   }
   if (key === 'type') {
-    return JOB_TYPES.find((t) => t.value === val)?.label || val;
+    const item = JOB_TYPES.find((t) => t.value === val);
+    return (isTa ? item?.labelTa : item?.label) || val;
   }
   if (key === 'experience') {
-    return EXPERIENCE_LEVELS.find((e) => e.value === val)?.label || val;
+    const item = EXPERIENCE_LEVELS.find((e) => e.value === val);
+    return (isTa ? item?.labelTa : item?.label) || val;
   }
   return val;
 };
 
 const QUICK_CHIPS = [
   { key: 'urgent', value: 'true', labelEn: 'Urgent Hiring', labelTa: 'அவசர தேவை' },
-  { key: 'fresher', value: 'true', labelEn: 'Fresher Friendly', labelTa: 'Fresher' },
+  { key: 'fresher', value: 'true', labelEn: 'Fresher Friendly', labelTa: 'அனுபவமற்றோர்' },
   { key: 'verified', value: 'true', labelEn: 'Verified Employers', labelTa: 'சரிபார்க்கப்பட்டவை' },
   { key: 'walkIn', value: 'true', labelEn: 'Walk-in', labelTa: 'நேர்முகத் தேர்வு' },
   { key: 'gender', value: 'female', labelEn: 'Women / Sales', labelTa: 'பெண்கள்' },
@@ -351,24 +353,24 @@ const JobListPage = () => {
     for (const key of ARRAY_FILTER_KEYS) {
       if (filters[key]?.length) {
         filters[key].forEach((val) =>
-          chips.push({ key, value: val, label: formatChipLabel(key, val) }),
+          chips.push({ key, value: val, label: formatChipLabel(key, val, isTa) }),
         );
       }
     }
     if (filters.search) chips.push({ key: 'search', value: filters.search, label: `"${filters.search}"` });
-    if (filters.location) chips.push({ key: 'location', value: filters.location, label: `Location: ${filters.location}` });
-    if (filters.salaryMin) chips.push({ key: 'salaryMin', value: filters.salaryMin, label: `Min ₹${filters.salaryMin}` });
-    if (filters.salaryMax) chips.push({ key: 'salaryMax', value: filters.salaryMax, label: `Max ₹${filters.salaryMax}` });
-    if (filters.verified === 'true') chips.push({ key: 'verified', value: 'true', label: 'Verified Employers' });
-    if (filters.fresher === 'true') chips.push({ key: 'fresher', value: 'true', label: 'Fresher Friendly' });
-    if (filters.walkIn === 'true') chips.push({ key: 'walkIn', value: 'true', label: 'Walk-in Interview' });
-    if (filters.urgent === 'true') chips.push({ key: 'urgent', value: 'true', label: 'Urgent Hiring' });
-    if (filters.noCv === 'true') chips.push({ key: 'noCv', value: 'true', label: 'No CV Required' });
-    if (filters.gender === 'female') chips.push({ key: 'gender', value: 'female', label: 'Women Only' });
-    if (filters.gender === 'male') chips.push({ key: 'gender', value: 'male', label: 'Men Only' });
-    if (filters.postedWithin) chips.push({ key: 'postedWithin', value: filters.postedWithin, label: `Within ${filters.postedWithin}` });
+    if (filters.location) chips.push({ key: 'location', value: filters.location, label: `${isTa ? 'இடம்' : 'Location'}: ${filters.location}` });
+    if (filters.salaryMin) chips.push({ key: 'salaryMin', value: filters.salaryMin, label: `${isTa ? 'குறைந்தபட்சம்' : 'Min'} ₹${filters.salaryMin}` });
+    if (filters.salaryMax) chips.push({ key: 'salaryMax', value: filters.salaryMax, label: `${isTa ? 'அதிகபட்சம்' : 'Max'} ₹${filters.salaryMax}` });
+    if (filters.verified === 'true') chips.push({ key: 'verified', value: 'true', label: isTa ? 'சரிபார்க்கப்பட்டவை' : 'Verified Employers' });
+    if (filters.fresher === 'true') chips.push({ key: 'fresher', value: 'true', label: isTa ? 'அனுபவமற்றோர்' : 'Fresher Friendly' });
+    if (filters.walkIn === 'true') chips.push({ key: 'walkIn', value: 'true', label: isTa ? 'நேர்முகத் தேர்வு' : 'Walk-in Interview' });
+    if (filters.urgent === 'true') chips.push({ key: 'urgent', value: 'true', label: isTa ? 'அவசர தேவை' : 'Urgent Hiring' });
+    if (filters.noCv === 'true') chips.push({ key: 'noCv', value: 'true', label: isTa ? 'ரெஸ்யூம் தேவையில்லை' : 'No CV Required' });
+    if (filters.gender === 'female') chips.push({ key: 'gender', value: 'female', label: isTa ? 'பெண்கள் மட்டும்' : 'Women Only' });
+    if (filters.gender === 'male') chips.push({ key: 'gender', value: 'male', label: isTa ? 'ஆண்கள் மட்டும்' : 'Men Only' });
+    if (filters.postedWithin) chips.push({ key: 'postedWithin', value: filters.postedWithin, label: `${filters.postedWithin}` });
     return chips;
-  }, [filters]);
+  }, [filters, isTa]);
 
   const currentPage = parseInt(searchParams.get('page'), 10) || 1;
   const showSaveButton = isAuthenticated && isCandidate;
@@ -451,7 +453,7 @@ const JobListPage = () => {
                   onChange={(e) => setLocationInput(e.target.value)}
                   placeholder={
                     isTa
-                      ? 'நகரம் அல்லது மாவட்டம் (சென்னை, கோவை, cbe)'
+                      ? 'மாவட்டம் / ஊர் (சென்னை, கோவை)'
                       : 'City or district (Chennai, Coimbatore, cbe)'
                   }
                   aria-label="City or district"
@@ -600,9 +602,9 @@ const JobListPage = () => {
                     aria-label="Sort jobs"
                     className="cursor-pointer appearance-none bg-transparent py-1.5 pr-8 pl-2 text-xs font-bold text-slate-800 focus:outline-none sm:text-sm"
                   >
-                    {SORT_OPTIONS.map(({ value, label }) => (
+                    {SORT_OPTIONS.map(({ value, label, labelTa }) => (
                       <option key={value} value={value}>
-                        {label}
+                        {isTa ? labelTa || label : label}
                       </option>
                     ))}
                   </select>

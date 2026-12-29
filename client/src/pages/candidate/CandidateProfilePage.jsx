@@ -21,7 +21,7 @@ import { usePreferences } from '../../hooks/usePreferences';
 import * as authService from '../../api/authService';
 import * as uploadService from '../../api/uploadService';
 import * as metaService from '../../api/metaService';
-import { getInitials, resolveMediaUrl } from '../../utils/helpers';
+import { getInitials, resolveMediaUrl, decodeHtml } from '../../utils/helpers';
 import {
   EXPERIENCE_LEVELS,
   JOB_TYPES,
@@ -362,7 +362,7 @@ const CandidateProfilePage = () => {
                 {user.firstName} {user.lastName}
               </h1>
               <p className="mt-0.5 truncate text-sm font-medium text-slate-600">
-                {user.title || (isTa ? 'உங்கள் பணிப் பிரிவைச் சேர்க்கவும்' : 'Add your preferred role or trade')}
+                {user.title ? decodeHtml(user.title) : (isTa ? 'உங்கள் பணிப் பிரிவைச் சேர்க்கவும்' : 'Add your preferred role or trade')}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">
                 {(user.district || user.location) && (
@@ -435,11 +435,11 @@ const CandidateProfilePage = () => {
             </span>
             {completeness.missing.length > 0 ? (
               <span className="text-slate-500">
-                Missing: {completeness.missing.join(', ')}
+                {isTa ? 'மீதமுள்ளவை' : 'Missing'}: {completeness.missing.join(', ')}
               </span>
             ) : (
               <span className="font-semibold text-emerald-700">
-                Ready for local applications
+                {isTa ? 'உள்ளூர் வேலைகளுக்கு விண்ணப்பிக்கத் தயார்' : 'Ready for local applications'}
               </span>
             )}
           </div>
@@ -518,22 +518,22 @@ const CandidateProfilePage = () => {
           ) : (
             <dl className="space-y-3 text-sm">
               <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                <dt className="text-slate-500">Full Name</dt>
+                <dt className="text-slate-500">{isTa ? 'முழுப் பெயர்' : 'Full Name'}</dt>
                 <dd className="font-semibold text-slate-900">
                   {user.firstName} {user.lastName}
                 </dd>
               </div>
               <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
                 <dt className="flex items-center gap-1.5 text-slate-500">
-                  <Phone className="h-3.5 w-3.5" /> Phone
+                  <Phone className="h-3.5 w-3.5" /> {isTa ? 'தொலைபேசி' : 'Phone'}
                 </dt>
                 <dd className="font-semibold text-slate-900">
-                  {user.phone || 'Not added'}
+                  {user.phone || (isTa ? 'சேர்க்கப்படவில்லை' : 'Not added')}
                 </dd>
               </div>
               <div className="flex items-center justify-between">
                 <dt className="flex items-center gap-1.5 text-slate-500">
-                  <Mail className="h-3.5 w-3.5" /> Email
+                  <Mail className="h-3.5 w-3.5" /> {isTa ? 'மின்னஞ்சல்' : 'Email'}
                 </dt>
                 <dd className="font-medium text-slate-700">{user.email}</dd>
               </div>
@@ -592,21 +592,21 @@ const CandidateProfilePage = () => {
           ) : (
             <dl className="space-y-3 text-sm">
               <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                <dt className="text-slate-500">District</dt>
+                <dt className="text-slate-500">{isTa ? 'மாவட்டம்' : 'District'}</dt>
                 <dd className="font-semibold text-slate-900">
-                  {user.district || 'Not specified'}
+                  {user.district || (isTa ? 'குறிப்பிடவில்லை' : 'Not specified')}
                 </dd>
               </div>
               <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                <dt className="text-slate-500">City / Town</dt>
+                <dt className="text-slate-500">{isTa ? 'நகரம் / ஊர்' : 'City / Town'}</dt>
                 <dd className="font-semibold text-slate-900">
-                  {user.city || 'Not specified'}
+                  {user.city || (isTa ? 'குறிப்பிடவில்லை' : 'Not specified')}
                 </dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-slate-500">Address / Area</dt>
+                <dt className="text-slate-500">{isTa ? 'முகவரி / பகுதி' : 'Address / Area'}</dt>
                 <dd className="font-medium text-slate-700">
-                  {user.location || 'Not specified'}
+                  {user.location || (isTa ? 'குறிப்பிடவில்லை' : 'Not specified')}
                 </dd>
               </div>
             </dl>

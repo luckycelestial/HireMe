@@ -32,7 +32,7 @@ export default function NotificationsScreen() {
     },
   });
 
-  if (notifQuery.isLoading) return <LoadingView message="Loading notifications..." />;
+  if (notifQuery.isLoading) return <LoadingView message={t('notifications')} />;
   if (notifQuery.isError) {
     return (
       <ErrorView
@@ -65,8 +65,8 @@ export default function NotificationsScreen() {
         ListEmptyComponent={
           <EmptyView
             icon="notifications-off-outline"
-            title="No notifications yet"
-            subtitle="Updates on your job applications will appear here."
+            title={t('noNotifsTitle')}
+            subtitle={t('noNotifsSub')}
           />
         }
         renderItem={({ item }) => (

@@ -10,9 +10,10 @@ export const formatDate = (date) => {
 };
 
 /**
- * "2 days ago", "1 hour ago", "Just now"
+ * "2 days ago", "1 hour ago", "Just now" (or Tamil localized)
  */
-export const formatRelativeDate = (date) => {
+export const formatRelativeDate = (date, lang = 'en') => {
+  const isTa = lang === 'ta';
   const now = Date.now();
   const diff = now - new Date(date).getTime();
   const seconds = Math.floor(diff / 1000);
@@ -22,12 +23,32 @@ export const formatRelativeDate = (date) => {
   const weeks = Math.floor(days / 7);
   const months = Math.floor(days / 30);
 
-  if (seconds < 60) return 'Just now';
-  if (minutes < 60) return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
-  if (hours < 24) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
-  if (days < 7) return `${days} day${days > 1 ? 's' : ''} ago`;
-  if (weeks < 5) return `${weeks} week${weeks > 1 ? 's' : ''} ago`;
-  return `${months} month${months > 1 ? 's' : ''} ago`;
+  if (seconds < 60) return isTa ? 'இப்போது' : 'Just now';
+  if (minutes < 60) {
+    return isTa
+      ? `${minutes} நிமிடங்களுக்கு முன்`
+      : `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
+  }
+  if (hours < 24) {
+    return isTa
+      ? `${hours} மணி நேரத்திற்கு முன்`
+      : `${hours} hour${hours > 1 ? 's' : ''} ago`;
+  }
+  if (days < 7) {
+    return isTa
+      ? days === 1
+        ? '1 நாளுக்கு முன்'
+        : `${days} நாட்களுக்கு முன்`
+      : `${days} day${days > 1 ? 's' : ''} ago`;
+  }
+  if (weeks < 5) {
+    return isTa
+      ? `${weeks} வாரங்களுக்கு முன்`
+      : `${weeks} week${weeks > 1 ? 's' : ''} ago`;
+  }
+  return isTa
+    ? `${months} மாதங்களுக்கு முன்`
+    : `${months} month${months > 1 ? 's' : ''} ago`;
 };
 
 /**

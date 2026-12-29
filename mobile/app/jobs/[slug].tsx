@@ -27,7 +27,9 @@ export default function JobDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
+  const language = usePreferencesStore((s) => s.language);
   const t = usePreferencesStore((s) => s.t);
+  const isTa = language === 'ta';
 
   const [coverLetter, setCoverLetter] = useState('');
   const [uploadedCvUrl, setUploadedCvUrl] = useState<string | null>(null);
@@ -88,7 +90,9 @@ export default function JobDetailScreen() {
     });
   };
 
-  if (jobQuery.isLoading) return <LoadingView message="Loading job details..." />;
+  if (jobQuery.isLoading) {
+    return <LoadingView message={isTa ? 'வேலை விவரங்கள் ஏற்றப்படுகின்றன...' : 'Loading job details...'} />;
+  }
   if (jobQuery.isError || !job) {
     return (
       <ErrorView
@@ -137,7 +141,7 @@ export default function JobDetailScreen() {
             <Ionicons name="checkmark-circle" size={18} color={COLORS.secondary} />
           )}
         </View>
-        <Text style={styles.salary}>{formatJobSalary(job.salary)}</Text>
+        <Text style={styles.salary}>{formatJobSalary(job.salary, language)}</Text>
         <Text style={styles.meta}>
           {job.district ? `${job.city ? `${job.city}, ` : ''}${job.district}` : job.location} •{' '}
           {job.type}
@@ -145,7 +149,7 @@ export default function JobDetailScreen() {
 
         <View style={styles.badges}>
           {job.isFresherFriendly && (
-            <Text style={styles.badgeGreen}>Fresher Friendly</Text>
+            <Text style={styles.badgeGreen}>{t('fresherOnly')}</Text>
           )}
         </View>
       </View>
@@ -163,11 +167,13 @@ export default function JobDetailScreen() {
 
       {/* Description */}
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Job Description</Text>
+        <Text style={styles.sectionTitle}>{t('description')}</Text>
         <Text style={styles.body}>{job.description}</Text>
         {job.requirements ? (
           <>
-            <Text style={[styles.sectionTitle, { marginTop: SPACING.md }]}>Requirements</Text>
+            <Text style={[styles.sectionTitle, { marginTop: SPACING.md }]}>
+              {t('requirements')}
+            </Text>
             <Text style={styles.body}>{job.requirements}</Text>
           </>
         ) : null}
@@ -176,7 +182,7 @@ export default function JobDetailScreen() {
       {/* Apply Box (Candidates only) */}
       {user?.role === 'candidate' && (
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Apply for this Job</Text>
+          <Text style={styles.sectionTitle}>{isTa ? 'இந்த வேலைக்கு விண்ணப்பி' : 'Apply for this Job'}</Text>
           {alreadyApplied ? (
             <View style={styles.appliedBox}>
               <Ionicons name="checkmark-circle" size={20} color={COLORS.secondary} />
@@ -186,7 +192,7 @@ export default function JobDetailScreen() {
             <>
               <TextInput
                 style={styles.noteInput}
-                placeholder="Short note to employer (optional)..."
+                placeholder={t('notePlaceholder')}
                 placeholderTextColor={COLORS.textMuted}
                 value={coverLetter}
                 onChangeText={setCoverLetter}

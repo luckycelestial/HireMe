@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, Loader2, User, Building2, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
+import { usePreferences } from '../../hooks/usePreferences';
 
 const DASHBOARD_ROUTES = {
   candidate: '/jobs',
@@ -36,6 +37,8 @@ const DEMO_ACCOUNTS = [
 
 const LoginPage = () => {
   const { login } = useAuth();
+  const { language } = usePreferences();
+  const isTa = language === 'ta';
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -67,14 +70,16 @@ const LoginPage = () => {
     try {
       const data = await login(credentials);
       const user = data.user;
-      toast.success(`Welcome back, ${user.firstName}!`);
+      toast.success(isTa ? `வரவேற்கிறோம், ${user.firstName}!` : `Welcome back, ${user.firstName}!`);
 
       const redirectTo = location.state?.from?.pathname
         || DASHBOARD_ROUTES[user.role]
         || '/';
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      const message = err.response?.data?.message || 'Login failed. Please try again.';
+      const message =
+        err.response?.data?.message ||
+        (isTa ? 'உள்நுழைவு தோல்வியடைந்தது. மீண்டும் முயற்சிக்கவும்.' : 'Login failed. Please try again.');
       toast.error(message);
       triggerShake();
     } finally {
@@ -105,10 +110,10 @@ const LoginPage = () => {
         {/* Header */}
         <div className="mb-8 text-center">
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-            Welcome Back
+            {isTa ? 'மீண்டும் வரவேற்கிறோம்' : 'Welcome Back'}
           </h1>
           <p className="mt-2 text-slate-500 dark:text-slate-400">
-            Sign in to your HireMe account
+            {isTa ? 'உங்கள் HireMe கணக்கில் உள்நுழையவும்' : 'Sign in to your HireMe account'}
           </p>
         </div>
 
@@ -117,7 +122,7 @@ const LoginPage = () => {
           {/* Email */}
           <div>
             <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              Email
+              {isTa ? 'மின்னஞ்சல்' : 'Email'}
             </label>
             <div className="relative">
               <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -140,13 +145,13 @@ const LoginPage = () => {
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <label htmlFor="password" className="block text-sm font-medium text-slate-700 dark:text-slate-300">
-                Password
+                {isTa ? 'கடவுச்சொல்' : 'Password'}
               </label>
               <Link
                 to="/forgot-password"
                 className="text-xs font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300"
               >
-                Forgot password?
+                {isTa ? 'கடவுச்சொல் மறந்ததா?' : 'Forgot password?'}
               </Link>
             </div>
             <div className="relative">
@@ -158,7 +163,7 @@ const LoginPage = () => {
                 required
                 aria-required="true"
                 autoComplete="current-password"
-                placeholder="Enter your password"
+                placeholder={isTa ? 'கடவுச்சொல்லை உள்ளிடவும்' : 'Enter your password'}
                 value={formData.password}
                 onChange={handleChange}
                 className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-10 text-sm text-slate-900 outline-none transition-colors focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-600 dark:bg-slate-700 dark:text-white dark:placeholder-slate-400 dark:focus:border-primary-400"
@@ -187,7 +192,7 @@ const LoginPage = () => {
               onChange={handleChange}
               className="h-4 w-4 cursor-pointer rounded border-slate-300 text-primary-600 focus:ring-2 focus:ring-primary-500/40 dark:border-slate-600 dark:bg-slate-700"
             />
-            <span>Remember me for 30 days</span>
+            <span>{isTa ? '30 நாட்களுக்கு நினைவில் வைத்திரு' : 'Remember me for 30 days'}</span>
           </label>
 
           {/* Submit */}
@@ -197,7 +202,13 @@ const LoginPage = () => {
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500/50 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-            {isLoading ? 'Signing in...' : 'Sign In'}
+            {isLoading
+              ? isTa
+                ? 'உள்நுழைகிறது...'
+                : 'Signing in...'
+              : isTa
+                ? 'உள்நுழை'
+                : 'Sign In'}
           </button>
         </form>
 
@@ -206,23 +217,29 @@ const LoginPage = () => {
           <div className="relative flex items-center justify-center">
             <div className="w-full border-t border-slate-200 dark:border-slate-700" />
             <span className="shrink-0 whitespace-nowrap bg-white px-3 text-xs font-medium uppercase tracking-wider text-slate-400 dark:bg-slate-800 dark:text-slate-500">
-              Quick Demo Login
+              {isTa ? 'விரைவு டெமோ உள்நுழைவு' : 'Quick Demo Login'}
             </span>
             <div className="w-full border-t border-slate-200 dark:border-slate-700" />
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2.5">
             {DEMO_ACCOUNTS.map((account) => {
               const Icon = account.icon;
+              const labelTa =
+                account.role === 'candidate'
+                  ? 'வேலை தேடுநர்'
+                  : account.role === 'company'
+                    ? 'நிறுவனம்'
+                    : 'நிர்வாகி';
               return (
                 <button
                   key={account.role}
                   type="button"
                   disabled={isLoading}
                   onClick={() => handleDemoLogin(account)}
-                  className="flex flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-primary-400 hover:bg-primary-50 hover:text-primary-700 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-700/50 dark:text-slate-200 dark:hover:border-primary-500 dark:hover:bg-primary-900/20 dark:hover:text-primary-300"
+                  className="flex flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-primary-400 hover:bg-primary-50 hover:text-primary-700 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-700/50 dark:text-slate-200 dark:hover:border-primary-500 dark:hover:bg-primary-900/20 dark:hover:text-primary-300"
                 >
                   <Icon className="h-4 w-4" />
-                  <span>{account.label}</span>
+                  <span>{isTa ? labelTa : account.label}</span>
                 </button>
               );
             })}
@@ -231,12 +248,12 @@ const LoginPage = () => {
 
         {/* Footer link */}
         <p className="mt-6 text-center text-sm text-slate-500 dark:text-slate-400">
-          Don&apos;t have an account?{' '}
+          {isTa ? 'கணக்கு இல்லையா?' : "Don't have an account?"}{' '}
           <Link
             to="/register"
             className="font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300"
           >
-            Create one
+            {isTa ? 'புதிய கணக்கு உருவாக்கு' : 'Create one'}
           </Link>
         </p>
       </div>

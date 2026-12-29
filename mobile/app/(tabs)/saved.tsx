@@ -6,10 +6,13 @@ import { COLORS, SPACING } from '../../constants/theme';
 import { jobService } from '../../services/job.service';
 import { JobCard } from '../../components/JobCard';
 import { EmptyView, ErrorView, LoadingView } from '../../components/StateView';
+import { usePreferencesStore } from '../../store/preferences.store';
 
 export default function SavedScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const language = usePreferencesStore((s) => s.language);
+  const t = usePreferencesStore((s) => s.t);
 
   const savedQuery = useQuery({
     queryKey: ['saved-jobs-list'],
@@ -24,7 +27,9 @@ export default function SavedScreen() {
     },
   });
 
-  if (savedQuery.isLoading) return <LoadingView message="Loading saved jobs..." />;
+  if (savedQuery.isLoading) {
+    return <LoadingView message={language === 'ta' ? 'சேமித்த வேலைகள் ஏற்றப்படுகின்றன...' : 'Loading saved jobs...'} />;
+  }
   if (savedQuery.isError) {
     return (
       <ErrorView
@@ -48,8 +53,8 @@ export default function SavedScreen() {
         onRefresh={() => savedQuery.refetch()}
         ListEmptyComponent={
           <EmptyView
-            title="No saved jobs yet"
-            subtitle="Tap the heart icon on any job card to save it here."
+            title={t('noSavedTitle')}
+            subtitle={t('noSavedSub')}
           />
         }
         renderItem={({ item }) => (

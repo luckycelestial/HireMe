@@ -281,19 +281,25 @@ const MyApplicationsPage = () => {
             <p className="text-lg font-extrabold tabular-nums text-slate-950">
               {statusCounts.all ?? 0}
             </p>
-            <p className="text-[11px] font-medium text-slate-500">Total</p>
+            <p className="text-[11px] font-medium text-slate-500">
+              {isTa ? 'மொத்தம்' : 'Total'}
+            </p>
           </div>
           <div className="rounded-xl bg-amber-50/80 px-3.5 py-2 text-center">
             <p className="text-lg font-extrabold tabular-nums text-amber-800">
               {statusCounts.pending ?? 0}
             </p>
-            <p className="text-[11px] font-medium text-amber-700">Pending</p>
+            <p className="text-[11px] font-medium text-amber-700">
+              {isTa ? 'நிலுவை' : 'Pending'}
+            </p>
           </div>
           <div className="rounded-xl bg-emerald-50/80 px-3.5 py-2 text-center">
             <p className="text-lg font-extrabold tabular-nums text-emerald-800">
               {(statusCounts.shortlisted || 0) + (statusCounts.interviewed || 0) + (statusCounts.offered || 0) + (statusCounts.hired || 0)}
             </p>
-            <p className="text-[11px] font-medium text-emerald-700">Progressed</p>
+            <p className="text-[11px] font-medium text-emerald-700">
+              {isTa ? 'முன்னேற்றம்' : 'Progressed'}
+            </p>
           </div>
         </div>
       </div>
@@ -339,7 +345,7 @@ const MyApplicationsPage = () => {
             }}
             placeholder={
               isTa
-                ? 'வேலை தலைப்பு, நிறுவனம் அல்லது ஊர் தேடுக...'
+                ? 'வேலை அல்லது நிறுவனம் தேடு...'
                 : 'Search by job title, company, or location...'
             }
             aria-label="Search applications"
@@ -371,8 +377,8 @@ const MyApplicationsPage = () => {
             aria-label="Sort applications"
             className="cursor-pointer bg-transparent text-xs font-bold text-slate-800 focus:outline-none sm:text-sm"
           >
-            <option value="newest">Newest Applied</option>
-            <option value="oldest">Oldest First</option>
+            <option value="newest">{isTa ? 'புதிய விண்ணப்பம்' : 'Newest Applied'}</option>
+            <option value="oldest">{isTa ? 'பழைய விண்ணப்பம்' : 'Oldest First'}</option>
           </select>
         </div>
       </div>
@@ -410,12 +416,12 @@ const MyApplicationsPage = () => {
           <div className="hidden overflow-hidden rounded-2xl border border-slate-200/90 bg-white lg:block">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-[#FAF8F4] text-xs font-bold tracking-wider text-slate-500 uppercase">
-                  <th className="px-5 py-3.5">Job &amp; Employer</th>
-                  <th className="px-5 py-3.5">Location</th>
-                  <th className="px-5 py-3.5">Applied Date</th>
-                  <th className="px-5 py-3.5">Status</th>
-                  <th className="px-5 py-3.5 text-right">Actions</th>
+                  <tr className="border-b border-slate-200 bg-[#FAF8F4] text-xs font-bold tracking-wider text-slate-500 uppercase">
+                  <th className="px-5 py-3.5">{isTa ? 'வேலை & நிறுவனம்' : 'Job & Employer'}</th>
+                  <th className="px-5 py-3.5">{isTa ? 'இடம்' : 'Location'}</th>
+                  <th className="px-5 py-3.5">{isTa ? 'விண்ணப்பித்த தேதி' : 'Applied Date'}</th>
+                  <th className="px-5 py-3.5">{isTa ? 'நிலை' : 'Status'}</th>
+                  <th className="px-5 py-3.5 text-right">{isTa ? 'செயல்கள்' : 'Actions'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -473,7 +479,7 @@ const MyApplicationsPage = () => {
                         <td className="px-5 py-4 text-sm text-slate-500 tabular-nums">
                           <span className="inline-flex items-center gap-1.5">
                             <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                            {formatRelativeDate(app.createdAt)}
+                            {formatRelativeDate(app.createdAt, language)}
                           </span>
                         </td>
 
@@ -579,7 +585,7 @@ const MyApplicationsPage = () => {
                           </span>
                           <span className="inline-flex items-center gap-1">
                             <Clock className="h-3 w-3" />
-                            {formatRelativeDate(app.createdAt)}
+                            {formatRelativeDate(app.createdAt, language)}
                           </span>
                         </div>
                       </div>
@@ -594,12 +600,12 @@ const MyApplicationsPage = () => {
                     {isOpen ? (
                       <>
                         <ChevronUp className="h-3.5 w-3.5" />
-                        Hide Timeline &amp; Details
+                        {isTa ? 'விவரங்களை மறை' : 'Hide Timeline & Details'}
                       </>
                     ) : (
                       <>
                         <ChevronDown className="h-3.5 w-3.5" />
-                        View Timeline &amp; Actions
+                        {isTa ? 'நிலை மற்றும் விவரங்கள் பார்' : 'View Timeline & Actions'}
                       </>
                     )}
                   </button>

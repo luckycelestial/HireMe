@@ -5,15 +5,26 @@ import { COLORS } from '../constants/theme';
 import { usePreferencesStore } from '../store/preferences.store';
 import type { Job } from '../types';
 
-export function formatJobSalary(salary?: Job['salary']): string {
+export function formatJobSalary(salary?: Job['salary'], lang: 'en' | 'ta' = 'en'): string {
+  const isTa = lang === 'ta';
   if (!salary || (salary.min == null && salary.max == null)) {
-    return 'Salary not disclosed';
+    return isTa ? 'சம்பளம் குறிப்பிடவில்லை' : 'Salary not disclosed';
   }
   const symbol = salary.currency === 'INR' || !salary.currency ? '₹' : `${salary.currency} `;
   const min = salary.min != null ? salary.min.toLocaleString('en-IN') : '';
   const max = salary.max != null ? salary.max.toLocaleString('en-IN') : '';
   const range = min && max ? `${symbol}${min} – ${symbol}${max}` : `${symbol}${min || max}`;
-  const period = salary.period === 'yearly' ? '/yr' : salary.period === 'hourly' ? '/hr' : '/mo';
+  const period = isTa
+    ? salary.period === 'yearly'
+      ? '/ஆண்டு'
+      : salary.period === 'hourly'
+        ? '/மணி'
+        : '/மாதம்'
+    : salary.period === 'yearly'
+      ? '/yr'
+      : salary.period === 'hourly'
+        ? '/hr'
+        : '/mo';
   return `${range}${period}`;
 }
 
@@ -47,26 +58,53 @@ export function JobCard({
   onToggleSave?: (jobId: string) => void;
   showSaveButton?: boolean;
 }) {
+  const language = usePreferencesStore((s) => s.language);
   const t = usePreferencesStore((s) => s.t);
+  const isTa = language === 'ta';
 
   const companyName =
     job.company?.companyName ||
     `${job.company?.firstName || ''} ${job.company?.lastName || ''}`.trim() ||
-    'Local Employer';
+    t('localEmployer');
 
   const locationLabel = job.district
     ? `${job.city ? `${job.city}, ` : ''}${job.district}`
-    : job.location || 'Tamil Nadu';
+    : job.location || (isTa ? 'தமிழ்நாடு' : 'Tamil Nadu');
 
-  const qualLabel = QUAL_LABELS[job.qualification || 'any'] || job.qualification || 'Any Qual.';
+  const QUAL_LABELS_TA: Record<string, string> = {
+    below_10th: '10ம் கீழ்',
+    '10th': '10ம் வகுப்பு',
+    '12th': '12ம் வகுப்பு',
+    iti: 'ITI',
+    diploma: 'டிப்ளமோ',
+    ug: 'பட்டதாரி',
+    pg: 'முதுகலை',
+    any: 'எந்த தகுதியும்',
+  };
+
+  const qualLabel = isTa
+    ? QUAL_LABELS_TA[job.qualification || 'any'] || job.qualification || 'எந்த தகுதியும்'
+    : QUAL_LABELS[job.qualification || 'any'] || job.qualification || 'Any Qual.';
 
   const genderPref = job.genderPreference || job.genderEligibility;
   const genderInfo =
     genderPref === 'female'
-      ? { label: 'Female Only', icon: 'woman' as const, color: '#DB2777' }
+      ? { label: t('womenOnly'), icon: 'woman' as const, color: '#DB2777' }
       : genderPref === 'male'
-        ? { label: 'Male Only', icon: 'man' as const, color: '#2563EB' }
-        : { label: 'Any Gender', icon: 'people' as const, color: '#475569' };
+        ? { label: t('menOnly'), icon: 'man' as const, color: '#2563EB' }
+        : { label: t('anyGender'), icon: 'people' as const, color: '#475569' };
+
+  const JOB_TYPE_TA: Record<string, string> = {
+    'full-time': 'முழு நேரம்',
+    'part-time': 'பகுதி நேரம்',
+    contract: 'ஒப்பந்தம்',
+    internship: 'பயிற்சி',
+    remote: 'வீட்டிலிருந்தே',
+    hybrid: 'ஹைப்ரிட்',
+  };
+  const jobTypeLabel = isTa
+    ? JOB_TYPE_TA[job.type] || job.type.replace('-', ' ')
+    : job.type.replace('-', ' ');
 
   const openGoogleMaps = () => {
     const query = encodeURIComponent(`${locationLabel}, Tamil Nadu, India`);
@@ -119,7 +157,7 @@ export function JobCard({
 
       {/* Band 2: Salary + Semantic Dot Status */}
       <View style={styles.salaryWrap}>
-        <Text style={styles.salary}>{formatJobSalary(job.salary)}</Text>
+        <Text style={styles.salary}>{formatJobSalary(job.salary, language)}</Text>
         <View style={styles.statusRow}>
           {job.isUrgent && (
             <>
@@ -128,11 +166,11 @@ export function JobCard({
               <Text style={styles.dotSep}>·</Text>
             </>
           )}
-          <Text style={styles.statusText}>{job.type.replace('-', ' ')}</Text>
+          <Text style={styles.statusText}>{jobTypeLabel}</Text>
           {job.isFresherFriendly && (
             <>
               <Text style={styles.dotSep}>·</Text>
-              <Text style={styles.fresherText}>Fresher</Text>
+              <Text style={styles.fresherText}>{t('fresherTag')}</Text>
             </>
           )}
         </View>
@@ -151,7 +189,7 @@ export function JobCard({
           <Text style={styles.specValue} numberOfLines={2}>
             {locationLabel}
           </Text>
-          <Text style={styles.mapsLink}>Maps ↗</Text>
+          <Text style={styles.mapsLink}>{t('mapsLink')}</Text>
         </Pressable>
 
         <View style={[styles.specCol, styles.specColBorder]}>

@@ -3,8 +3,11 @@ import { Link } from 'react-router-dom';
 import { Mail, ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { forgotPassword } from '../../api/authService';
+import { usePreferences } from '../../hooks/usePreferences';
 
 const ForgotPasswordPage = () => {
+  const { language } = usePreferences();
+  const isTa = language === 'ta';
   const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -12,7 +15,7 @@ const ForgotPasswordPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      toast.error('Please enter a valid email address.');
+      toast.error(isTa ? 'சரியான மின்னஞ்சலை உள்ளிடவும்.' : 'Please enter a valid email address.');
       return;
     }
 
@@ -21,7 +24,7 @@ const ForgotPasswordPage = () => {
       await forgotPassword(email);
       setSubmitted(true);
     } catch (error) {
-      toast.error(error.message || 'Something went wrong. Please try again.');
+      toast.error(error.message || (isTa ? 'ஏதோ தவறு நேர்ந்தது. மீண்டும் முயற்சிக்கவும்.' : 'Something went wrong. Please try again.'));
     } finally {
       setIsLoading(false);
     }
@@ -35,7 +38,7 @@ const ForgotPasswordPage = () => {
           className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to sign in
+          {isTa ? 'உள்நுழைவுக்குத் திரும்பு' : 'Back to sign in'}
         </Link>
 
         {submitted ? (
@@ -44,31 +47,41 @@ const ForgotPasswordPage = () => {
               <CheckCircle2 className="h-7 w-7" />
             </div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-              Check your inbox
+              {isTa ? 'உங்கள் மின்னஞ்சலைச் சரிபார்க்கவும்' : 'Check your inbox'}
             </h1>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-              If an account exists for <span className="font-medium text-slate-900 dark:text-white">{email}</span>,
-              we&apos;ve sent password reset instructions.
+              {isTa ? (
+                <>
+                  <span className="font-medium text-slate-900 dark:text-white">{email}</span> என்ற கணக்கு இருந்தால், கடவுச்சொல் மீட்டமைப்பு இணைப்பை அனுப்பியுள்ளோம்.
+                </>
+              ) : (
+                <>
+                  If an account exists for <span className="font-medium text-slate-900 dark:text-white">{email}</span>,
+                  we&apos;ve sent password reset instructions.
+                </>
+              )}
             </p>
             <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
-              Didn&apos;t get it? Check your spam folder or try again in a few minutes.
+              {isTa ? 'வரவில்லையா? Spam கோப்புறையைச் சரிபார்க்கவும்.' : "Didn't get it? Check your spam folder or try again in a few minutes."}
             </p>
           </div>
         ) : (
           <>
             <div className="mb-8 text-center">
               <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-                Forgot password?
+                {isTa ? 'கடவுச்சொல் மறந்ததா?' : 'Forgot password?'}
               </h1>
               <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-                Enter the email associated with your account and we&apos;ll send you a reset link.
+                {isTa
+                  ? 'உங்கள் கணக்குடன் இணைக்கப்பட்ட மின்னஞ்சலை உள்ளிடவும், மீட்டமைப்பு இணைப்பை அனுப்புவோம்.'
+                  : "Enter the email associated with your account and we'll send you a reset link."}
               </p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
                 <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Email
+                  {isTa ? 'மின்னஞ்சல்' : 'Email'}
                 </label>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -91,7 +104,13 @@ const ForgotPasswordPage = () => {
                 className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500/50 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-                {isLoading ? 'Sending...' : 'Send reset link'}
+                {isLoading
+                  ? isTa
+                    ? 'அனுப்புகிறது...'
+                    : 'Sending...'
+                  : isTa
+                    ? 'மீட்டமைப்பு இணைப்பை அனுப்பு'
+                    : 'Send reset link'}
               </button>
             </form>
           </>
