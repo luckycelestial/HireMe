@@ -7,7 +7,6 @@ import {
   FileText,
   ShieldAlert,
   BarChart3,
-  ExternalLink,
   ShieldCheck,
   Settings,
   LogOut,
@@ -23,11 +22,6 @@ const ADMIN_NAV_ITEMS = [
   { to: '/admin/applications', label: 'Applications', icon: FileText },
   { to: '/admin/moderation', label: 'Moderation', icon: ShieldAlert, showBadge: true },
   { to: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
-];
-
-const PUBLIC_SITE_LINKS = [
-  { to: '/', label: 'Home' },
-  { to: '/jobs', label: 'Find Jobs' },
 ];
 
 const AdminSidebar = () => {
@@ -125,25 +119,6 @@ const AdminSidebar = () => {
                   </>
                 )}
               </NavLink>
-            ))}
-          </nav>
-        </div>
-
-        {/* Public site links */}
-        <div className="border-t border-slate-100 pt-5">
-          <p className="px-3 pb-2 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-            Public Site
-          </p>
-          <nav className="space-y-1">
-            {PUBLIC_SITE_LINKS.map(({ to, label }) => (
-              <Link
-                key={to}
-                to={to}
-                className="group flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-950"
-              >
-                <span>{label}</span>
-                <ExternalLink className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-slate-600" />
-              </Link>
             ))}
           </nav>
         </div>

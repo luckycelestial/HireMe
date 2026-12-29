@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, Navigate } from 'react-router-dom';
 import {
   SlidersHorizontal,
   X,
@@ -374,6 +374,10 @@ const JobListPage = () => {
 
   const currentPage = parseInt(searchParams.get('page'), 10) || 1;
   const showSaveButton = isAuthenticated && isCandidate;
+
+  if (isAuthenticated && user?.role === 'admin') {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
 
   return (
     <div className="min-h-screen bg-slate-50/70">
