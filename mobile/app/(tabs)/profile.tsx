@@ -28,6 +28,14 @@ import { authService } from '../../services/auth.service';
 import { uploadService } from '../../services/upload.service';
 import { applicationService } from '../../services/application.service';
 
+function decodeHtml(str?: string): string {
+  if (!str) return '';
+  return str
+    .replace(/&amp;/g, '&')
+    .replace(/&#39;|&#x27;/g, "'")
+    .replace(/&quot;/g, '"');
+}
+
 function resolveMediaUrl(raw?: string): string | undefined {
   if (!raw) return undefined;
   if (raw.startsWith('http://') || raw.startsWith('https://') || raw.startsWith('data:')) {
@@ -76,15 +84,7 @@ const POPULAR_SKILLS = [
   'Data Entry',
 ];
 
-type ActiveSheet =
-  | null
-  | 'editProfile'
-  | 'phone'
-  | 'location'
-  | 'jobTitles'
-  | 'qualification'
-  | 'skills'
-  | 'resume';
+type ActiveSheet = null | 'editProfile' | 'phone' | 'location';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -121,11 +121,8 @@ export default function ProfileScreen() {
   const [districtInput, setDistrictInput] = useState('');
   const [addressInput, setAddressInput] = useState('');
 
-  // Preferred job titles & skills inputs
-  const [selectedTitles, setSelectedTitles] = useState<string[]>([]);
+  // Inline tag inputs for Preferred Job Titles & Skills
   const [customTitleInput, setCustomTitleInput] = useState('');
-  const [selectedQual, setSelectedQual] = useState('');
-  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [customSkillInput, setCustomSkillInput] = useState('');
 
   const openSheet = (sheet: ActiveSheet) => {
@@ -141,20 +138,6 @@ export default function ProfileScreen() {
       setCityInput(user?.city || '');
       setDistrictInput(user?.district || '');
       setAddressInput(user?.location || '');
-    } else if (sheet === 'jobTitles') {
-      const existing =
-        Array.isArray(user?.preferredJobTitles) && user.preferredJobTitles.length > 0
-          ? user.preferredJobTitles
-          : user?.title
-            ? [user.title.replace(/&amp;/g, '&')]
-            : [];
-      setSelectedTitles(existing);
-      setCustomTitleInput('');
-    } else if (sheet === 'qualification') {
-      setSelectedQual(user?.qualification === 'below_10th' ? 'below-10th' : user?.qualification || '');
-    } else if (sheet === 'skills') {
-      setSelectedSkills(Array.isArray(user?.skills) ? user.skills : []);
-      setCustomSkillInput('');
     }
     setActiveSheet(sheet);
   };
@@ -367,28 +350,63 @@ export default function ProfileScreen() {
     [user?.city, user?.district].filter(Boolean).join(', ') ||
     (isTa ? 'இருப்பிடம் சேர்க்கப்படவில்லை' : 'Location not added yet');
 
-  const prefTitlesCount =
-    user?.preferredJobTitles?.length || (user?.title ? 1 : 0);
-  const qualLabel =
-    QUAL_OPTIONS.find(
-      (q) => q.value === user?.qualification || (q.value === 'below-10th' && user?.qualification === 'below_10th')
-    )?.[isTa ? 'labelTa' : 'label'] || '';
-  const skillsCount = user?.skills?.length || 0;
+  const currentTitles = (
+    Array.isArray(user?.preferredJobTitles) && user.preferredJobTitles.length > 0
+      ? user.preferredJobTitles
+      : user?.title
+        ? [user.title]
+        : []
+  )
+    .map((t) => decodeHtml(t))
+    .filter(Boolean);
 
-  const toggleItem = (list: string[], setList: (v: string[]) => void, item: string) => {
-    setList(list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
+  const currentQual =
+    user?.qualification === 'below_10th' ? 'below-10th' : user?.qualification || '';
+
+  const currentSkills = (Array.isArray(user?.skills) ? user.skills : [])
+    .map((s) => decodeHtml(s))
+    .filter(Boolean);
+
+  const handleToggleInlineTitle = (item: string) => {
+    const next = currentTitles.includes(item)
+      ? currentTitles.filter((x) => x !== item)
+      : [...currentTitles, item];
+    saveProfilePatch(
+      {
+        preferredJobTitles: next,
+        ...(next[0] ? { title: next[0] } : { title: '' }),
+      },
+      false
+    );
   };
 
-  const addCustomTag = (
-    input: string,
-    setInput: (v: string) => void,
-    list: string[],
-    setList: (v: string[]) => void
-  ) => {
-    const val = input.trim();
+  const handleAddInlineTitle = () => {
+    const val = customTitleInput.trim();
     if (!val) return;
-    if (!list.includes(val)) setList([...list, val]);
-    setInput('');
+    if (!currentTitles.includes(val)) {
+      const next = [...currentTitles, val];
+      saveProfilePatch(
+        { preferredJobTitles: next, title: next[0] },
+        false
+      );
+    }
+    setCustomTitleInput('');
+  };
+
+  const handleToggleInlineSkill = (item: string) => {
+    const next = currentSkills.includes(item)
+      ? currentSkills.filter((x) => x !== item)
+      : [...currentSkills, item];
+    saveProfilePatch({ skills: next }, false);
+  };
+
+  const handleAddInlineSkill = () => {
+    const val = customSkillInput.trim();
+    if (!val) return;
+    if (!currentSkills.includes(val)) {
+      saveProfilePatch({ skills: [...currentSkills, val] }, false);
+    }
+    setCustomSkillInput('');
   };
 
   return (
@@ -560,75 +578,205 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* 4 Menu Row Cards: Preferred Job Title(s), Qualification, Skills, Resume */}
+        {/* 4 Open Inline Sections (No Dropdowns / No Popups): Preferred Job Title(s), Qualification, Skills, Resume */}
         <View style={styles.menuGroup}>
-          <Pressable style={styles.menuRow} onPress={() => openSheet('jobTitles')}>
-            <View style={[styles.menuIconWrap, { backgroundColor: '#EFF6FF' }]}>
-              <Ionicons name="id-card-outline" size={20} color="#2563EB" />
-            </View>
-            <View style={styles.menuTextWrap}>
-              <Text style={[styles.menuTitle, isTa && { fontFamily: TAMIL_FONTS.semibold }]}>
-                {isTa ? 'விரும்பும் வேலைப் பிரிவுகள்' : 'Preferred Job Title(s)'}
-              </Text>
-              {prefTitlesCount > 0 && (
-                <Text style={styles.menuSub} numberOfLines={1}>
-                  {(user?.preferredJobTitles?.length ? user.preferredJobTitles : [user?.title]).filter(Boolean).join(', ')}
+          {/* 1. Preferred Job Title(s) */}
+          <View style={styles.inlineCard}>
+            <View style={styles.inlineHeader}>
+              <View style={[styles.menuIconWrap, { backgroundColor: '#EFF6FF' }]}>
+                <Ionicons name="id-card-outline" size={20} color="#2563EB" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.menuTitle, isTa && { fontFamily: TAMIL_FONTS.semibold }]}>
+                  {isTa ? 'விரும்பும் வேலைப் பிரிவுகள்' : 'Preferred Job Title(s)'}
                 </Text>
+                <Text style={styles.menuSub}>
+                  {isTa ? 'தேர்வு செய்ய தட்டவும்' : 'Tap any role to select or remove'}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.customRow}>
+              <TextInput
+                style={[styles.input, { flex: 1 }]}
+                value={customTitleInput}
+                onChangeText={setCustomTitleInput}
+                onSubmitEditing={handleAddInlineTitle}
+                placeholder={isTa ? 'புதிய வேலைப் பிரிவு...' : 'Add job title...'}
+                placeholderTextColor={COLORS.textMuted}
+              />
+              <Pressable style={styles.addBtn} onPress={handleAddInlineTitle}>
+                <Text style={styles.addBtnText}>+</Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.pillGrid}>
+              {Array.from(new Set([...currentTitles, ...POPULAR_JOB_TITLES])).map((item) => {
+                const active = currentTitles.includes(item);
+                return (
+                  <Pressable
+                    key={item}
+                    onPress={() => handleToggleInlineTitle(item)}
+                    style={[styles.selectPill, active && styles.selectPillActive]}
+                  >
+                    <Text style={[styles.selectPillText, active && styles.selectPillTextActive]}>
+                      {active ? `✓ ${item}` : item}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* 2. Qualification */}
+          <View style={styles.inlineCard}>
+            <View style={styles.inlineHeader}>
+              <View style={[styles.menuIconWrap, { backgroundColor: '#EEF2FF' }]}>
+                <Ionicons name="school-outline" size={20} color="#4F46E5" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.menuTitle, isTa && { fontFamily: TAMIL_FONTS.semibold }]}>
+                  {isTa ? 'கல்வித் தகுதி' : 'Qualification'}
+                </Text>
+                <Text style={styles.menuSub}>
+                  {isTa ? 'உங்கள் அதிகபட்ச கல்வித் தகுதி' : 'Select your highest education level'}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.pillGrid}>
+              {QUAL_OPTIONS.map((q) => {
+                const active = currentQual === q.value;
+                return (
+                  <Pressable
+                    key={q.value}
+                    onPress={() => saveProfilePatch({ qualification: q.value }, false)}
+                    style={[styles.selectPill, active && styles.selectPillActive]}
+                  >
+                    <Text style={[styles.selectPillText, active && styles.selectPillTextActive]}>
+                      {isTa ? q.labelTa : q.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* 3. Skills */}
+          <View style={styles.inlineCard}>
+            <View style={styles.inlineHeader}>
+              <View style={[styles.menuIconWrap, { backgroundColor: '#ECFDF5' }]}>
+                <Ionicons name="construct-outline" size={20} color="#059669" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.menuTitle, isTa && { fontFamily: TAMIL_FONTS.semibold }]}>
+                  {isTa ? 'திறன்கள்' : 'Skills'}
+                </Text>
+                <Text style={styles.menuSub}>
+                  {isTa ? 'திறன்களைத் தேர்வு செய்ய தட்டவும்' : 'Tap skills you are confident in'}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.customRow}>
+              <TextInput
+                style={[styles.input, { flex: 1 }]}
+                value={customSkillInput}
+                onChangeText={setCustomSkillInput}
+                onSubmitEditing={handleAddInlineSkill}
+                placeholder={isTa ? 'புதிய திறன் சேர்க்க...' : 'Add skill...'}
+                placeholderTextColor={COLORS.textMuted}
+              />
+              <Pressable style={styles.addBtn} onPress={handleAddInlineSkill}>
+                <Text style={styles.addBtnText}>+</Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.pillGrid}>
+              {Array.from(new Set([...currentSkills, ...POPULAR_SKILLS])).map((item) => {
+                const active = currentSkills.includes(item);
+                return (
+                  <Pressable
+                    key={item}
+                    onPress={() => handleToggleInlineSkill(item)}
+                    style={[styles.selectPill, active && styles.selectPillActive]}
+                  >
+                    <Text style={[styles.selectPillText, active && styles.selectPillTextActive]}>
+                      {active ? `✓ ${item}` : item}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* 4. Resume */}
+          <View style={styles.inlineCard}>
+            <View style={styles.inlineHeader}>
+              <View style={[styles.menuIconWrap, { backgroundColor: '#FEF3C7' }]}>
+                <Ionicons name="document-text-outline" size={20} color="#D97706" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.menuTitle, isTa && { fontFamily: TAMIL_FONTS.semibold }]}>
+                  {isTa ? 'ரெஸ்யூம் / CV' : 'Resume'}
+                </Text>
+                <Text style={styles.menuSub}>
+                  {user?.cvUrl
+                    ? isTa
+                      ? 'பதிவேற்றப்பட்டது ✓'
+                      : 'Uploaded ✓'
+                    : isTa
+                      ? 'விருப்பம் — உள்ளூர் வேலைகளுக்கு கட்டாயமில்லை'
+                      : 'Optional — not required for direct calls'}
+                </Text>
+              </View>
+            </View>
+
+            {user?.cvUrl && (
+              <Pressable
+                style={styles.viewCvBtn}
+                onPress={() => {
+                  const uri = resolveMediaUrl(user.cvUrl);
+                  if (uri) Linking.openURL(uri);
+                }}
+              >
+                <Ionicons name="document-text-outline" size={18} color="#2563EB" />
+                <Text style={styles.viewCvText}>
+                  {isTa ? 'பதிவேற்றிய CV பார்க்க' : 'View Uploaded Resume'}
+                </Text>
+              </Pressable>
+            )}
+
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Pressable
+                style={[styles.saveBtn, { flex: 1, marginTop: 0 }, uploadingCv && { opacity: 0.6 }]}
+                onPress={handleUploadCv}
+                disabled={uploadingCv}
+              >
+                {uploadingCv ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.saveBtnText}>
+                    {user?.cvUrl
+                      ? isTa
+                        ? 'புதிய ரெஸ்யூம் பதிவேற்று'
+                        : 'Replace Resume'
+                      : isTa
+                        ? 'ரெஸ்யூம் பதிவேற்று'
+                        : 'Upload PDF / DOC'}
+                  </Text>
+                )}
+              </Pressable>
+              {user?.cvUrl && (
+                <Pressable
+                  style={styles.removeCvInlineBtn}
+                  onPress={() => saveProfilePatch({ cvUrl: '' }, false)}
+                >
+                  <Ionicons name="trash-outline" size={18} color="#DC2626" />
+                </Pressable>
               )}
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#64748B" />
-          </Pressable>
-
-          <Pressable style={styles.menuRow} onPress={() => openSheet('qualification')}>
-            <View style={[styles.menuIconWrap, { backgroundColor: '#EEF2FF' }]}>
-              <Ionicons name="school-outline" size={20} color="#4F46E5" />
-            </View>
-            <View style={styles.menuTextWrap}>
-              <Text style={[styles.menuTitle, isTa && { fontFamily: TAMIL_FONTS.semibold }]}>
-                {isTa ? 'கல்வித் தகுதி' : 'Qualification'}
-              </Text>
-              {qualLabel ? <Text style={styles.menuSub}>{qualLabel}</Text> : null}
-            </View>
-            <Ionicons name="chevron-forward" size={18} color="#64748B" />
-          </Pressable>
-
-          <Pressable style={styles.menuRow} onPress={() => openSheet('skills')}>
-            <View style={[styles.menuIconWrap, { backgroundColor: '#ECFDF5' }]}>
-              <Ionicons name="construct-outline" size={20} color="#059669" />
-            </View>
-            <View style={styles.menuTextWrap}>
-              <Text style={[styles.menuTitle, isTa && { fontFamily: TAMIL_FONTS.semibold }]}>
-                {isTa ? 'திறன்கள்' : 'Skills'}
-              </Text>
-              {skillsCount > 0 && (
-                <Text style={styles.menuSub} numberOfLines={1}>
-                  {user?.skills?.join(', ')}
-                </Text>
-              )}
-            </View>
-            <Ionicons name="chevron-forward" size={18} color="#64748B" />
-          </Pressable>
-
-          <Pressable style={styles.menuRow} onPress={() => openSheet('resume')}>
-            <View style={[styles.menuIconWrap, { backgroundColor: '#FEF3C7' }]}>
-              <Ionicons name="document-text-outline" size={20} color="#D97706" />
-            </View>
-            <View style={styles.menuTextWrap}>
-              <Text style={[styles.menuTitle, isTa && { fontFamily: TAMIL_FONTS.semibold }]}>
-                {isTa ? 'ரெஸ்யூம் / CV' : 'Resume'}
-              </Text>
-              <Text style={styles.menuSub}>
-                {user?.cvUrl
-                  ? isTa
-                    ? 'பதிவேற்றப்பட்டது ✓'
-                    : 'Uploaded ✓'
-                  : isTa
-                    ? 'விருப்பம் — உள்ளூர் வேலைகளுக்கு கட்டாயமில்லை'
-                    : 'Optional — not required for direct calls'}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color="#64748B" />
-          </Pressable>
+          </View>
         </View>
 
         {/* Legal Disclaimer Footer */}
@@ -671,10 +819,6 @@ export default function ProfileScreen() {
                 {activeSheet === 'editProfile' && (isTa ? 'சுயவிவரத்தைத் திருத்து' : 'Edit Profile')}
                 {activeSheet === 'phone' && (isTa ? 'கைபேசி எண் மாற்று' : 'Change Mobile Number')}
                 {activeSheet === 'location' && (isTa ? 'இருப்பிடத்தை உள்ளிடவும்' : 'Enter Location')}
-                {activeSheet === 'jobTitles' && (isTa ? 'விரும்பும் வேலைப் பிரிவுகள்' : 'Preferred Job Title(s)')}
-                {activeSheet === 'qualification' && (isTa ? 'கல்வித் தகுதி' : 'Qualification')}
-                {activeSheet === 'skills' && (isTa ? 'திறன்கள்' : 'Skills')}
-                {activeSheet === 'resume' && (isTa ? 'ரெஸ்யூம் / CV' : 'Resume (Optional)')}
               </Text>
               <Pressable onPress={() => setActiveSheet(null)} hitSlop={10}>
                 <Ionicons name="close" size={24} color="#475569" />
@@ -816,174 +960,6 @@ export default function ProfileScreen() {
                     {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveBtnText}>{isTa ? 'இருப்பிடம் சேமி' : 'Save Location'}</Text>}
                   </Pressable>
                 </>
-              )}
-
-              {activeSheet === 'jobTitles' && (
-                <>
-                  <View style={styles.customRow}>
-                    <TextInput
-                      style={[styles.input, { flex: 1 }]}
-                      value={customTitleInput}
-                      onChangeText={setCustomTitleInput}
-                      placeholder={isTa ? 'புதிய வேலைப் பிரிவு...' : 'Add job title...'}
-                      placeholderTextColor={COLORS.textMuted}
-                    />
-                    <Pressable
-                      style={styles.addBtn}
-                      onPress={() => addCustomTag(customTitleInput, setCustomTitleInput, selectedTitles, setSelectedTitles)}
-                    >
-                      <Text style={styles.addBtnText}>+</Text>
-                    </Pressable>
-                  </View>
-                  <View style={styles.pillGrid}>
-                    {Array.from(new Set([...POPULAR_JOB_TITLES, ...selectedTitles])).map((item) => {
-                      const active = selectedTitles.includes(item);
-                      return (
-                        <Pressable
-                          key={item}
-                          onPress={() => toggleItem(selectedTitles, setSelectedTitles, item)}
-                          style={[styles.selectPill, active && styles.selectPillActive]}
-                        >
-                          <Text style={[styles.selectPillText, active && styles.selectPillTextActive]}>{item}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                  <Pressable
-                    style={[styles.saveBtn, saving && { opacity: 0.6 }]}
-                    disabled={saving}
-                    onPress={() =>
-                      saveProfilePatch({
-                        preferredJobTitles: selectedTitles,
-                        ...(selectedTitles[0] ? { title: selectedTitles[0] } : {}),
-                      })
-                    }
-                  >
-                    {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveBtnText}>{isTa ? 'சேமிக்கவும்' : 'Save Job Titles'}</Text>}
-                  </Pressable>
-                </>
-              )}
-
-              {activeSheet === 'qualification' && (
-                <>
-                  <View style={styles.pillGrid}>
-                    {QUAL_OPTIONS.map((q) => {
-                      const active = selectedQual === q.value;
-                      return (
-                        <Pressable
-                          key={q.value}
-                          onPress={() => setSelectedQual(q.value)}
-                          style={[styles.selectPill, active && styles.selectPillActive]}
-                        >
-                          <Text style={[styles.selectPillText, active && styles.selectPillTextActive]}>
-                            {isTa ? q.labelTa : q.label}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                  <Pressable
-                    style={[styles.saveBtn, saving && { opacity: 0.6 }]}
-                    disabled={saving}
-                    onPress={() => saveProfilePatch({ qualification: selectedQual })}
-                  >
-                    {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveBtnText}>{isTa ? 'சேமிக்கவும்' : 'Save Qualification'}</Text>}
-                  </Pressable>
-                </>
-              )}
-
-              {activeSheet === 'skills' && (
-                <>
-                  <View style={styles.customRow}>
-                    <TextInput
-                      style={[styles.input, { flex: 1 }]}
-                      value={customSkillInput}
-                      onChangeText={setCustomSkillInput}
-                      placeholder={isTa ? 'புதிய திறன் சேர்க்க...' : 'Add skill...'}
-                      placeholderTextColor={COLORS.textMuted}
-                    />
-                    <Pressable
-                      style={styles.addBtn}
-                      onPress={() => addCustomTag(customSkillInput, setCustomSkillInput, selectedSkills, setSelectedSkills)}
-                    >
-                      <Text style={styles.addBtnText}>+</Text>
-                    </Pressable>
-                  </View>
-                  <View style={styles.pillGrid}>
-                    {Array.from(new Set([...POPULAR_SKILLS, ...selectedSkills])).map((item) => {
-                      const active = selectedSkills.includes(item);
-                      return (
-                        <Pressable
-                          key={item}
-                          onPress={() => toggleItem(selectedSkills, setSelectedSkills, item)}
-                          style={[styles.selectPill, active && styles.selectPillActive]}
-                        >
-                          <Text style={[styles.selectPillText, active && styles.selectPillTextActive]}>{item}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                  <Pressable
-                    style={[styles.saveBtn, saving && { opacity: 0.6 }]}
-                    disabled={saving}
-                    onPress={() => saveProfilePatch({ skills: selectedSkills })}
-                  >
-                    {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveBtnText}>{isTa ? 'திறன்கள் சேமி' : 'Save Skills'}</Text>}
-                  </Pressable>
-                </>
-              )}
-
-              {activeSheet === 'resume' && (
-                <View style={{ gap: 12 }}>
-                  <Text style={styles.resumeNote}>
-                    {isTa
-                      ? 'உள்ளூர் கடைகள், டெலிவரி மற்றும் தொழிற்சாலை வேலைகளுக்கு ரெஸ்யூம் கட்டாயமில்லை. வேண்டுமெனில் PDF / Word கோப்பைப் பதிவேற்றலாம்.'
-                      : 'Resume is optional for local showroom, delivery, and factory roles. You can upload or replace a PDF/DOC anytime.'}
-                  </Text>
-                  {user?.cvUrl && (
-                    <Pressable
-                      style={styles.viewCvBtn}
-                      onPress={() => {
-                        const uri = resolveMediaUrl(user.cvUrl);
-                        if (uri) Linking.openURL(uri);
-                      }}
-                    >
-                      <Ionicons name="document-text-outline" size={18} color="#2563EB" />
-                      <Text style={styles.viewCvText}>
-                        {isTa ? 'பதிவேற்றிய CV பார்க்க' : 'View Uploaded Resume'}
-                      </Text>
-                    </Pressable>
-                  )}
-                  <Pressable
-                    style={[styles.saveBtn, uploadingCv && { opacity: 0.6 }]}
-                    onPress={handleUploadCv}
-                    disabled={uploadingCv}
-                  >
-                    {uploadingCv ? (
-                      <ActivityIndicator color="#FFFFFF" />
-                    ) : (
-                      <Text style={styles.saveBtnText}>
-                        {user?.cvUrl
-                          ? isTa
-                            ? 'புதிய ரெஸ்யூம் பதிவேற்று'
-                            : 'Replace Resume'
-                          : isTa
-                            ? 'ரெஸ்யூம் பதிவேற்று (PDF/DOC)'
-                            : 'Upload Resume (PDF/DOC)'}
-                      </Text>
-                    )}
-                  </Pressable>
-                  {user?.cvUrl && (
-                    <Pressable
-                      style={styles.removeCvBtn}
-                      onPress={() => saveProfilePatch({ cvUrl: '' }, false)}
-                    >
-                      <Text style={styles.removeCvText}>
-                        {isTa ? 'ரெஸ்யூமை நீக்கு' : 'Remove Resume'}
-                      </Text>
-                    </Pressable>
-                  )}
-                </View>
               )}
             </ScrollView>
           </View>
@@ -1164,18 +1140,30 @@ const styles = StyleSheet.create({
 
   menuGroup: {
     marginHorizontal: 14,
-    gap: 10,
+    gap: 12,
   },
-  menuRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  inlineCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    paddingHorizontal: 14,
-    paddingVertical: 14,
+    padding: 16,
     gap: 12,
+  },
+  inlineHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  removeCvInlineBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    backgroundColor: '#FEF2F2',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   menuIconWrap: {
     width: 38,

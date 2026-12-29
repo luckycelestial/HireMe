@@ -639,33 +639,49 @@ const CandidateProfilePage = () => {
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
-                  <label htmlFor="gender" className={labelClass}>{isTa ? 'பாலினம்' : 'Gender'}</label>
-                  <select
-                    id="gender"
-                    name="gender"
-                    value={formData.gender}
-                    onChange={handleFieldChange}
-                    className={inputClass}
-                  >
-                    <option value="">{isTa ? 'தேர்வு செய்க' : 'Select'}</option>
-                    <option value="male">{isTa ? 'ஆண்' : 'Male'}</option>
-                    <option value="female">{isTa ? 'பெண்' : 'Female'}</option>
-                    <option value="other">{isTa ? 'மற்றவை' : 'Other'}</option>
-                  </select>
+                  <span className={labelClass}>{isTa ? 'பாலினம்' : 'Gender'}</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { value: 'male', label: isTa ? 'ஆண்' : 'Male' },
+                      { value: 'female', label: isTa ? 'பெண்' : 'Female' },
+                      { value: 'other', label: isTa ? 'மற்றவை' : 'Other' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setFormData((prev) => ({ ...prev, gender: opt.value }))}
+                        className={`rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+                          formData.gender === opt.value
+                            ? 'border-primary-600 bg-primary-50 text-primary-700'
+                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <div>
-                  <label htmlFor="maritalStatus" className={labelClass}>{isTa ? 'திருமண நிலை' : 'Marital Status'}</label>
-                  <select
-                    id="maritalStatus"
-                    name="maritalStatus"
-                    value={formData.maritalStatus}
-                    onChange={handleFieldChange}
-                    className={inputClass}
-                  >
-                    <option value="">{isTa ? 'தேர்வு செய்க' : 'Select'}</option>
-                    <option value="single">{isTa ? 'திருமணமாகாதவர்' : 'Single'}</option>
-                    <option value="married">{isTa ? 'திருமணமானவர்' : 'Married'}</option>
-                  </select>
+                  <span className={labelClass}>{isTa ? 'திருமண நிலை' : 'Marital Status'}</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { value: 'single', label: isTa ? 'திருமணமாகாதவர்' : 'Single' },
+                      { value: 'married', label: isTa ? 'திருமணமானவர்' : 'Married' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setFormData((prev) => ({ ...prev, maritalStatus: opt.value }))}
+                        className={`rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+                          formData.maritalStatus === opt.value
+                            ? 'border-primary-600 bg-primary-50 text-primary-700'
+                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <div>
                   <label htmlFor="age" className={labelClass}>{isTa ? 'வயது' : 'Age'}</label>
@@ -830,24 +846,31 @@ const CandidateProfilePage = () => {
           </h2>
           {isEditing ? (
             <div>
-              <label htmlFor="qualification" className={labelClass}>Highest Qualification</label>
-              <select
-                id="qualification"
-                name="qualification"
-                value={formData.qualification}
-                onChange={handleFieldChange}
-                className={inputClass}
-              >
-                <option value="">Select qualification</option>
-                {QUALIFICATION_OPTIONS.map((q) => (
-                  <option key={q.value} value={q.value}>
-                    {q.label}
-                  </option>
-                ))}
-              </select>
-              <p className="mt-2 text-xs text-slate-500">
-                Includes Below 10th, 10th, 12th, ITI, Diploma, Undergraduate, Postgraduate &amp; Other.
-              </p>
+              <span className={labelClass}>{isTa ? 'அதிகபட்ச கல்வித் தகுதி' : 'Highest Qualification'}</span>
+              <div className="flex flex-wrap gap-2">
+                {QUALIFICATION_OPTIONS.map((q) => {
+                  const selected = formData.qualification === q.value;
+                  return (
+                    <button
+                      key={q.value}
+                      type="button"
+                      onClick={() =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          qualification: selected ? '' : q.value,
+                        }))
+                      }
+                      className={`rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+                        selected
+                          ? 'border-primary-600 bg-primary-50 text-primary-700'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      {q.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           ) : (
             <div className="rounded-xl border border-slate-100 bg-[#FAF8F4] p-4">
