@@ -57,30 +57,30 @@ const ApplicationOverview = ({ statusDistribution }) => {
     }));
 
   return (
-    <section className="rounded-xl border border-slate-200/90 bg-white p-6">
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+    <section className="rounded-xl border border-slate-200/90 bg-white p-6 sm:p-7">
+      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold tracking-tight text-slate-950">
+          <h2 className="text-lg font-semibold tracking-tight text-slate-950">
             Application Pipeline
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-0.5 text-sm text-slate-500">
             Stage distribution across all active openings
           </p>
         </div>
-        <span className="text-xs font-semibold tabular-nums text-slate-600">
+        <span className="text-sm font-semibold tabular-nums text-slate-700">
           {total} {total === 1 ? 'applicant' : 'applicants'}
         </span>
       </div>
 
       {total === 0 ? (
-        <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/50 p-5 text-center">
+        <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/50 p-6 text-center">
           <p className="text-sm text-slate-500">
             No applications received yet. Publish a job opening to start building your pipeline.
           </p>
         </div>
       ) : (
         <>
-          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+          <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-100">
             {segments.map(({ status, percentage, bar, label }) => (
               <div
                 key={status}
@@ -91,10 +91,10 @@ const ApplicationOverview = ({ statusDistribution }) => {
             ))}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+          <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-2">
             {segments.map(({ status, count, percentage, dot, label }) => (
-              <div key={status} className="inline-flex items-center gap-2 text-xs">
-                <span className={`h-2 w-2 rounded-full ${dot}`} />
+              <div key={status} className="inline-flex items-center gap-2 text-sm">
+                <span className={`h-2.5 w-2.5 rounded-full ${dot}`} />
                 <span className="font-medium text-slate-700">{label}</span>
                 <span className="font-semibold tabular-nums text-slate-950">{count}</span>
                 <span className="tabular-nums text-slate-400">({percentage}%)</span>
@@ -112,19 +112,19 @@ const RecentApplicationsCard = ({ applications }) => {
 
   return (
     <section className="flex flex-col rounded-xl border border-slate-200/90 bg-white lg:col-span-7">
-      <div className="flex items-center justify-between gap-2 border-b border-slate-200/70 px-6 py-4">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-200/70 px-6 py-5">
         <div>
-          <h2 className="text-sm font-semibold tracking-tight text-slate-950">
+          <h2 className="text-lg font-semibold tracking-tight text-slate-950">
             Recent Applications
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500">Latest candidates for your openings</p>
+          <p className="mt-0.5 text-sm text-slate-500">Latest candidates for your openings</p>
         </div>
         <Link
           to="/company/applicants"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-primary-700 transition-colors hover:text-primary-900"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-700 transition-colors hover:text-primary-900"
         >
           Manage all
-          <ArrowRight className="h-3.5 w-3.5" />
+          <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
 
@@ -158,38 +158,38 @@ const RecentApplicationsCard = ({ applications }) => {
             return (
               <div
                 key={app._id}
-                className="flex flex-col justify-between gap-3 px-6 py-3.5 transition-colors hover:bg-slate-50/60 sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-3 px-6 py-4 transition-colors hover:bg-slate-50/60 sm:flex-row sm:items-center"
               >
-                <div className="flex min-w-0 items-center gap-3.5">
+                <div className="flex min-w-0 items-center gap-4">
                   {candidate.avatar ? (
                     <img
                       src={resolveMediaUrl(candidate.avatar)}
                       alt={fullName}
-                      className="h-9 w-9 shrink-0 rounded-full border border-slate-200 object-cover"
+                      className="h-11 w-11 shrink-0 rounded-full border border-slate-200 object-cover"
                     />
                   ) : (
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-slate-100 text-xs font-semibold text-slate-700">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-slate-100 text-sm font-semibold text-slate-700">
                       {getInitials(candidate.firstName, candidate.lastName)}
                     </div>
                   )}
 
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <p className="truncate text-sm font-semibold text-slate-950">{fullName}</p>
+                      <p className="truncate text-[15px] font-semibold text-slate-950">{fullName}</p>
                       <span
-                        className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${stage.text}`}
+                        className={`inline-flex items-center gap-1.5 text-xs font-semibold ${stage.text}`}
                       >
-                        <span className={`h-1.5 w-1.5 rounded-full ${stage.dot}`} />
+                        <span className={`h-2 w-2 rounded-full ${stage.dot}`} />
                         {stage.label}
                       </span>
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-slate-700">
+                    <p className="mt-0.5 truncate text-sm text-slate-700">
                       {app.job?.title || 'Job Opening'}
                     </p>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                    <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                       {jobLoc && (
                         <span className="inline-flex items-center gap-1">
-                          <MapPin className="h-3 w-3 text-slate-400" />
+                          <MapPin className="h-3.5 w-3.5 text-slate-400" />
                           {jobLoc}
                         </span>
                       )}
@@ -203,9 +203,9 @@ const RecentApplicationsCard = ({ applications }) => {
                   {candidate.phone && (
                     <a
                       href={`tel:${candidate.phone}`}
-                      className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
                     >
-                      <Phone className="h-3 w-3 text-slate-500" />
+                      <Phone className="h-3.5 w-3.5 text-slate-500" />
                       Call
                     </a>
                   )}
@@ -218,10 +218,10 @@ const RecentApplicationsCard = ({ applications }) => {
                         state: { jobTitle: app.job?.title },
                       })
                     }
-                    className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 transition-colors hover:border-primary-300 hover:text-primary-700 disabled:opacity-50"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-800 transition-colors hover:border-primary-300 hover:text-primary-700 disabled:opacity-50"
                   >
                     Review
-                    <ArrowUpRight className="h-3 w-3" />
+                    <ArrowUpRight className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
@@ -237,18 +237,18 @@ const MonthlyApplicationsChart = ({ monthlyData }) => {
   const maxCount = monthlyData?.length ? Math.max(...monthlyData.map((m) => m.count), 1) : 1;
 
   return (
-    <section className="flex flex-col rounded-xl border border-slate-200/90 bg-white p-6 lg:col-span-5">
+    <section className="flex flex-col rounded-xl border border-slate-200/90 bg-white p-6 sm:p-7 lg:col-span-5">
       <div className="mb-4 flex items-baseline justify-between">
         <div>
-          <h2 className="text-sm font-semibold tracking-tight text-slate-950">Monthly Volume</h2>
-          <p className="mt-0.5 text-xs text-slate-500">Applications across recent months</p>
+          <h2 className="text-lg font-semibold tracking-tight text-slate-950">Monthly Volume</h2>
+          <p className="mt-0.5 text-sm text-slate-500">Applications across recent months</p>
         </div>
         <Link
           to="/company/analytics"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-primary-700 hover:text-primary-900"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-700 hover:text-primary-900"
         >
           Analytics
-          <ArrowRight className="h-3.5 w-3.5" />
+          <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
 
@@ -259,13 +259,13 @@ const MonthlyApplicationsChart = ({ monthlyData }) => {
       ) : (
         <div className="relative mt-auto pt-6">
           {/* Subtle horizontal guide lines */}
-          <div className="pointer-events-none absolute inset-x-0 top-6 bottom-8 flex flex-col justify-between">
+          <div className="pointer-events-none absolute inset-x-0 top-6 bottom-9 flex flex-col justify-between">
             <div className="border-t border-dashed border-slate-200/70" />
             <div className="border-t border-dashed border-slate-200/70" />
             <div className="border-t border-slate-200" />
           </div>
 
-          <div className="relative flex h-52 items-end justify-between gap-2 pb-1">
+          <div className="relative flex h-60 items-end justify-between gap-2 pb-1">
             {monthlyData.map((item, idx) => {
               const hasValue = item.count > 0;
               const pct = hasValue ? Math.max((item.count / maxCount) * 100, 10) : 0;
@@ -276,7 +276,7 @@ const MonthlyApplicationsChart = ({ monthlyData }) => {
                   className="group flex h-full flex-1 flex-col items-center justify-end gap-2"
                 >
                   <span
-                    className={`text-[11px] font-semibold tabular-nums ${
+                    className={`text-xs font-semibold tabular-nums ${
                       hasValue ? 'text-slate-900' : 'text-slate-400'
                     }`}
                   >
@@ -285,14 +285,14 @@ const MonthlyApplicationsChart = ({ monthlyData }) => {
                   <div className="flex w-full flex-1 items-end justify-center">
                     {hasValue ? (
                       <div
-                        className="w-7 rounded-t-md bg-primary-600 transition-all duration-500 group-hover:bg-primary-700 sm:w-8"
+                        className="w-9 rounded-t-md bg-primary-600 transition-all duration-500 group-hover:bg-primary-700 sm:w-10"
                         style={{ height: `${pct}%` }}
                       />
                     ) : (
-                      <div className="h-[2px] w-7 rounded-full bg-slate-200 sm:w-8" />
+                      <div className="h-[2px] w-9 rounded-full bg-slate-200 sm:w-10" />
                     )}
                   </div>
-                  <span className="truncate text-[11px] font-medium text-slate-500">{label}</span>
+                  <span className="truncate text-xs font-medium text-slate-500">{label}</span>
                 </div>
               );
             })}
@@ -353,19 +353,19 @@ const CompanyDashboard = () => {
       {/* Editorial Header */}
       <div className="flex flex-col justify-between gap-3 border-b border-slate-200/80 pb-5 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
+          <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
             {formattedDate}
           </p>
-          <h1 className="font-editorial mt-1 text-3xl tracking-tight text-slate-950 sm:text-4xl">
+          <h1 className="font-editorial mt-1 text-4xl tracking-tight text-slate-950 sm:text-[42px] sm:leading-tight">
             Welcome back, {companyName}
           </h1>
         </div>
         <Link
           to="/company/applicants"
-          className="inline-flex items-center gap-1.5 self-start text-xs font-semibold text-primary-700 hover:text-primary-900 sm:self-auto"
+          className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-primary-700 hover:text-primary-900 sm:self-auto"
         >
           Review {pendingApplications} pending {pendingApplications === 1 ? 'applicant' : 'applicants'}
-          <ArrowRight className="h-3.5 w-3.5" />
+          <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
 
@@ -392,26 +392,26 @@ const CompanyDashboard = () => {
 
       {/* Unified KPI Ledger Strip */}
       <section className="grid grid-cols-2 divide-y divide-slate-200/80 rounded-xl border border-slate-200/90 bg-white lg:grid-cols-4 lg:divide-x lg:divide-y-0">
-        <div className="p-5 sm:p-6">
-          <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+        <div className="p-6 sm:p-7">
+          <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
             Total Jobs
           </p>
-          <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums text-slate-950">
+          <p className="mt-2.5 text-4xl font-bold tracking-tight tabular-nums text-slate-950">
             {totalJobs}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">All posted openings</p>
+          <p className="mt-2 text-sm text-slate-500">All posted openings</p>
         </div>
 
-        <div className="p-5 sm:p-6">
-          <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+        <div className="p-6 sm:p-7">
+          <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
             Active Listings
           </p>
-          <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums text-slate-950">
+          <p className="mt-2.5 text-4xl font-bold tracking-tight tabular-nums text-slate-950">
             {activeJobs}
           </p>
-          <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-slate-600">
+          <p className="mt-2 inline-flex items-center gap-2 text-sm text-slate-600">
             <span
-              className={`h-1.5 w-1.5 rounded-full ${
+              className={`h-2 w-2 rounded-full ${
                 activeJobs > 0 ? 'bg-emerald-600' : 'bg-slate-300'
               }`}
             />
@@ -419,30 +419,30 @@ const CompanyDashboard = () => {
           </p>
         </div>
 
-        <div className="p-5 sm:p-6">
-          <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+        <div className="p-6 sm:p-7">
+          <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
             Total Applicants
           </p>
-          <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums text-slate-950">
+          <p className="mt-2.5 text-4xl font-bold tracking-tight tabular-nums text-slate-950">
             {totalApplications}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
+          <p className="mt-2 text-sm text-slate-500">
             Across {totalJobs} {totalJobs === 1 ? 'opening' : 'openings'}
           </p>
         </div>
 
-        <div className="p-5 sm:p-6">
-          <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+        <div className="p-6 sm:p-7">
+          <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
             Pending Review
           </p>
           <p
-            className={`mt-2 text-3xl font-bold tracking-tight tabular-nums ${
+            className={`mt-2.5 text-4xl font-bold tracking-tight tabular-nums ${
               pendingApplications > 0 ? 'text-primary-700' : 'text-slate-950'
             }`}
           >
             {pendingApplications}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
+          <p className="mt-2 text-sm text-slate-500">
             {pendingApplications > 0 ? 'Awaiting your decision' : 'All caught up'}
           </p>
         </div>
@@ -461,50 +461,50 @@ const CompanyDashboard = () => {
       <div className="grid gap-4 sm:grid-cols-3">
         <Link
           to="/company/jobs"
-          className="group flex items-center justify-between rounded-xl border border-slate-200/90 bg-white px-5 py-4 transition-colors hover:border-primary-300"
+          className="group flex items-center justify-between rounded-xl border border-slate-200/90 bg-white px-6 py-5 transition-colors hover:border-primary-300"
         >
-          <div className="flex items-center gap-3.5">
-            <Briefcase className="h-4.5 w-4.5 shrink-0 text-slate-500 transition-colors group-hover:text-primary-700" />
+          <div className="flex items-center gap-4">
+            <Briefcase className="h-5 w-5 shrink-0 text-slate-500 transition-colors group-hover:text-primary-700" />
             <div>
-              <p className="text-sm font-semibold text-slate-950 group-hover:text-primary-700">
+              <p className="text-base font-semibold text-slate-950 group-hover:text-primary-700">
                 Manage My Jobs
               </p>
-              <p className="text-xs text-slate-500">Edit, pause, or inspect openings</p>
+              <p className="text-sm text-slate-500">Edit, pause, or inspect openings</p>
             </div>
           </div>
-          <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-600" />
+          <ArrowRight className="h-4.5 w-4.5 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-600" />
         </Link>
 
         <Link
           to="/company/applicants"
-          className="group flex items-center justify-between rounded-xl border border-slate-200/90 bg-white px-5 py-4 transition-colors hover:border-primary-300"
+          className="group flex items-center justify-between rounded-xl border border-slate-200/90 bg-white px-6 py-5 transition-colors hover:border-primary-300"
         >
-          <div className="flex items-center gap-3.5">
-            <Users className="h-4.5 w-4.5 shrink-0 text-slate-500 transition-colors group-hover:text-primary-700" />
+          <div className="flex items-center gap-4">
+            <Users className="h-5 w-5 shrink-0 text-slate-500 transition-colors group-hover:text-primary-700" />
             <div>
-              <p className="text-sm font-semibold text-slate-950 group-hover:text-primary-700">
+              <p className="text-base font-semibold text-slate-950 group-hover:text-primary-700">
                 Review Applicants
               </p>
-              <p className="text-xs text-slate-500">Call, shortlist, or schedule interviews</p>
+              <p className="text-sm text-slate-500">Call, shortlist, or schedule interviews</p>
             </div>
           </div>
-          <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-600" />
+          <ArrowRight className="h-4.5 w-4.5 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-600" />
         </Link>
 
         <Link
           to="/company/analytics"
-          className="group flex items-center justify-between rounded-xl border border-slate-200/90 bg-white px-5 py-4 transition-colors hover:border-primary-300"
+          className="group flex items-center justify-between rounded-xl border border-slate-200/90 bg-white px-6 py-5 transition-colors hover:border-primary-300"
         >
-          <div className="flex items-center gap-3.5">
-            <BarChart3 className="h-4.5 w-4.5 shrink-0 text-slate-500 transition-colors group-hover:text-primary-700" />
+          <div className="flex items-center gap-4">
+            <BarChart3 className="h-5 w-5 shrink-0 text-slate-500 transition-colors group-hover:text-primary-700" />
             <div>
-              <p className="text-sm font-semibold text-slate-950 group-hover:text-primary-700">
+              <p className="text-base font-semibold text-slate-950 group-hover:text-primary-700">
                 Hiring Analytics
               </p>
-              <p className="text-xs text-slate-500">Conversion funnel &amp; skills demand</p>
+              <p className="text-sm text-slate-500">Conversion funnel &amp; skills demand</p>
             </div>
           </div>
-          <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-600" />
+          <ArrowRight className="h-4.5 w-4.5 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-600" />
         </Link>
       </div>
     </div>

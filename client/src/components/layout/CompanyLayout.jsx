@@ -70,14 +70,14 @@ export const CompanySidebar = () => {
         {/* Brand header */}
         <div className="flex h-16 shrink-0 items-center border-b border-slate-200/70 px-5">
           <Link to="/company/dashboard" className="group flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600 text-white transition-transform group-hover:scale-105">
-              <Briefcase className="h-4 w-4" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-600 text-white transition-transform group-hover:scale-105">
+              <Briefcase className="h-4.5 w-4.5" />
             </span>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-[17px] font-bold tracking-tight text-slate-950">
+              <span className="text-lg font-bold tracking-tight text-slate-950">
                 HireMe
               </span>
-              <span className="text-[11px] font-medium tracking-wide text-slate-500 uppercase">
+              <span className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
                 Employer
               </span>
             </div>
@@ -85,7 +85,7 @@ export const CompanySidebar = () => {
         </div>
 
         {/* Navigation links */}
-        <nav aria-label="Company navigation" className="flex-1 space-y-0.5 px-3 py-4">
+        <nav aria-label="Company navigation" className="flex-1 space-y-1 px-3.5 py-5">
           {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
             const active = isNavItemActive(to, pathname);
             return (
@@ -93,14 +93,14 @@ export const CompanySidebar = () => {
                 key={to}
                 to={to}
                 aria-current={active ? 'page' : undefined}
-                className={`group flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] transition-colors ${
+                className={`group flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-[15px] transition-colors ${
                   active
                     ? 'bg-primary-50 font-semibold text-primary-700'
                     : 'font-medium text-slate-600 hover:bg-slate-100/70 hover:text-slate-950'
                 }`}
               >
                 <Icon
-                  className={`h-4 w-4 shrink-0 ${
+                  className={`h-4.5 w-4.5 shrink-0 ${
                     active ? 'text-primary-600' : 'text-slate-400 group-hover:text-slate-700'
                   }`}
                 />
