@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Camera,
   MapPin,
@@ -14,6 +15,10 @@ import {
   Loader2,
   Phone,
   Mail,
+  LocateFixed,
+  CheckCircle2,
+  Heart,
+  Users,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
@@ -32,6 +37,19 @@ import TagInput from '../../components/common/TagInput';
 import CharacterCounter from '../../components/common/CharacterCounter';
 
 const BIO_MAX = 2000;
+
+const POPULAR_JOB_TITLES = [
+  'Showroom Sales',
+  'Delivery Rider',
+  'CNC Operator',
+  'Driver',
+  'Electrician',
+  'Tailor / Garment Checker',
+  'Packing Helper',
+  'Billing / Cashier',
+  'Security Guard',
+  'Office Assistant',
+];
 
 const POPULAR_SKILLS = [
   'Customer Service',
@@ -64,12 +82,20 @@ const buildForm = (u) => ({
   firstName: u?.firstName || '',
   lastName: u?.lastName || '',
   phone: u?.phone || '',
+  gender: u?.gender || '',
+  maritalStatus: u?.maritalStatus || '',
+  age: u?.age ?? '',
   avatar: u?.avatar || '',
   district: u?.district || '',
   city: u?.city || '',
   location: u?.location || '',
   qualification: u?.qualification || '',
   title: u?.title || '',
+  preferredJobTitles: Array.isArray(u?.preferredJobTitles)
+    ? u.preferredJobTitles
+    : u?.title
+      ? [decodeHtml(u.title)]
+      : [],
   bio: u?.bio || '',
   experience: u?.experience || '',
   skills: Array.isArray(u?.skills) ? u.skills : [],
@@ -95,9 +121,11 @@ const CandidateProfilePage = () => {
   const [saving, setSaving] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [cvUploading, setCvUploading] = useState(false);
+  const [locating, setLocating] = useState(false);
   const [districts, setDistricts] = useState([]);
 
   const avatarInputRef = useRef(null);
+  const phoneInputRef = useRef(null);
   const cvInputRef = useRef(null);
 
   useEffect(() => {
@@ -229,6 +257,69 @@ const CandidateProfilePage = () => {
     }
   };
 
+  const handleGetMyLocation = async () => {
+    if (!navigator.geolocation) {
+      toast.error(isTa ? 'உலாவியில் இருப்பிட சேவை இல்லை.' : 'Geolocation is not supported by your browser.');
+      return;
+    }
+    setLocating(true);
+    try {
+      const pos = await new Promise((res, rej) =>
+        navigator.geolocation.getCurrentPosition(res, rej, {
+          enableHighAccuracy: true,
+          timeout: 12000,
+        })
+      );
+      const { latitude: lat, longitude: lng } = pos.coords;
+      let addressStr = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      let cityStr = '';
+      let districtStr = '';
+
+      try {
+        const resp = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`,
+          { headers: { Accept: 'application/json' } }
+        );
+        const geo = await resp.json();
+        const addr = geo?.address || {};
+        cityStr = addr.town || addr.city || addr.village || addr.suburb || '';
+        districtStr =
+          (addr.state_district ? addr.state_district.replace(/\s+District$/i, '') : '') ||
+          addr.county ||
+          '';
+        if (geo?.display_name) {
+          addressStr = geo.display_name.split(',').slice(0, 3).join(', ');
+        }
+      } catch {
+        // Coordinate fallback
+      }
+
+      const payload = {
+        location: addressStr,
+        ...(cityStr ? { city: cityStr } : {}),
+        ...(districtStr ? { district: districtStr } : {}),
+        coordinates: { lat, lng },
+      };
+      const res = await authService.updateProfile(payload);
+      const updatedUser = res?.data?.user || res?.user;
+      if (updatedUser) {
+        updateUser(updatedUser);
+        const synced = buildForm(updatedUser);
+        setFormData(synced);
+        setInitialData(synced);
+      }
+      toast.success(isTa ? 'உங்கள் இருப்பிடம் சேமிக்கப்பட்டது!' : 'Location detected and saved!');
+    } catch {
+      toast.error(
+        isTa
+          ? 'இருப்பிடத்தைப் பெற முடியவில்லை. கைமுறையாக உள்ளிடவும்.'
+          : 'Could not get location. Please click Enter Manually.'
+      );
+    } finally {
+      setLocating(false);
+    }
+  };
+
   const handleSave = async (e) => {
     e.preventDefault();
     const nextErrors = validate();
@@ -248,11 +339,15 @@ const CandidateProfilePage = () => {
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
         phone: formData.phone.trim(),
+        gender: formData.gender || undefined,
+        maritalStatus: formData.maritalStatus || undefined,
+        age: formData.age !== '' ? Number(formData.age) : undefined,
         district: formData.district,
         city: formData.city.trim(),
         location: composedLocation,
         qualification: formData.qualification || undefined,
-        title: formData.title.trim(),
+        title: formData.title.trim() || formData.preferredJobTitles[0] || '',
+        preferredJobTitles: formData.preferredJobTitles,
         bio: formData.bio.trim(),
         experience: formData.experience || undefined,
         skills: formData.skills,
@@ -380,10 +475,46 @@ const CandidateProfilePage = () => {
                   </span>
                 )}
               </div>
+              {/* Demographics: Gender | Marital Status | Age */}
+              <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-700">
+                <span className="inline-flex items-center gap-1">
+                  <Users className="h-3.5 w-3.5 text-primary-600" />
+                  {user.gender
+                    ? user.gender === 'female'
+                      ? isTa ? 'பெண்' : 'Female'
+                      : user.gender === 'male'
+                        ? isTa ? 'ஆண்' : 'Male'
+                        : isTa ? 'மற்றவை' : 'Other'
+                    : isTa ? 'பாலினம் அமைக்கவில்லை' : 'Gender not set'}
+                </span>
+                <span className="text-slate-300">|</span>
+                <span className="inline-flex items-center gap-1">
+                  <Heart className="h-3.5 w-3.5 text-indigo-600" />
+                  {user.maritalStatus
+                    ? user.maritalStatus === 'married'
+                      ? isTa ? 'திருமணமானவர்' : 'Married'
+                      : isTa ? 'திருமணமாகாதவர்' : 'Single'
+                    : isTa ? 'திருமண நிலை' : 'Status not set'}
+                </span>
+                <span className="text-slate-300">|</span>
+                <span className="tabular-nums">
+                  {isTa ? 'வயது: ' : 'Age: '}
+                  {user.age || '—'}
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+            {!isEditing && (
+              <Link
+                to="/candidate/applications"
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white transition-colors hover:bg-emerald-700"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                {isTa ? 'விண்ணப்பித்த வேலைகள்' : 'Applied Jobs'}
+              </Link>
+            )}
             {isEditing ? (
               <>
                 <button
@@ -493,8 +624,9 @@ const CandidateProfilePage = () => {
               </div>
 
               <div>
-                <label htmlFor="phone" className={labelClass}>Phone Number</label>
+                <label htmlFor="phone" className={labelClass}>{isTa ? 'கைபேசி எண்' : 'Mobile Number'}</label>
                 <input
+                  ref={phoneInputRef}
                   id="phone"
                   name="phone"
                   type="tel"
@@ -503,6 +635,52 @@ const CandidateProfilePage = () => {
                   placeholder="+91 98400 00000"
                   className={inputClass}
                 />
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label htmlFor="gender" className={labelClass}>{isTa ? 'பாலினம்' : 'Gender'}</label>
+                  <select
+                    id="gender"
+                    name="gender"
+                    value={formData.gender}
+                    onChange={handleFieldChange}
+                    className={inputClass}
+                  >
+                    <option value="">{isTa ? 'தேர்வு செய்க' : 'Select'}</option>
+                    <option value="male">{isTa ? 'ஆண்' : 'Male'}</option>
+                    <option value="female">{isTa ? 'பெண்' : 'Female'}</option>
+                    <option value="other">{isTa ? 'மற்றவை' : 'Other'}</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="maritalStatus" className={labelClass}>{isTa ? 'திருமண நிலை' : 'Marital Status'}</label>
+                  <select
+                    id="maritalStatus"
+                    name="maritalStatus"
+                    value={formData.maritalStatus}
+                    onChange={handleFieldChange}
+                    className={inputClass}
+                  >
+                    <option value="">{isTa ? 'தேர்வு செய்க' : 'Select'}</option>
+                    <option value="single">{isTa ? 'திருமணமாகாதவர்' : 'Single'}</option>
+                    <option value="married">{isTa ? 'திருமணமானவர்' : 'Married'}</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="age" className={labelClass}>{isTa ? 'வயது' : 'Age'}</label>
+                  <input
+                    id="age"
+                    name="age"
+                    type="number"
+                    min="14"
+                    max="100"
+                    value={formData.age}
+                    onChange={handleFieldChange}
+                    placeholder="e.g. 32"
+                    className={inputClass}
+                  />
+                </div>
               </div>
 
               <div>
@@ -523,13 +701,25 @@ const CandidateProfilePage = () => {
                   {user.firstName} {user.lastName}
                 </dd>
               </div>
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                <dt className="flex items-center gap-1.5 text-slate-500">
-                  <Phone className="h-3.5 w-3.5" /> {isTa ? 'தொலைபேசி' : 'Phone'}
-                </dt>
-                <dd className="font-semibold text-slate-900">
-                  {user.phone || (isTa ? 'சேர்க்கப்படவில்லை' : 'Not added')}
-                </dd>
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                <div>
+                  <dt className="flex items-center gap-1.5 text-xs text-slate-500">
+                    <Phone className="h-3.5 w-3.5" /> {isTa ? 'கைபேசி எண்' : 'Mobile Number'}
+                  </dt>
+                  <dd className="mt-0.5 whitespace-nowrap font-semibold text-slate-900">
+                    {user.phone || (isTa ? 'சேர்க்கப்படவில்லை' : 'Not added')}
+                  </dd>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEditing(true);
+                    setTimeout(() => phoneInputRef.current?.focus(), 60);
+                  }}
+                  className="shrink-0 whitespace-nowrap text-xs font-bold text-primary-600 hover:underline"
+                >
+                  {isTa ? 'எண் மாற்று' : 'Change Number'}
+                </button>
               </div>
               <div className="flex items-center justify-between">
                 <dt className="flex items-center gap-1.5 text-slate-500">
@@ -603,11 +793,30 @@ const CandidateProfilePage = () => {
                   {user.city || (isTa ? 'குறிப்பிடவில்லை' : 'Not specified')}
                 </dd>
               </div>
-              <div className="flex items-center justify-between">
-                <dt className="text-slate-500">{isTa ? 'முகவரி / பகுதி' : 'Address / Area'}</dt>
-                <dd className="font-medium text-slate-700">
+              <div className="flex items-center justify-between gap-2 pb-1">
+                <dt className="text-slate-500">{isTa ? 'உங்கள் இருப்பிடம்' : 'Your Location'}</dt>
+                <dd className="text-right font-medium text-slate-700">
                   {user.location || (isTa ? 'குறிப்பிடவில்லை' : 'Not specified')}
                 </dd>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={handleGetMyLocation}
+                  disabled={locating}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-primary-200 bg-primary-50/70 px-3 py-2 text-xs font-bold text-primary-700 hover:bg-primary-100 disabled:opacity-50"
+                >
+                  {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />}
+                  {isTa ? 'என் இருப்பிடம் பெறு' : 'Get My Location'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsEditing(true)}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  <MapPin className="h-3.5 w-3.5" />
+                  {isTa ? 'கைமுறையாக உள்ளிடு' : 'Enter Manually'}
+                </button>
               </div>
             </dl>
           )}
@@ -782,7 +991,24 @@ const CandidateProfilePage = () => {
             </div>
 
             <div>
-              <label className={labelClass}>Skills</label>
+              <label className={labelClass}>{isTa ? 'விரும்பும் வேலைப் பிரிவுகள்' : 'Preferred Job Title(s)'}</label>
+              <TagInput
+                tags={formData.preferredJobTitles}
+                onChange={(preferredJobTitles) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    preferredJobTitles,
+                    title: preferredJobTitles[0] || prev.title,
+                  }))
+                }
+                placeholder={isTa ? 'வேலைப் பிரிவு சேர்க்க (Enter)...' : 'Add preferred job title and press Enter...'}
+                maxTags={15}
+                suggestions={POPULAR_JOB_TITLES}
+              />
+            </div>
+
+            <div>
+              <label className={labelClass}>{isTa ? 'திறன்கள்' : 'Skills'}</label>
               <TagInput
                 tags={formData.skills}
                 onChange={(skills) => setFormData((prev) => ({ ...prev, skills }))}
@@ -908,7 +1134,31 @@ const CandidateProfilePage = () => {
             )}
 
             <div>
-              <p className="text-xs font-bold tracking-wider text-slate-500 uppercase">Skills</p>
+              <p className="text-xs font-bold tracking-wider text-slate-500 uppercase">
+                {isTa ? 'விரும்பும் வேலைப் பிரிவுகள்' : 'Preferred Job Title(s)'}
+              </p>
+              {(user.preferredJobTitles?.length > 0 || user.title) ? (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {(user.preferredJobTitles?.length > 0 ? user.preferredJobTitles : [decodeHtml(user.title)]).map((jt) => (
+                    <span
+                      key={jt}
+                      className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800"
+                    >
+                      {jt}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-1.5 text-sm text-slate-500">
+                  {isTa ? 'இன்னும் சேர்க்கப்படவில்லை.' : 'Not added yet. Click Edit Profile to set preferred roles.'}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <p className="text-xs font-bold tracking-wider text-slate-500 uppercase">
+                {isTa ? 'திறன்கள்' : 'Skills'}
+              </p>
               {user.skills?.length > 0 ? (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {user.skills.map((skill) => (
@@ -929,6 +1179,21 @@ const CandidateProfilePage = () => {
           </div>
         )}
       </section>
+      {/* Legal Disclaimer */}
+      <p className="px-2 text-center text-xs text-slate-500">
+        <strong className="text-slate-700">{isTa ? 'பொறுப்புத் துறப்பு: ' : 'Disclaimer: '}</strong>
+        {isTa
+          ? 'விவரங்களுடன் தொடர்வதன் மூலம் எங்கள் '
+          : 'By proceeding with the details, you agree to our '}
+        <Link to="/privacy-policy" className="font-semibold text-slate-900 underline">
+          {isTa ? 'விதிமுறைகள்' : 'Terms and Conditions'}
+        </Link>
+        {isTa ? ' மற்றும் ' : ' and '}
+        <Link to="/privacy-policy" className="font-semibold text-slate-900 underline">
+          {isTa ? 'தனியுரிமைக் கொள்கையை' : 'Privacy Policy'}
+        </Link>
+        {isTa ? ' ஏற்கிறீர்கள்.' : '.'}
+      </p>
     </form>
   );
 };

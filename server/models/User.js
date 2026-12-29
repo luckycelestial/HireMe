@@ -48,6 +48,19 @@ const userSchema = new mongoose.Schema(
       trim: true,
       maxlength: [20, 'Phone cannot exceed 20 characters'],
     },
+    gender: {
+      type: String,
+      enum: ['male', 'female', 'other'],
+    },
+    maritalStatus: {
+      type: String,
+      enum: ['single', 'married'],
+    },
+    age: {
+      type: Number,
+      min: [14, 'Age must be at least 14'],
+      max: [100, 'Age cannot exceed 100'],
+    },
     avatar: {
       type: String,
       default: '',
@@ -55,7 +68,11 @@ const userSchema = new mongoose.Schema(
     location: {
       type: String,
       trim: true,
-      maxlength: [100, 'Location cannot exceed 100 characters'],
+      maxlength: [160, 'Location cannot exceed 160 characters'],
+    },
+    coordinates: {
+      lat: Number,
+      lng: Number,
     },
     isActive: {
       type: Boolean,
@@ -83,6 +100,7 @@ const userSchema = new mongoose.Schema(
       maxlength: [2000, 'Bio cannot exceed 2000 characters'],
     },
     skills: [String],
+    preferredJobTitles: [String],
     experience: {
       type: String,
       enum: {

@@ -109,11 +109,26 @@ export const updateProfileValidator = [
     .trim()
     .isLength({ max: 20 }).withMessage('Phone cannot exceed 20 characters')
     .escape(),
+  body('gender')
+    .optional({ values: 'falsy' })
+    .isIn(['male', 'female', 'other']).withMessage('Gender must be male, female, or other'),
+  body('maritalStatus')
+    .optional({ values: 'falsy' })
+    .isIn(['single', 'married']).withMessage('Marital status must be single or married'),
+  body('age')
+    .optional({ values: 'falsy' })
+    .isInt({ min: 14, max: 100 }).withMessage('Age must be between 14 and 100')
+    .toInt(),
   body('location')
     .optional()
     .trim()
-    .isLength({ max: 100 }).withMessage('Location cannot exceed 100 characters')
-    .escape(),
+    .isLength({ max: 160 }).withMessage('Location cannot exceed 160 characters'),
+  body('coordinates.lat')
+    .optional()
+    .isFloat({ min: -90, max: 90 }).withMessage('Invalid latitude'),
+  body('coordinates.lng')
+    .optional()
+    .isFloat({ min: -180, max: 180 }).withMessage('Invalid longitude'),
   body('district')
     .optional({ values: 'falsy' })
     .trim()
@@ -124,7 +139,7 @@ export const updateProfileValidator = [
     .isLength({ max: 80 }).withMessage('City cannot exceed 80 characters'),
   body('qualification')
     .optional({ values: 'falsy' })
-    .isIn(['any', 'below-10th', '10th', '12th', 'iti', 'diploma', 'ug', 'pg', 'doctorate', 'other'])
+    .isIn(['any', 'below-10th', 'below_10th', '10th', '12th', 'iti', 'diploma', 'ug', 'pg', 'doctorate', 'other'])
     .withMessage('Invalid qualification value'),
   body('preferredLanguage')
     .optional()
@@ -146,6 +161,12 @@ export const updateProfileValidator = [
     .trim()
     .isLength({ max: 50 }).withMessage('Each skill cannot exceed 50 characters')
     .escape(),
+  body('preferredJobTitles')
+    .optional()
+    .isArray({ max: 15 }).withMessage('Preferred job titles cannot exceed 15 items'),
+  body('preferredJobTitles.*')
+    .trim()
+    .isLength({ min: 1, max: 80 }).withMessage('Each preferred job title must be 1-80 characters'),
   body('experience')
     .optional()
     .isIn(EXPERIENCE_LEVELS).withMessage(`Experience must be one of: ${EXPERIENCE_LEVELS.join(', ')}`),
