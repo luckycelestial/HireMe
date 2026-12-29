@@ -14,6 +14,8 @@ export interface RegisterPayload {
   password: string;
   role: 'candidate';
   location?: string;
+  district?: string;
+  qualification?: string;
 }
 
 export const authService = {
@@ -40,5 +42,15 @@ export const authService = {
   updateProfile: async (payload: Partial<User>) => {
     const res = await api.put('/auth/profile', payload);
     return res.data.data as { user: User };
+  },
+
+  forgotPassword: async (email: string) => {
+    const res = await api.post('/auth/forgot-password', { email });
+    return res.data as { success: boolean; message: string };
+  },
+
+  changePassword: async (currentPassword: string, newPassword: string) => {
+    const res = await api.put('/auth/change-password', { currentPassword, newPassword });
+    return res.data as { success: boolean; message: string };
   },
 };

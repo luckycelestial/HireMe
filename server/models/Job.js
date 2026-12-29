@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { TN_CATEGORY_VALUES, TN_QUALIFICATION_VALUES } from '../utils/tnData.js';
+import { TN_DISTRICT_COORDS, normalizeDistrictName } from '../utils/tnGeo.js';
 
 const jobSchema = new mongoose.Schema(
   {
@@ -93,6 +94,15 @@ const jobSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: 'Tamil Nadu',
+    },
+    coordinates: {
+      type: {
+        type: String,
+        enum: ['Point'],
+      },
+      coordinates: {
+        type: [Number], // [longitude, latitude]
+      },
     },
     category: {
       type: String,
@@ -249,10 +259,19 @@ jobSchema.index({ skills: 1 });
 jobSchema.index({ isFeatured: -1, createdAt: -1 });
 jobSchema.index({ approvalStatus: 1, isActive: 1, district: 1, category: 1, createdAt: -1 });
 jobSchema.index({ qualification: 1, isFresherFriendly: 1 });
+jobSchema.index({ coordinates: '2dsphere' });
 jobSchema.index({ title: 'text', description: 'text', skills: 'text' });
 
-// Pre-save hook — generate slug from title (Mongoose 9 compatible)
+// Pre-save hook — generate slug from title & auto-populate district coordinates
 jobSchema.pre('save', async function () {
+  if (!this.coordinates?.coordinates?.length) {
+    const dist = normalizeDistrictName(this.district || this.location);
+    const coords = dist ? TN_DISTRICT_COORDS[dist] : null;
+    if (coords) {
+      this.coordinates = { type: 'Point', coordinates: [coords[1], coords[0]] };
+    }
+  }
+
   if (!this.isModified('title')) return;
 
   const baseSlug = this.title

@@ -10,7 +10,7 @@ const INDUSTRIES = [
   'technology', 'finance', 'healthcare', 'education', 'marketing',
   'retail', 'manufacturing', 'consulting', 'media', 'other',
 ];
-const SORT_OPTIONS = ['newest', 'oldest', 'salary-high', 'salary-low', 'deadline', 'most-applied', 'most-viewed'];
+const SORT_OPTIONS = ['nearest', 'newest', 'oldest', 'salary-high', 'salary-low', 'deadline', 'most-applied', 'most-viewed'];
 
 export const createJobValidator = [
   body('title')

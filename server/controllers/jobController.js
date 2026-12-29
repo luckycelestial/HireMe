@@ -8,6 +8,7 @@ import escapeRegex from '../utils/escapeRegex.js';
 import createNotification from '../utils/createNotification.js';
 import { expandLocationTerms } from '../utils/tnData.js';
 import { getJobBloomFilter, invalidateJobBloomFilter } from '../utils/bloomFilter.js';
+import { buildDistrictHopMap, normalizeDistrictName, scoreJobProximity } from '../utils/tnGeo.js';
 
 const JOB_WRITABLE_FIELDS = [
   'title',
@@ -347,7 +348,52 @@ export const getAllJobs = async (req, res, next) => {
       if (threshold) filter.createdAt = { $gte: threshold };
     }
 
-    // Sort — validate against allowed list, default to newest
+    // Sort — validate against allowed list, default to newest (nearest uses geo + BFS hop)
+    const isNearestRequested = req.query.sort === 'nearest';
+    const originDistrict = normalizeDistrictName(req.query.originDistrict);
+    const originCity = typeof req.query.originCity === 'string' ? req.query.originCity.trim() : '';
+    const lat = req.query.lat !== undefined ? Number(req.query.lat) : NaN;
+    const lng = req.query.lng !== undefined ? Number(req.query.lng) : NaN;
+    const useNearest =
+      isNearestRequested && (Boolean(originDistrict) || (Number.isFinite(lat) && Number.isFinite(lng)));
+
+    if (useNearest) {
+      const hopMap = buildDistrictHopMap(originDistrict);
+      const allMatched = await Job.find(filter)
+        .populate('company', COMPANY_POPULATE_FIELDS)
+        .sort({ isFeatured: -1, createdAt: -1 })
+        .lean();
+
+      const scored = allMatched.map((job) => ({
+        job,
+        ...scoreJobProximity(job, { originDistrict, originCity, lat, lng, hopMap }),
+      }));
+
+      scored.sort((a, b) => {
+        if (a.hopRank !== b.hopRank) return a.hopRank - b.hopRank;
+        if (a.distanceKm != null && b.distanceKm != null && a.distanceKm !== b.distanceKm) {
+          return a.distanceKm - b.distanceKm;
+        }
+        return new Date(b.job.createdAt) - new Date(a.job.createdAt);
+      });
+
+      const total = scored.length;
+      const totalPages = Math.ceil(total / limit);
+      const paged = scored.slice(skip, skip + limit).map(({ job, distanceKm }) => ({
+        ...job,
+        ...(distanceKm != null ? { distanceKm } : {}),
+      }));
+
+      return sendPaginated(res, paged, {
+        page,
+        totalPages,
+        total,
+        limit,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      });
+    }
+
     const sortKey = SORT_OPTIONS[req.query.sort] ? req.query.sort : 'newest';
     const sortOption = SORT_OPTIONS[sortKey];
 

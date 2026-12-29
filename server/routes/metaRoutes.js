@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import Location from '../models/Location.js';
 import { TN_DISTRICTS, TN_JOB_CATEGORIES, TN_QUALIFICATIONS } from '../utils/tnData.js';
+import { TN_DISTRICT_COORDS } from '../utils/tnGeo.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 
 const router = Router();
@@ -12,21 +13,25 @@ async function ensureLocationsSeeded() {
   const count = await Location.countDocuments();
   if (count >= TN_DISTRICTS.length) return;
 
-  const ops = TN_DISTRICTS.map((d, idx) => ({
-    updateOne: {
-      filter: { name: d.name },
-      update: {
-        $set: {
-          name: d.name,
-          nameTa: d.nameTa,
-          state: 'Tamil Nadu',
-          cities: d.cities,
-          order: idx + 1,
+  const ops = TN_DISTRICTS.map((d, idx) => {
+    const coords = TN_DISTRICT_COORDS[d.name];
+    return {
+      updateOne: {
+        filter: { name: d.name },
+        update: {
+          $set: {
+            name: d.name,
+            nameTa: d.nameTa,
+            state: 'Tamil Nadu',
+            cities: d.cities,
+            ...(coords ? { coordinates: { type: 'Point', coordinates: [coords[1], coords[0]] } } : {}),
+            order: idx + 1,
+          },
         },
+        upsert: true,
       },
-      upsert: true,
-    },
-  }));
+    };
+  });
   await Location.bulkWrite(ops);
 }
 

@@ -30,6 +30,15 @@ function resolveAvatarUrl(raw?: string): string | undefined {
   return `${apiOrigin}${raw.startsWith('/') ? '' : '/'}${raw}`;
 }
 
+const QUAL_OPTIONS = [
+  { value: 'below_10th', label: 'Below 10th' },
+  { value: '10th', label: '10th Pass' },
+  { value: '12th', label: '12th Pass' },
+  { value: 'iti', label: 'ITI' },
+  { value: 'diploma', label: 'Diploma' },
+  { value: 'ug', label: 'Graduate' },
+];
+
 export default function ProfileScreen() {
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
@@ -46,6 +55,7 @@ export default function ProfileScreen() {
   const [phone, setPhone] = useState(user?.phone || '');
   const [location, setLocation] = useState(user?.location || '');
   const [title, setTitle] = useState(user?.title || '');
+  const [qualification, setQualification] = useState(user?.qualification || '');
   const [saving, setSaving] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
@@ -55,6 +65,7 @@ export default function ProfileScreen() {
     setPhone(user?.phone || '');
     setLocation(user?.location || '');
     setTitle(user?.title || '');
+    setQualification(user?.qualification || '');
     setEditOpen(true);
   };
 
@@ -66,7 +77,9 @@ export default function ProfileScreen() {
         lastName: lastName.trim(),
         phone: phone.trim(),
         location: location.trim(),
+        district: location.trim() ? location.trim().split(',')[0].trim() : undefined,
         title: title.trim(),
+        ...(qualification ? { qualification } : {}),
       });
       setUser(updated);
       setEditOpen(false);
@@ -291,6 +304,37 @@ export default function ProfileScreen() {
                 placeholderTextColor={COLORS.textMuted}
               />
 
+              <Text style={styles.label}>Qualification</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
+                {QUAL_OPTIONS.map((q) => {
+                  const active = qualification === q.value;
+                  return (
+                    <Pressable
+                      key={q.value}
+                      onPress={() => setQualification(active ? '' : q.value)}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: 999,
+                        borderWidth: 1,
+                        borderColor: active ? COLORS.primary : '#CBD5E1',
+                        backgroundColor: active ? COLORS.primaryLight : '#F8FAFC',
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 12,
+                          fontWeight: '600',
+                          color: active ? COLORS.primary : '#334155',
+                        }}
+                      >
+                        {q.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
               <Pressable
                 style={[styles.saveBtn, saving && { opacity: 0.6 }]}
                 onPress={handleSave}
@@ -315,7 +359,7 @@ const styles = StyleSheet.create({
     padding: SPACING.lg,
     gap: 14,
     backgroundColor: '#F8FAFC',
-    paddingBottom: 32,
+    paddingBottom: 96,
   },
   card: {
     backgroundColor: '#FFFFFF',

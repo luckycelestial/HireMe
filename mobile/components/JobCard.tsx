@@ -154,19 +154,17 @@ export function JobCard({
         </Pressable>
 
         <View style={[styles.specCol, styles.specColBorder]}>
-          <Ionicons name={genderInfo.icon} size={20} color={genderInfo.color} />
+          <Ionicons name={genderInfo.icon} size={19} color={genderInfo.color} />
           <Text style={styles.specValue} numberOfLines={2}>
             {genderInfo.label}
           </Text>
-          <Text style={styles.specLabel}>Gender</Text>
         </View>
 
         <View style={[styles.specCol, styles.specColBorder]}>
-          <Ionicons name="school-outline" size={20} color="#4F46E5" />
+          <Ionicons name="school-outline" size={19} color="#4F46E5" />
           <Text style={styles.specValue} numberOfLines={2}>
             {qualLabel}
           </Text>
-          <Text style={styles.specLabel}>Qual.</Text>
         </View>
       </View>
     </Pressable>
@@ -275,24 +273,25 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#F1F5F9',
     overflow: 'hidden',
   },
   specCol: {
     flex: 1,
     alignItems: 'center',
+    justifyContent: 'center',
     paddingVertical: 10,
     paddingHorizontal: 6,
     gap: 4,
   },
   specColBorder: {
     borderLeftWidth: 1,
-    borderLeftColor: '#E2E8F0',
+    borderLeftColor: '#F1F5F9',
   },
   specValue: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#1E293B',
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#334155',
     textAlign: 'center',
   },
   specLabel: {

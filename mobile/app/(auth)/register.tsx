@@ -18,12 +18,23 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { COLORS, SPACING, TOUCH_MIN } from '../../constants/theme';
 import { authService } from '../../services/auth.service';
 import { useAuthStore } from '../../store/auth.store';
+import { resolveLocationAlias, TN_FALLBACK_DISTRICTS } from '../../utils/locationAliases';
+
+const QUAL_CHOICES = [
+  { value: 'below_10th', label: 'Below 10th' },
+  { value: '10th', label: '10th Pass' },
+  { value: '12th', label: '12th Pass' },
+  { value: 'iti', label: 'ITI' },
+  { value: 'diploma', label: 'Diploma' },
+  { value: 'ug', label: 'Graduate' },
+];
 
 const registerSchema = z.object({
   firstName: z.string().min(2, 'First name must be at least 2 characters'),
   lastName: z.string().min(2, 'Last name must be at least 2 characters'),
   email: z.string().email('Enter a valid email address'),
-  location: z.string().optional(),
+  location: z.string().min(2, 'Please enter or pick your Tamil Nadu district'),
+  qualification: z.string().optional(),
   password: z
     .string()
     .min(6, 'Password must be at least 6 characters')
@@ -43,15 +54,18 @@ export default function RegisterScreen() {
     formState: { errors },
   } = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { firstName: '', lastName: '', email: '', location: '', password: '' },
+    defaultValues: { firstName: '', lastName: '', email: '', location: '', qualification: '10th', password: '' },
   });
 
   const onSubmit = async (values: RegisterForm) => {
     setServerError(null);
     setLoading(true);
     try {
+      const resolvedDistrict = resolveLocationAlias(values.location);
       const data = await authService.register({
         ...values,
+        location: resolvedDistrict,
+        district: resolvedDistrict,
         role: 'candidate',
       });
       await setSession(data.user, data.accessToken, data.refreshToken);
@@ -144,19 +158,94 @@ export default function RegisterScreen() {
           </View>
 
           <View style={styles.field}>
-            <Text style={styles.label}>City / District (Optional)</Text>
+            <Text style={styles.label}>District / City (Tamil Nadu)</Text>
             <Controller
               control={control}
               name="location"
               render={({ field: { onChange, onBlur, value } }) => (
-                <TextInput
-                  style={styles.input}
-                  placeholder="e.g. Madurai, Chennai, Coimbatore"
-                  placeholderTextColor={COLORS.textMuted}
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  value={value}
-                />
+                <>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. Chennai, Coimbatore, Tiruchengode"
+                    placeholderTextColor={COLORS.textMuted}
+                    onBlur={onBlur}
+                    onChangeText={onChange}
+                    value={value}
+                  />
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: 6, paddingTop: 6 }}
+                  >
+                    {TN_FALLBACK_DISTRICTS.slice(0, 10).map((d) => {
+                      const active = value?.toLowerCase() === d.toLowerCase();
+                      return (
+                        <Pressable
+                          key={d}
+                          onPress={() => onChange(d)}
+                          style={{
+                            paddingHorizontal: 10,
+                            paddingVertical: 5,
+                            borderRadius: 999,
+                            borderWidth: 1,
+                            borderColor: active ? COLORS.primary : COLORS.border,
+                            backgroundColor: active ? COLORS.primaryLight : COLORS.surface,
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontSize: 12,
+                              fontWeight: '600',
+                              color: active ? COLORS.primary : COLORS.textSecondary,
+                            }}
+                          >
+                            {d}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
+                </>
+              )}
+            />
+            {errors.location && <Text style={styles.fieldError}>{errors.location.message}</Text>}
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Qualification</Text>
+            <Controller
+              control={control}
+              name="qualification"
+              render={({ field: { onChange, value } }) => (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {QUAL_CHOICES.map((q) => {
+                    const active = value === q.value;
+                    return (
+                      <Pressable
+                        key={q.value}
+                        onPress={() => onChange(q.value)}
+                        style={{
+                          paddingHorizontal: 10,
+                          paddingVertical: 6,
+                          borderRadius: 999,
+                          borderWidth: 1,
+                          borderColor: active ? COLORS.primary : COLORS.border,
+                          backgroundColor: active ? COLORS.primaryLight : COLORS.surface,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 12,
+                            fontWeight: '600',
+                            color: active ? COLORS.primary : COLORS.textSecondary,
+                          }}
+                        >
+                          {q.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               )}
             />
           </View>

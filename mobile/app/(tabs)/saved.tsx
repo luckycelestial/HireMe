@@ -68,5 +68,5 @@ export default function SavedScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-  list: { padding: SPACING.lg, paddingBottom: 32 },
+  list: { padding: SPACING.lg, paddingBottom: 96 },
 });

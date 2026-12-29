@@ -109,7 +109,7 @@ const swaggerDefinition = {
           responsibilities: { type: 'string' },
           benefits: { type: 'string' },
           company: { $ref: '#/components/schemas/User' },
-          location: { type: 'string', example: 'Istanbul, Turkey' },
+          location: { type: 'string', example: 'Chennai, Tamil Nadu' },
           type: { type: 'string', enum: ['full-time', 'part-time', 'remote', 'contract', 'internship', 'hybrid'] },
           salary: {
             type: 'object',

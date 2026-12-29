@@ -54,6 +54,7 @@ export function EmptyView({
 const styles = StyleSheet.create({
   center: {
     flex: 1,
+    backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
     padding: SPACING.xl,

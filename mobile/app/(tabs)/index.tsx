@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Image,
+  Keyboard,
   Modal,
   Pressable,
   RefreshControl,
@@ -23,6 +24,31 @@ import { getKeywordSuggestions, resolveLocationAlias } from '../../utils/locatio
 import { JobCard } from '../../components/JobCard';
 import { EmptyView, ErrorView, LoadingView } from '../../components/StateView';
 
+type SortKey = 'nearest' | 'newest' | 'salary-high' | 'salary-low' | 'most-applied';
+
+const SORT_ITEMS: Array<{ value: SortKey; label: string }> = [
+  { value: 'nearest', label: 'Nearest First' },
+  { value: 'newest', label: 'Newest First' },
+  { value: 'salary-high', label: 'Salary: High to Low' },
+  { value: 'salary-low', label: 'Salary: Low to High' },
+  { value: 'most-applied', label: 'Most Applied' },
+];
+
+const QUAL_OPTIONS = [
+  { value: 'below_10th', label: 'Below 10th' },
+  { value: '10th', label: '10th Pass' },
+  { value: '12th', label: '12th Pass' },
+  { value: 'iti', label: 'ITI' },
+  { value: 'diploma', label: 'Diploma' },
+  { value: 'ug', label: 'Graduate' },
+];
+
+const JOB_TYPE_OPTIONS = [
+  { value: 'full-time', label: 'Full Time' },
+  { value: 'part-time', label: 'Part Time' },
+  { value: 'contract', label: 'Contract' },
+];
+
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -35,13 +61,18 @@ export default function HomeScreen() {
   const [selectedDistrict, setSelectedDistrict] = useState('');
   const [selectedCity, setSelectedCity] = useState('');
   const [districtFilterQuery, setDistrictFilterQuery] = useState('');
+  const [selectedQualification, setSelectedQualification] = useState('');
+  const [selectedJobType, setSelectedJobType] = useState('');
   const [fresherOnly, setFresherOnly] = useState(false);
   const [urgentOnly, setUrgentOnly] = useState(false);
   const [walkInOnly, setWalkInOnly] = useState(false);
   const [womenOnly, setWomenOnly] = useState(false);
-  const [sortBy, setSortBy] = useState<'newest' | 'salary_desc'>('newest');
+  const [sortBy, setSortBy] = useState<SortKey>('nearest');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [filterModalOpen, setFilterModalOpen] = useState(false);
+  const [sortModalOpen, setSortModalOpen] = useState(false);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const searchHeaderY = useRef(0);
 
   const locationsQuery = useQuery({
     queryKey: ['meta-locations'],
@@ -54,6 +85,8 @@ export default function HomeScreen() {
       appliedSearch,
       selectedDistrict,
       selectedCity,
+      selectedQualification,
+      selectedJobType,
       fresherOnly,
       urgentOnly,
       walkInOnly,
@@ -64,9 +97,14 @@ export default function HomeScreen() {
       jobService.getJobs({
         limit: 20,
         sort: sortBy,
+        ...(sortBy === 'nearest' && (user?.district || user?.location)
+          ? { originDistrict: user.district || user.location?.split(',')[0].trim() }
+          : {}),
         ...(appliedSearch ? { search: appliedSearch } : {}),
         ...(selectedDistrict ? { district: selectedDistrict } : {}),
         ...(selectedCity ? { city: selectedCity } : {}),
+        ...(selectedQualification ? { qualification: selectedQualification } : {}),
+        ...(selectedJobType ? { type: selectedJobType } : {}),
         ...(fresherOnly ? { fresher: 'true' } : {}),
         ...(urgentOnly ? { urgent: 'true' } : {}),
         ...(walkInOnly ? { walkIn: 'true' } : {}),
@@ -94,6 +132,8 @@ export default function HomeScreen() {
   const activeFilterCount =
     (selectedDistrict ? 1 : 0) +
     (selectedCity ? 1 : 0) +
+    (selectedQualification ? 1 : 0) +
+    (selectedJobType ? 1 : 0) +
     (fresherOnly ? 1 : 0) +
     (urgentOnly ? 1 : 0) +
     (walkInOnly ? 1 : 0) +
@@ -129,6 +169,8 @@ export default function HomeScreen() {
   const clearAllFilters = () => {
     setSelectedDistrict('');
     setSelectedCity('');
+    setSelectedQualification('');
+    setSelectedJobType('');
     setDistrictFilterQuery('');
     setFresherOnly(false);
     setUrgentOnly(false);
@@ -152,6 +194,7 @@ export default function HomeScreen() {
   return (
     <View style={styles.root}>
       <ScrollView
+        ref={scrollRef}
         stickyHeaderIndices={[1]}
         refreshControl={
           <RefreshControl
@@ -205,7 +248,12 @@ export default function HomeScreen() {
         </LinearGradient>
 
         {/* 2. Overlapping White Sheet Header + Unified Sticky Search / Filter / Sort Box */}
-        <View style={[styles.stickySheetHeader, { paddingTop: Math.max(insets.top + 10, 18) }]}>
+        <View
+          style={[styles.stickySheetHeader, { paddingTop: Math.max(insets.top + 10, 18) }]}
+          onLayout={(e) => {
+            searchHeaderY.current = e.nativeEvent.layout.y;
+          }}
+        >
           <View style={styles.discoveryBox}>
             {/* Search Row */}
             <View style={styles.searchRow}>
@@ -220,7 +268,15 @@ export default function HomeScreen() {
                   setShowSuggestions(true);
                   if (!val.trim()) setAppliedSearch('');
                 }}
-                onFocus={() => setShowSuggestions(true)}
+                onFocus={() => {
+                  setShowSuggestions(true);
+                  if (searchHeaderY.current > 0) {
+                    scrollRef.current?.scrollTo({
+                      y: searchHeaderY.current,
+                      animated: true,
+                    });
+                  }
+                }}
                 onSubmitEditing={handleSearchSubmit}
                 returnKeyType="search"
               />
@@ -281,10 +337,25 @@ export default function HomeScreen() {
             <View style={styles.splitRow}>
               <Pressable
                 style={[styles.splitHalf, styles.splitDivider]}
-                onPress={() => setFilterModalOpen(true)}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setShowSuggestions(false);
+                  setFilterModalOpen(true);
+                }}
               >
-                <Ionicons name="options-outline" size={16} color="#475569" />
-                <Text style={styles.splitText}>{t('filters')}</Text>
+                <Ionicons
+                  name="options-outline"
+                  size={16}
+                  color={activeFilterCount > 0 ? '#2563EB' : '#475569'}
+                />
+                <Text
+                  style={[
+                    styles.splitText,
+                    activeFilterCount > 0 && { color: '#2563EB', fontWeight: '700' },
+                  ]}
+                >
+                  {t('filters')}
+                </Text>
                 {activeFilterCount > 0 && (
                   <View style={styles.countBadge}>
                     <Text style={styles.countBadgeText}>{activeFilterCount}</Text>
@@ -294,17 +365,114 @@ export default function HomeScreen() {
 
               <Pressable
                 style={styles.splitHalf}
-                onPress={() =>
-                  setSortBy((prev) => (prev === 'newest' ? 'salary_desc' : 'newest'))
-                }
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setShowSuggestions(false);
+                  setSortModalOpen(true);
+                }}
               >
                 <Ionicons name="swap-vertical-outline" size={16} color="#475569" />
                 <Text style={styles.splitText} numberOfLines={1}>
-                  {sortBy === 'newest' ? t('sortNewest') : t('sortSalary')}
+                  {SORT_ITEMS.find((s) => s.value === sortBy)?.label || t('sortNewest')}
                 </Text>
+                <Ionicons name="chevron-down" size={14} color="#94A3B8" />
               </Pressable>
             </View>
           </View>
+
+          {/* Personalized Quick Strip below SFS: Ulloor Velai, Thaguntha Velai, Walk-in, Fresher */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.quickStrip}
+          >
+            {(() => {
+              const userDist =
+                user?.district ||
+                (user?.location ? user.location.split(',')[0].trim() : '');
+              const isUlloorActive = Boolean(userDist && selectedDistrict === userDist);
+              const userQual = user?.qualification;
+              const isThagunthaActive = Boolean(
+                userQual ? selectedQualification === userQual : fresherOnly && !selectedDistrict
+              );
+              return (
+                <>
+                  <Pressable
+                    style={[styles.quickPill, isUlloorActive && styles.quickPillActive]}
+                    onPress={() => {
+                      if (!userDist) {
+                        setFilterModalOpen(true);
+                        return;
+                      }
+                      setSelectedCity('');
+                      setSelectedDistrict(isUlloorActive ? '' : userDist);
+                    }}
+                  >
+                    <Ionicons
+                      name="location-outline"
+                      size={14}
+                      color={isUlloorActive ? '#FFFFFF' : '#2563EB'}
+                    />
+                    <Text style={[styles.quickPillText, isUlloorActive && styles.quickPillTextActive]}>
+                      {language === 'ta'
+                        ? `உள்ளூர் வேலை${userDist ? ` · ${userDist}` : ''}`
+                        : `Ulloor Velai${userDist ? ` · ${userDist}` : ''}`}
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    style={[styles.quickPill, isThagunthaActive && styles.quickPillActive]}
+                    onPress={() => {
+                      if (userQual) {
+                        setSelectedQualification(isThagunthaActive ? '' : userQual);
+                      } else {
+                        setFresherOnly((v) => !v);
+                      }
+                    }}
+                  >
+                    <Ionicons
+                      name="sparkles-outline"
+                      size={14}
+                      color={isThagunthaActive ? '#FFFFFF' : '#059669'}
+                    />
+                    <Text
+                      style={[styles.quickPillText, isThagunthaActive && styles.quickPillTextActive]}
+                    >
+                      {language === 'ta' ? 'தகுந்த வேலை' : 'Thaguntha Velai'}
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    style={[styles.quickPill, walkInOnly && styles.quickPillActive]}
+                    onPress={() => setWalkInOnly((v) => !v)}
+                  >
+                    <Ionicons
+                      name="walk-outline"
+                      size={14}
+                      color={walkInOnly ? '#FFFFFF' : '#D97706'}
+                    />
+                    <Text style={[styles.quickPillText, walkInOnly && styles.quickPillTextActive]}>
+                      {t('walkIn')}
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    style={[styles.quickPill, fresherOnly && styles.quickPillActive]}
+                    onPress={() => setFresherOnly((v) => !v)}
+                  >
+                    <Ionicons
+                      name="ribbon-outline"
+                      size={14}
+                      color={fresherOnly ? '#FFFFFF' : '#059669'}
+                    />
+                    <Text style={[styles.quickPillText, fresherOnly && styles.quickPillTextActive]}>
+                      {t('fresherOnly')}
+                    </Text>
+                  </Pressable>
+                </>
+              );
+            })()}
+          </ScrollView>
         </View>
 
         {/* 3. Job Feed Body */}
@@ -349,8 +517,8 @@ export default function HomeScreen() {
         transparent
         onRequestClose={() => setFilterModalOpen(false)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalSheet}>
+        <Pressable style={styles.modalOverlay} onPress={() => setFilterModalOpen(false)}>
+          <Pressable style={styles.modalSheet} onPress={(e) => e.stopPropagation()}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{t('filters')}</Text>
               <Pressable onPress={() => setFilterModalOpen(false)} hitSlop={10}>
@@ -358,7 +526,7 @@ export default function HomeScreen() {
               </Pressable>
             </View>
 
-            <ScrollView contentContainerStyle={styles.modalBody}>
+            <ScrollView contentContainerStyle={styles.modalBody} keyboardShouldPersistTaps="handled">
               <Text style={styles.filterGroupTitle}>Quick Filters</Text>
               <View style={styles.chipWrap}>
                 {[
@@ -377,6 +545,42 @@ export default function HomeScreen() {
                     </Text>
                   </Pressable>
                 ))}
+              </View>
+
+              <Text style={styles.filterGroupTitle}>Qualification</Text>
+              <View style={styles.chipWrap}>
+                {QUAL_OPTIONS.map((q) => {
+                  const active = selectedQualification === q.value;
+                  return (
+                    <Pressable
+                      key={q.value}
+                      style={[styles.filterChip, active && styles.filterChipActive]}
+                      onPress={() => setSelectedQualification(active ? '' : q.value)}
+                    >
+                      <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
+                        {q.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <Text style={styles.filterGroupTitle}>Job Type</Text>
+              <View style={styles.chipWrap}>
+                {JOB_TYPE_OPTIONS.map((jt) => {
+                  const active = selectedJobType === jt.value;
+                  return (
+                    <Pressable
+                      key={jt.value}
+                      style={[styles.filterChip, active && styles.filterChipActive]}
+                      onPress={() => setSelectedJobType(active ? '' : jt.value)}
+                    >
+                      <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
+                        {jt.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
               </View>
 
               {allDistricts.length > 0 && (
@@ -422,8 +626,47 @@ export default function HomeScreen() {
                 <Text style={styles.applyBtnText}>Show Jobs</Text>
               </Pressable>
             </View>
-          </View>
-        </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Sort Picker Modal */}
+      <Modal
+        visible={sortModalOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setSortModalOpen(false)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setSortModalOpen(false)}>
+          <Pressable style={styles.sortSheet} onPress={(e) => e.stopPropagation()}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Sort Jobs</Text>
+              <Pressable onPress={() => setSortModalOpen(false)} hitSlop={10}>
+                <Ionicons name="close" size={24} color="#475569" />
+              </Pressable>
+            </View>
+            <View style={styles.sortList}>
+              {SORT_ITEMS.map((item) => {
+                const active = sortBy === item.value;
+                return (
+                  <Pressable
+                    key={item.value}
+                    style={[styles.sortOptionRow, active && styles.sortOptionRowActive]}
+                    onPress={() => {
+                      setSortBy(item.value);
+                      setSortModalOpen(false);
+                    }}
+                  >
+                    <Text style={[styles.sortOptionText, active && styles.sortOptionTextActive]}>
+                      {item.label}
+                    </Text>
+                    {active && <Ionicons name="checkmark-circle" size={20} color="#2563EB" />}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Pressable>
+        </Pressable>
       </Modal>
     </View>
   );
@@ -556,9 +799,37 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
   },
   countBadgeText: { fontSize: 10, fontWeight: '800', color: '#FFFFFF' },
+  quickStrip: {
+    gap: 8,
+    paddingTop: 10,
+    paddingBottom: 2,
+  },
+  quickPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 34,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  quickPillActive: {
+    backgroundColor: '#0F172A',
+    borderColor: '#0F172A',
+  },
+  quickPillText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#334155',
+  },
+  quickPillTextActive: {
+    color: '#FFFFFF',
+  },
   feedBody: {
     paddingHorizontal: 16,
-    paddingBottom: 28,
+    paddingBottom: 96,
   },
   countLabel: {
     fontSize: 12,
@@ -641,4 +912,38 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   applyBtnText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
+  sortSheet: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingBottom: 28,
+  },
+  sortList: {
+    padding: 16,
+    gap: 8,
+  },
+  sortOptionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderRadius: 14,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  sortOptionRowActive: {
+    backgroundColor: '#EFF6FF',
+    borderColor: '#93C5FD',
+  },
+  sortOptionText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#334155',
+  },
+  sortOptionTextActive: {
+    color: '#1D4ED8',
+    fontWeight: '700',
+  },
 });

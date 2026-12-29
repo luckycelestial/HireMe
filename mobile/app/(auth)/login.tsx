@@ -125,6 +125,16 @@ export default function LoginScreen() {
             {errors.password && <Text style={styles.fieldError}>{errors.password.message}</Text>}
           </View>
 
+          <View style={{ alignItems: 'flex-end', marginTop: -4 }}>
+            <Link href="/(auth)/forgot-password" asChild>
+              <Pressable hitSlop={8}>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: COLORS.primary }}>
+                  Forgot Password?
+                </Text>
+              </Pressable>
+            </Link>
+          </View>
+
           <Pressable
             style={[styles.primaryBtn, loading && styles.disabledBtn]}
             onPress={() => handleSubmit(performLogin)()}

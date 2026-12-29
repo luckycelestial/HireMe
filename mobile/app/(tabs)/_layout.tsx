@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -44,18 +44,19 @@ function CurvedTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProp
 
   const w = Math.max(width, 320);
   const center = w / 2;
-  const notchHalf = 48;
-  const notchDepth = 36;
+  const rCut = 35;
+  const shoulder = 10;
 
-  // Smooth concave cradle path with breathing room around the floating button
+  // Full-width bottom bar with concentric semicircular cutout for the floating Profile button
   const pathData = [
-    `M 0 16`,
-    `Q 0 0 16 0`,
-    `L ${center - notchHalf - 14} 0`,
-    `C ${center - notchHalf + 2} 0, ${center - notchHalf + 10} ${notchDepth}, ${center} ${notchDepth}`,
-    `C ${center + notchHalf - 10} ${notchDepth}, ${center + notchHalf - 2} 0, ${center + notchHalf + 14} 0`,
-    `L ${w - 16} 0`,
-    `Q ${w} 0 ${w} 16`,
+    `M 0 14`,
+    `Q 0 0 14 0`,
+    `L ${center - rCut - shoulder} 0`,
+    `Q ${center - rCut} 0 ${center - rCut + 2} 8`,
+    `A ${rCut} ${rCut} 0 0 0 ${center + rCut - 2} 8`,
+    `Q ${center + rCut} 0 ${center + rCut + shoulder} 0`,
+    `L ${w - 14} 0`,
+    `Q ${w} 0 ${w} 14`,
     `L ${w} ${totalHeight}`,
     `L 0 ${totalHeight}`,
     `Z`,
@@ -71,7 +72,7 @@ function CurvedTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProp
         style={styles.svgBg}
         pointerEvents="none"
       >
-        <Path d={pathData} fill="#FFFFFF" stroke="#E2E8F0" strokeWidth={1} />
+        <Path d={pathData} fill="#FFFFFF" stroke="#EEF2F6" strokeWidth={1} />
       </Svg>
 
       <View style={[styles.row, { paddingBottom: bottomPad }]}>
@@ -146,6 +147,7 @@ export default function TabsLayout() {
     <Tabs
       tabBar={(props) => <CurvedTabBar {...props} />}
       screenOptions={{
+        sceneStyle: { backgroundColor: '#F8FAFC' },
         headerStyle: { backgroundColor: COLORS.surface },
         headerTitleStyle: { fontWeight: '700', color: COLORS.text },
       }}
@@ -162,21 +164,12 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   barWrapper: {
-    position: 'relative',
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: 'transparent',
     overflow: 'visible',
-    ...Platform.select({
-      web: {
-        boxShadow: '0 -6px 24px rgba(15, 23, 42, 0.06)',
-      },
-      default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: -4 },
-        shadowOpacity: 0.06,
-        shadowRadius: 12,
-        elevation: 10,
-      },
-    }),
   },
   svgBg: {
     position: 'absolute',
@@ -211,16 +204,16 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
   },
   centerFab: {
-    marginTop: -40,
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    marginTop: -35,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
     backgroundColor: '#2563EB',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#2563EB',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.45,
+    shadowOpacity: 0.42,
     shadowRadius: 14,
     elevation: 10,
   },

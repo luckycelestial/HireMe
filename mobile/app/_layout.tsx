@@ -42,6 +42,14 @@ function RootNavigationGuard() {
           headerBackTitle: 'Back',
         }}
       />
+      <Stack.Screen
+        name="notifications"
+        options={{
+          headerShown: true,
+          title: 'Notifications',
+          headerBackTitle: 'Back',
+        }}
+      />
     </Stack>
   );
 }

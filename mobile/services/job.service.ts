@@ -16,6 +16,8 @@ export interface JobQueryParams {
   type?: string;
   featured?: string;
   sort?: string;
+  originDistrict?: string;
+  originCity?: string;
 }
 
 export const jobService = {
