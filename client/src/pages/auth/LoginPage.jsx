@@ -47,6 +47,10 @@ const LoginPage = () => {
     new URLSearchParams(location.search).get('mode') === 'employer' ? 'employer' : 'candidate',
   );
   const [waLoading, setWaLoading] = useState(false);
+  const [pendingNameAuth, setPendingNameAuth] = useState(null);
+  const [fullNameInput, setFullNameInput] = useState('');
+  const [companyNameInput, setCompanyNameInput] = useState('');
+  const [savingName, setSavingName] = useState(false);
   const pollRef = useRef(null);
 
   const stopWaPolling = () => {
@@ -78,14 +82,26 @@ const LoginPage = () => {
             if (data?.status === 'authenticated' && data?.accessToken && data?.user) {
               stopWaPolling();
               setWaSession(null);
-              completeSession(data.user, data.accessToken, data.refreshToken);
-              toast.success(
-                isTa ? 'வாட்ஸ்அப் மூலம் உள்நுழைந்தீர்கள்!' : 'Signed in via WhatsApp!'
-              );
-              const nextPath = data.isNewUser
-                ? '/settings/profile'
-                : location.state?.from?.pathname || DASHBOARD_ROUTES[data.user.role] || '/';
-              navigate(nextPath, { replace: true });
+              const needsName =
+                data.isNewUser ||
+                (data.user.firstName === 'HireMe' && data.user.lastName === 'User');
+              if (needsName) {
+                localStorage.setItem('jb_access_token', data.accessToken);
+                localStorage.setItem('jb_refresh_token', data.refreshToken);
+                setPendingNameAuth({
+                  user: data.user,
+                  accessToken: data.accessToken,
+                  refreshToken: data.refreshToken,
+                });
+              } else {
+                completeSession(data.user, data.accessToken, data.refreshToken);
+                toast.success(
+                  isTa ? 'வாட்ஸ்அப் மூலம் உள்நுழைந்தீர்கள்!' : 'Signed in via WhatsApp!'
+                );
+                const nextPath =
+                  location.state?.from?.pathname || DASHBOARD_ROUTES[data.user.role] || '/';
+                navigate(nextPath, { replace: true });
+              }
             } else if (data?.status === 'expired' || data?.status === 'consumed') {
               stopWaPolling();
               toast.error(
@@ -155,6 +171,40 @@ const LoginPage = () => {
     };
     setFormData(credentials);
     await performLogin(credentials);
+  };
+
+  const handleCompleteName = async (e) => {
+    e.preventDefault();
+    if (!pendingNameAuth) return;
+    const trimmed = fullNameInput.trim();
+    if (trimmed.length < 2) {
+      toast.error(isTa ? 'உங்கள் பெயரை உள்ளிடவும்' : 'Please enter your name');
+      return;
+    }
+    const parts = trimmed.split(/\s+/);
+    const firstName = parts[0];
+    const lastName = parts.slice(1).join(' ') || '.';
+    setSavingName(true);
+    try {
+      const payload = { firstName, lastName };
+      if (pendingNameAuth.user.role === 'company' && companyNameInput.trim()) {
+        payload.companyName = companyNameInput.trim();
+      }
+      const res = await authService.updateProfile(payload);
+      const updatedUser = res?.data?.user || res?.user || { ...pendingNameAuth.user, ...payload };
+      completeSession(updatedUser, pendingNameAuth.accessToken, pendingNameAuth.refreshToken);
+      setPendingNameAuth(null);
+      toast.success(isTa ? `வரவேற்கிறோம், ${firstName}!` : `Welcome, ${firstName}!`);
+      const nextPath =
+        updatedUser.role === 'company'
+          ? '/company/dashboard'
+          : location.state?.from?.pathname || DASHBOARD_ROUTES[updatedUser.role] || '/jobs';
+      navigate(nextPath, { replace: true });
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not save name');
+    } finally {
+      setSavingName(false);
+    }
   };
 
   return (
@@ -285,6 +335,52 @@ const LoginPage = () => {
                   : 'Continue with WhatsApp (Mobile Number)'}
               </span>
             </button>
+          </div>
+        )}
+
+        {pendingNameAuth && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+            <form
+              onSubmit={handleCompleteName}
+              className="clay-card w-full max-w-sm p-6"
+            >
+              <h2 className="text-lg font-extrabold text-[#3D1E10]">
+                {isTa ? 'உங்கள் பெயர் என்ன?' : 'What is your name?'}
+              </h2>
+              <p className="mt-1 text-xs text-[#664939]">
+                {isTa
+                  ? 'தொடர உங்கள் பெயரை உள்ளிடவும்.'
+                  : 'Enter your name to finish setting up your account.'}
+              </p>
+              <div className="mt-4 space-y-3">
+                <input
+                  type="text"
+                  required
+                  autoFocus
+                  value={fullNameInput}
+                  onChange={(e) => setFullNameInput(e.target.value)}
+                  placeholder={isTa ? 'உங்கள் பெயர் (உதா: கார்த்திக்)' : 'Your full name'}
+                  className="clay-recessed w-full px-3.5 py-2.5 text-sm font-semibold text-[#3D1E10] outline-none"
+                />
+                {pendingNameAuth.user.role === 'company' && (
+                  <input
+                    type="text"
+                    required
+                    value={companyNameInput}
+                    onChange={(e) => setCompanyNameInput(e.target.value)}
+                    placeholder={isTa ? 'நிறுவனத்தின் பெயர்' : 'Company / Shop name'}
+                    className="clay-recessed w-full px-3.5 py-2.5 text-sm font-semibold text-[#3D1E10] outline-none"
+                  />
+                )}
+                <button
+                  type="submit"
+                  disabled={savingName}
+                  className="clay-btn-primary w-full py-2.5 text-sm font-bold disabled:opacity-60"
+                >
+                  {savingName ? (isTa ? 'சேமிக்கிறது...' : 'Saving...') : isTa ? 'தொடரவும்' : 'Continue'}
+                </button>
+              </div>
+            </form>
           </div>
         )}
 

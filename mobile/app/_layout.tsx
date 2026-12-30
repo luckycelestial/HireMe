@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -15,15 +15,19 @@ import { queryClient } from '../lib/query-client';
 import { useAuthHydration } from '../hooks/useAuthHydration';
 import { useAuthStore } from '../store/auth.store';
 import { loadSavedLanguage, usePreferencesStore } from '../store/preferences.store';
+import { authService } from '../services/auth.service';
 import { LoadingView } from '../components/StateView';
 
 function RootNavigationGuard() {
   const isHydrated = useAuthHydration();
   const user = useAuthStore((s) => s.user);
+  const setUser = useAuthStore((s) => s.setUser);
+  const language = usePreferencesStore((s) => s.language);
   const t = usePreferencesStore((s) => s.t);
   const setLanguage = usePreferencesStore((s) => s.setLanguage);
   const segments = useSegments();
   const router = useRouter();
+  const isTa = language === 'ta';
 
   const [fontsLoaded, fontError] = useFonts({
     NotoSansTamil_400Regular,
@@ -33,6 +37,9 @@ function RootNavigationGuard() {
   });
   const [langChecked, setLangChecked] = useState(false);
   const [needsLangChoice, setNeedsLangChoice] = useState(false);
+  const [nameInput, setNameInput] = useState('');
+  const [savingName, setSavingName] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
@@ -121,6 +128,69 @@ function RootNavigationGuard() {
               <Text style={langStyles.btnCreamSub}>ஆங்கிலம்</Text>
             </TouchableOpacity>
           </View>
+        </View>
+      </View>
+    );
+  }
+
+  const needsName = Boolean(user && user.firstName === 'HireMe' && user.lastName === 'User');
+
+  const handleSaveName = async () => {
+    const trimmed = nameInput.trim();
+    if (trimmed.length < 2) {
+      setNameError(isTa ? 'உங்கள் பெயரை உள்ளிடவும்' : 'Please enter your name');
+      return;
+    }
+    const parts = trimmed.split(/\s+/);
+    const firstName = parts[0];
+    const lastName = parts.slice(1).join(' ') || '.';
+    setNameError(null);
+    setSavingName(true);
+    try {
+      const updated = await authService.updateProfile({ firstName, lastName });
+      setUser(updated.user);
+    } catch (err) {
+      setNameError(err instanceof Error ? err.message : 'Could not save name');
+    } finally {
+      setSavingName(false);
+    }
+  };
+
+  if (needsName) {
+    return (
+      <View style={langStyles.container}>
+        <View style={langStyles.card}>
+          <Text style={langStyles.brand}>HIREME TAMIL NADU</Text>
+          <Text style={langStyles.titleTa}>
+            {isTa ? 'உங்கள் பெயர் என்ன?' : 'What is your name?'}
+          </Text>
+          <Text style={langStyles.titleEn}>
+            {isTa
+              ? 'நிறுவனங்கள் உங்களை அடையாளம் காண உங்கள் பெயரை உள்ளிடவும்'
+              : 'Enter your name so employers know who is applying'}
+          </Text>
+          <TextInput
+            style={langStyles.nameInput}
+            placeholder={isTa ? 'உதா: கார்த்திக்' : 'e.g. Karthik S'}
+            placeholderTextColor="#856B59"
+            value={nameInput}
+            onChangeText={setNameInput}
+            autoFocus
+          />
+          {nameError ? <Text style={langStyles.nameError}>{nameError}</Text> : null}
+          <TouchableOpacity
+            style={[langStyles.saveNameBtn, savingName && { opacity: 0.6 }]}
+            onPress={handleSaveName}
+            disabled={savingName}
+          >
+            {savingName ? (
+              <ActivityIndicator color="#FFFDF9" />
+            ) : (
+              <Text style={langStyles.btnPrimaryText}>
+                {isTa ? 'தொடரவும்' : 'Continue'}
+              </Text>
+            )}
+          </TouchableOpacity>
         </View>
       </View>
     );
@@ -241,5 +311,30 @@ const langStyles = StyleSheet.create({
     fontSize: 12,
     color: '#664939',
     marginTop: 2,
+  },
+  nameInput: {
+    width: '100%',
+    marginTop: 18,
+    borderRadius: 14,
+    backgroundColor: '#EFE6D8',
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#3D1E10',
+  },
+  nameError: {
+    marginTop: 8,
+    fontSize: 12,
+    color: '#DC2626',
+    fontWeight: '600',
+  },
+  saveNameBtn: {
+    width: '100%',
+    marginTop: 16,
+    backgroundColor: '#9E1B24',
+    borderRadius: 16,
+    paddingVertical: 14,
+    alignItems: 'center',
   },
 });
