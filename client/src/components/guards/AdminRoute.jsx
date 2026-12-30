@@ -19,8 +19,7 @@ const AdminRoute = () => {
   if (loading) return <Spinner fullPage text="Verifying session..." />;
 
   if (!isAuthenticated) {
-    // Send the original admin URL through state so they land back here after login
-    return <Navigate to="/admin/login" state={{ from: location }} replace />;
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
   if (!isAdmin) {

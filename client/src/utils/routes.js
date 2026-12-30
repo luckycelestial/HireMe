@@ -7,7 +7,6 @@ export const DASHBOARD_ROUTES = {
 const AUTH_OR_LANDING_PATHS = new Set([
   '/',
   '/login',
-  '/admin/login',
   '/register',
   '/forgot-password',
 ]);

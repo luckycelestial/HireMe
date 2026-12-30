@@ -116,8 +116,6 @@ const App = () => {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
-            {/* Admins use the shared /login page; this path keeps deep links working */}
-            <Route path="/admin/login" element={<LoginPage />} />
           </Route>
         </Route>
 
