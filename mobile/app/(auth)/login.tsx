@@ -9,27 +9,15 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
-import { Link } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Controller, useForm } from 'react-hook-form';
-import { z } from 'zod';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { COLORS, SPACING, TOUCH_MIN } from '../../constants/theme';
 import { authService } from '../../services/auth.service';
 import { useAuthStore } from '../../store/auth.store';
 import { usePreferencesStore } from '../../store/preferences.store';
 import { TAMIL_FONTS } from '../../constants/i18n';
-
-const loginSchema = z.object({
-  email: z.string().email('Enter a valid email address'),
-  password: z.string().min(1, 'Password is required'),
-});
-
-type LoginForm = z.infer<typeof loginSchema>;
 
 export default function LoginScreen() {
   const setSession = useAuthStore((s) => s.setSession);
@@ -38,7 +26,6 @@ export default function LoginScreen() {
   const t = usePreferencesStore((s) => s.t);
   const isTa = language === 'ta';
   const [serverError, setServerError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
   const [waLoading, setWaLoading] = useState(false);
   const [waSession, setWaSession] = useState<{
     sessionId: string;
@@ -92,48 +79,13 @@ export default function LoginScreen() {
     }
   };
 
-  const {
-    control,
-    handleSubmit,
-    setValue,
-    formState: { errors },
-  } = useForm<LoginForm>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
-  });
-
-  const performLogin = async (values: LoginForm) => {
-    setServerError(null);
-    setLoading(true);
-    try {
-      const data = await authService.login({ ...values, rememberMe: true });
-      await setSession(data.user, data.accessToken, data.refreshToken);
-      if (data.user?.preferredLanguage !== language) {
-        authService.updateProfile({ preferredLanguage: language }).catch(() => {});
-      }
-    } catch (err) {
-      setServerError(err instanceof Error ? err.message : 'Login failed. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDemoCandidate = () => {
-    setValue('email', 'ayse@jobboard.com');
-    setValue('password', 'Demo123!');
-    performLogin({ email: 'ayse@jobboard.com', password: 'Demo123!' });
-  };
-
   return (
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView
-          contentContainerStyle={styles.container}
-          keyboardShouldPersistTaps="handled"
-        >
+        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={[styles.brand, isTa && { fontFamily: TAMIL_FONTS.bold }]}>{t('brandFull')}</Text>
             <Pressable
@@ -154,9 +106,13 @@ export default function LoginScreen() {
           </View>
 
           <View style={styles.header}>
-            <Text style={[styles.title, isTa && { fontFamily: TAMIL_FONTS.bold }]}>{t('welcomeBack')}</Text>
+            <Text style={[styles.title, isTa && { fontFamily: TAMIL_FONTS.bold }]}>
+              {isTa ? 'மொபைல் எண்ணில் உள்நுழையவும்' : 'Sign in with Mobile Number'}
+            </Text>
             <Text style={[styles.subtitle, isTa && { fontFamily: TAMIL_FONTS.regular }]}>
-              {t('signInSub')}
+              {isTa
+                ? 'மின்னஞ்சல் அல்லது கடவுச்சொல் தேவையில்லை — WhatsApp மூலம் 1 நொடியில் உள்நுழையலாம்.'
+                : 'No email or password needed — verify once via WhatsApp.'}
             </Text>
           </View>
 
@@ -166,96 +122,21 @@ export default function LoginScreen() {
             </View>
           )}
 
-          <View style={styles.field}>
-            <Text style={[styles.label, isTa && { fontFamily: TAMIL_FONTS.semibold }]}>{t('email')}</Text>
-            <Controller
-              control={control}
-              name="email"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextInput
-                  style={styles.input}
-                  placeholder="you@example.com"
-                  placeholderTextColor={COLORS.textMuted}
-                  autoCapitalize="none"
-                  keyboardType="email-address"
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  value={value}
-                />
-              )}
-            />
-            {errors.email && <Text style={styles.fieldError}>{errors.email.message}</Text>}
-          </View>
-
-          <View style={styles.field}>
-            <Text style={[styles.label, isTa && { fontFamily: TAMIL_FONTS.semibold }]}>{t('password')}</Text>
-            <Controller
-              control={control}
-              name="password"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextInput
-                  style={[styles.input, isTa && { fontFamily: TAMIL_FONTS.regular }]}
-                  placeholder={t('passwordPlaceholder')}
-                  placeholderTextColor={COLORS.textMuted}
-                  secureTextEntry
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  value={value}
-                />
-              )}
-            />
-            {errors.password && <Text style={styles.fieldError}>{errors.password.message}</Text>}
-          </View>
-
-          <View style={{ alignItems: 'flex-end', marginTop: -4 }}>
-            <Link href="/(auth)/forgot-password" asChild>
-              <Pressable hitSlop={8}>
-                <Text style={{ fontSize: 13, fontWeight: '700', color: COLORS.primary }}>
-                  {t('forgotPassword')}
-                </Text>
-              </Pressable>
-            </Link>
-          </View>
-
           <Pressable
-            style={[styles.primaryBtn, loading && styles.disabledBtn]}
-            onPress={() => handleSubmit(performLogin)()}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={[styles.primaryBtnText, isTa && { fontFamily: TAMIL_FONTS.bold }]}>
-                {t('signIn')}
-              </Text>
-            )}
-          </Pressable>
-
-          <Pressable
-            style={[styles.waBtn, (loading || waLoading) && styles.disabledBtn]}
+            style={[styles.primaryBtn, waLoading && styles.disabledBtn]}
             onPress={handleStartWhatsappLogin}
-            disabled={loading || waLoading}
+            disabled={waLoading}
           >
             {waLoading ? (
-              <ActivityIndicator color="#047857" />
+              <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <>
-                <Ionicons name="logo-whatsapp" size={18} color="#047857" />
-                <Text style={[styles.waBtnText, isTa && { fontFamily: TAMIL_FONTS.bold }]}>
-                  {isTa ? 'WhatsApp மூலம் இலவச உள்நுழைவு' : 'Continue with WhatsApp (Free)'}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Ionicons name="logo-whatsapp" size={20} color="#FFFFFF" />
+                <Text style={[styles.primaryBtnText, isTa && { fontFamily: TAMIL_FONTS.bold }]}>
+                  {isTa ? 'WhatsApp மூலம் தொடரவும்' : 'Continue with WhatsApp'}
                 </Text>
-              </>
+              </View>
             )}
-          </Pressable>
-
-          <Pressable
-            style={[styles.demoBtn, loading && styles.disabledBtn]}
-            onPress={handleDemoCandidate}
-            disabled={loading}
-          >
-            <Text style={[styles.demoBtnText, isTa && { fontFamily: TAMIL_FONTS.bold }]}>
-              {t('quickDemo')}
-            </Text>
           </Pressable>
 
           <Modal
@@ -318,18 +199,6 @@ export default function LoginScreen() {
             </View>
           </Modal>
 
-          <View style={styles.footer}>
-            <Text style={[styles.footerText, isTa && { fontFamily: TAMIL_FONTS.regular }]}>
-              {t('newToHireMe')}{' '}
-            </Text>
-            <Link href="/(auth)/register" asChild>
-              <Pressable hitSlop={8}>
-                <Text style={[styles.footerLink, isTa && { fontFamily: TAMIL_FONTS.bold }]}>
-                  {t('createAccount')}
-                </Text>
-              </Pressable>
-            </Link>
-          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

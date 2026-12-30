@@ -357,10 +357,21 @@ const RegisterPage = () => {
 
       <button
         type="button"
-        onClick={handleNext}
+        onClick={() => {
+          if (formData.role === 'candidate') {
+            navigate('/login');
+          } else {
+            handleNext();
+          }
+        }}
         className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500/50"
       >
-        Continue <ArrowRight className="h-4 w-4" />
+        {formData.role === 'candidate'
+          ? language === 'ta'
+            ? 'WhatsApp மூலம் தொடரவும்'
+            : 'Continue with Mobile Number (WhatsApp)'
+          : 'Continue'}{' '}
+        <ArrowRight className="h-4 w-4" />
       </button>
     </div>
   );

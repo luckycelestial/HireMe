@@ -43,6 +43,7 @@ const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [waSession, setWaSession] = useState(null);
+  const [loginMode, setLoginMode] = useState('candidate');
   const [waLoading, setWaLoading] = useState(false);
   const pollRef = useRef(null);
 
@@ -209,8 +210,66 @@ const LoginPage = () => {
           </p>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-5">
+        {/* Role Mode Switch: Job Seeker (Mobile Only) vs Employer/Admin */}
+        <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-xl bg-[#EFE6D8] p-1">
+          <button
+            type="button"
+            onClick={() => setLoginMode('candidate')}
+            className={`rounded-lg px-3 py-2 text-xs font-bold transition-all sm:text-sm ${
+              loginMode === 'candidate'
+                ? 'bg-[#9E1B24] text-white shadow-sm'
+                : 'text-[#664939] hover:text-[#3D1E10]'
+            }`}
+          >
+            {isTa ? 'வேலை தேடுபவர்' : 'Job Seeker'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setLoginMode('employer')}
+            className={`rounded-lg px-3 py-2 text-xs font-bold transition-all sm:text-sm ${
+              loginMode === 'employer'
+                ? 'bg-[#3D1E10] text-white shadow-sm'
+                : 'text-[#664939] hover:text-[#3D1E10]'
+            }`}
+          >
+            {isTa ? 'நிறுவனம் / நிர்வாகி' : 'Employer / Admin'}
+          </button>
+        </div>
+
+        {loginMode === 'candidate' ? (
+          <div className="space-y-4">
+            <div className="rounded-xl bg-[#F5EFE4] p-4 text-center">
+              <p className="text-sm font-semibold text-[#3D1E10]">
+                {isTa
+                  ? 'மின்னஞ்சல் அல்லது கடவுச்சொல் தேவையில்லை'
+                  : 'No email or password needed'}
+              </p>
+              <p className="mt-1 text-xs text-[#664939]">
+                {isTa
+                  ? 'உங்கள் மொபைல் எண்ணை WhatsApp மூலம் உறுதிசெய்து உடனே உள்நுழையுங்கள்.'
+                  : 'Verify your mobile number via WhatsApp to sign in or create your account instantly.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={waLoading}
+              onClick={handleStartWhatsappLogin}
+              className="clay-btn-green flex w-full items-center justify-center gap-2 py-3 text-sm font-bold disabled:opacity-60"
+            >
+              {waLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <MessageCircle className="h-4.5 w-4.5" />
+              )}
+              <span>
+                {isTa ? 'WhatsApp மூலம் தொடரவும்' : 'Continue with WhatsApp'}
+              </span>
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Form */}
+            <form onSubmit={handleSubmit} className="space-y-5">
           {/* Email */}
           <div>
             <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
@@ -322,6 +381,8 @@ const LoginPage = () => {
             </span>
           </button>
         </div>
+          </>
+        )}
 
         {waSession && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
