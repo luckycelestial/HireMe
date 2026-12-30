@@ -61,58 +61,90 @@ const LoginPage = () => {
 
   useEffect(() => () => stopWaPolling(), []);
 
+  const handleAuthenticatedWhatsapp = (data) => {
+    stopWaPolling();
+    sessionStorage.removeItem('hireme_wa_session');
+    setWaSession(null);
+    const needsName =
+      data.isNewUser ||
+      (data.user.firstName === 'HireMe' && data.user.lastName === 'User');
+    if (needsName) {
+      localStorage.setItem('jb_access_token', data.accessToken);
+      localStorage.setItem('jb_refresh_token', data.refreshToken);
+      setPendingNameAuth({
+        user: data.user,
+        accessToken: data.accessToken,
+        refreshToken: data.refreshToken,
+      });
+    } else {
+      completeSession(data.user, data.accessToken, data.refreshToken);
+      toast.success(
+        isTa ? 'வாட்ஸ்அப் மூலம் உள்நுழைந்தீர்கள்!' : 'Signed in via WhatsApp!'
+      );
+      const nextPath =
+        location.state?.from?.pathname || DASHBOARD_ROUTES[data.user.role] || '/';
+      navigate(nextPath, { replace: true });
+    }
+  };
+
+  const startPollingWhatsappSession = (session) => {
+    if (!session?.configured || !session?.sessionId) return;
+    pollRef.current = setInterval(async () => {
+      try {
+        const statusRes = await authService.getWhatsappLoginStatus(session.sessionId);
+        const data = statusRes?.data;
+        if (data?.status === 'authenticated' && data?.accessToken && data?.user) {
+          handleAuthenticatedWhatsapp(data);
+        } else if (data?.status === 'expired' || data?.status === 'consumed') {
+          stopWaPolling();
+          sessionStorage.removeItem('hireme_wa_session');
+          toast.error(
+            isTa ? 'குறியீடு காலாவதியானது. மீண்டும் முயற்சிக்கவும்.' : 'Code expired. Please try again.'
+          );
+          setWaSession(null);
+        }
+      } catch {
+        // keep polling quietly until expiry
+      }
+    }, 2500);
+  };
+
   const handleStartWhatsappLogin = async () => {
     setWaLoading(true);
     stopWaPolling();
     try {
+      const rawSaved = sessionStorage.getItem('hireme_wa_session');
+      if (rawSaved) {
+        try {
+          const saved = JSON.parse(rawSaved);
+          if (saved?.sessionId && saved?.expiresAt && new Date(saved.expiresAt).getTime() > Date.now()) {
+            const statusRes = await authService.getWhatsappLoginStatus(saved.sessionId);
+            const data = statusRes?.data;
+            if (data?.status === 'authenticated' && data?.accessToken && data?.user) {
+              handleAuthenticatedWhatsapp(data);
+              return;
+            }
+            if (data?.status === 'pending') {
+              setWaSession(saved);
+              startPollingWhatsappSession(saved);
+              return;
+            }
+          }
+        } catch {
+          // fall through to creating a fresh session
+        }
+        sessionStorage.removeItem('hireme_wa_session');
+      }
+
       const res = await authService.startWhatsappLogin({
         role: loginMode === 'employer' ? 'company' : 'candidate',
         preferredLanguage: language,
       });
       const session = res?.data;
       if (!session?.sessionId) throw new Error('Could not start WhatsApp verification.');
+      sessionStorage.setItem('hireme_wa_session', JSON.stringify(session));
       setWaSession(session);
-
-      if (session.configured && session.sessionId) {
-        pollRef.current = setInterval(async () => {
-          try {
-            const statusRes = await authService.getWhatsappLoginStatus(session.sessionId);
-            const data = statusRes?.data;
-            if (data?.status === 'authenticated' && data?.accessToken && data?.user) {
-              stopWaPolling();
-              setWaSession(null);
-              const needsName =
-                data.isNewUser ||
-                (data.user.firstName === 'HireMe' && data.user.lastName === 'User');
-              if (needsName) {
-                localStorage.setItem('jb_access_token', data.accessToken);
-                localStorage.setItem('jb_refresh_token', data.refreshToken);
-                setPendingNameAuth({
-                  user: data.user,
-                  accessToken: data.accessToken,
-                  refreshToken: data.refreshToken,
-                });
-              } else {
-                completeSession(data.user, data.accessToken, data.refreshToken);
-                toast.success(
-                  isTa ? 'வாட்ஸ்அப் மூலம் உள்நுழைந்தீர்கள்!' : 'Signed in via WhatsApp!'
-                );
-                const nextPath =
-                  location.state?.from?.pathname || DASHBOARD_ROUTES[data.user.role] || '/';
-                navigate(nextPath, { replace: true });
-              }
-            } else if (data?.status === 'expired' || data?.status === 'consumed') {
-              stopWaPolling();
-              toast.error(
-                isTa ? 'குறியீடு காலாவதியானது. மீண்டும் முயற்சிக்கவும்.' : 'Code expired. Please try again.'
-              );
-              setWaSession(null);
-            }
-          } catch {
-            // keep polling quietly until expiry
-          }
-        }, 2500);
-      }
+      startPollingWhatsappSession(session);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not start WhatsApp login.');
     } finally {

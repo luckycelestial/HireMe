@@ -31,6 +31,18 @@ export const authLimiter = createLimiter({
   skipFailedRequests: false,
 });
 
+// WhatsApp OTP session creation only issues a random 6-digit code and polls
+// until the user sends it on WhatsApp; allow generous retries if a dialog is
+// closed or reopened on shared Wi-Fi.
+export const whatsappStartLimiter = createLimiter({
+  windowMs: 5 * 60 * 1000,
+  max: 30,
+  message: 'Too many WhatsApp login requests, please wait a few minutes and try again.',
+  keyGenerator: (req) => ipKeyGenerator(req.ip),
+  skipSuccessfulRequests: false,
+  skipFailedRequests: false,
+});
+
 // Dedicated, more permissive limiter for refresh-token rotation.
 // Refresh requests are triggered automatically by the client whenever the
 // short-lived access token expires, so they must not share the brute-force

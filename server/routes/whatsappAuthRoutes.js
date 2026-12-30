@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authLimiter } from '../middlewares/rateLimiter.js';
+import { whatsappStartLimiter } from '../middlewares/rateLimiter.js';
 import {
   startWhatsappLogin,
   verifyWhatsappWebhook,
@@ -9,7 +9,7 @@ import {
 
 const router = Router();
 
-router.post('/start', authLimiter, startWhatsappLogin);
+router.post('/start', whatsappStartLimiter, startWhatsappLogin);
 router.get('/status/:sessionId', getWhatsappLoginStatus);
 
 // Meta Cloud API webhook (user-initiated free service window)
