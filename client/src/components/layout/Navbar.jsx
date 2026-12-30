@@ -362,28 +362,29 @@ const Navbar = () => {
 
             {isLanding ? (
               <div className="flex items-center gap-2">
-                {isAuthenticated ? (
+                <Link
+                  to="/login"
+                  className="rounded-xl px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                >
+                  {isTa ? 'உள்நுழை' : 'Login'}
+                </Link>
+                <Link
+                  to="/register"
+                  className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                    isAuthenticated
+                      ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                      : 'bg-primary-600 text-white hover:bg-primary-700'
+                  }`}
+                >
+                  {isTa ? 'பதிவு' : 'Register'}
+                </Link>
+                {isAuthenticated && (
                   <Link
                     to={dashboardLink}
                     className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-700"
                   >
                     {isCandidate ? (isTa ? 'வேலைகள்' : 'Browse Jobs') : 'Open Dashboard'}
                   </Link>
-                ) : (
-                  <>
-                    <Link
-                      to="/login"
-                      className="rounded-xl px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
-                    >
-                      {isTa ? 'உள்நுழை' : 'Login'}
-                    </Link>
-                    <Link
-                      to="/register"
-                      className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-700"
-                    >
-                      {isTa ? 'பதிவு' : 'Register'}
-                    </Link>
-                  </>
                 )}
               </div>
             ) : isAuthenticated ? (
