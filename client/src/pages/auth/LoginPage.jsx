@@ -183,7 +183,7 @@ const LoginPage = () => {
     }
     const parts = trimmed.split(/\s+/);
     const firstName = parts[0];
-    const lastName = parts.slice(1).join(' ') || '.';
+    const lastName = parts.slice(1).join(' ');
     setSavingName(true);
     try {
       const payload = { firstName, lastName };

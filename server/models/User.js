@@ -10,14 +10,13 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: [true, 'First name is required'],
       trim: true,
-      minlength: [2, 'First name must be at least 2 characters'],
+      minlength: [1, 'First name must be at least 1 character'],
       maxlength: [50, 'First name cannot exceed 50 characters'],
     },
     lastName: {
       type: String,
-      required: [true, 'Last name is required'],
+      default: '',
       trim: true,
-      minlength: [2, 'Last name must be at least 2 characters'],
       maxlength: [50, 'Last name cannot exceed 50 characters'],
     },
     email: {
@@ -248,7 +247,7 @@ userSchema.index({ lockUntil: 1 });
 
 // Virtuals
 userSchema.virtual('fullName').get(function () {
-  return `${this.firstName} ${this.lastName}`;
+  return [this.firstName, this.lastName].filter(Boolean).join(' ').trim();
 });
 
 userSchema.virtual('isLocked').get(function () {

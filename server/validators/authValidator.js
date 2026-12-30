@@ -13,12 +13,12 @@ export const registerValidator = [
   body('firstName')
     .notEmpty().withMessage('First name is required')
     .trim()
-    .isLength({ min: 2, max: 50 }).withMessage('First name must be 2-50 characters')
+    .isLength({ min: 1, max: 50 }).withMessage('First name must be 1-50 characters')
     .escape(),
   body('lastName')
-    .notEmpty().withMessage('Last name is required')
+    .optional({ values: 'falsy' })
     .trim()
-    .isLength({ min: 2, max: 50 }).withMessage('Last name must be 2-50 characters')
+    .isLength({ min: 1, max: 50 }).withMessage('Last name must be 1-50 characters')
     .escape(),
   body('email')
     .notEmpty().withMessage('Email is required')
@@ -100,12 +100,12 @@ export const updateProfileValidator = [
   body('firstName')
     .optional()
     .trim()
-    .isLength({ min: 2, max: 50 }).withMessage('First name must be 2-50 characters')
+    .isLength({ min: 1, max: 50 }).withMessage('First name must be 1-50 characters')
     .escape(),
   body('lastName')
-    .optional()
+    .optional({ values: 'falsy' })
     .trim()
-    .isLength({ min: 2, max: 50 }).withMessage('Last name must be 2-50 characters')
+    .isLength({ min: 1, max: 50 }).withMessage('Last name must be 1-50 characters')
     .escape(),
   body('phone')
     .optional()
