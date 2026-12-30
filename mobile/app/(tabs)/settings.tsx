@@ -9,17 +9,13 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SPACING, TOUCH_MIN } from '../../constants/theme';
 import { useAuthStore } from '../../store/auth.store';
 import { usePreferencesStore } from '../../store/preferences.store';
 import { authService } from '../../services/auth.service';
-import { notificationService } from '../../services/notification.service';
 
 export default function SettingsScreen() {
-  const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const refreshToken = useAuthStore((s) => s.refreshToken);
   const clearSession = useAuthStore((s) => s.clearSession);
@@ -28,12 +24,6 @@ export default function SettingsScreen() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [changingPwd, setChangingPwd] = useState(false);
-
-  const unreadQuery = useQuery({
-    queryKey: ['notifications-unread'],
-    queryFn: notificationService.getUnreadCount,
-    enabled: Boolean(user),
-  });
 
   const handleChangePassword = async () => {
     if (!currentPassword || newPassword.length < 6) {
@@ -58,31 +48,8 @@ export default function SettingsScreen() {
     await clearSession();
   };
 
-  const unreadCount = unreadQuery.data ?? 0;
-
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      {/* Notifications Link */}
-      <Pressable style={styles.navCard} onPress={() => router.push('/notifications')}>
-        <View style={styles.navLeft}>
-          <View style={styles.iconBox}>
-            <Ionicons name="notifications-outline" size={20} color={COLORS.primary} />
-          </View>
-          <View>
-            <Text style={styles.navTitle}>{t('notifications')}</Text>
-            <Text style={styles.navSub}>Application & status alerts</Text>
-          </View>
-        </View>
-        <View style={styles.navRight}>
-          {unreadCount > 0 && (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
-            </View>
-          )}
-          <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
-        </View>
-      </Pressable>
-
       {/* Account */}
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>Account</Text>

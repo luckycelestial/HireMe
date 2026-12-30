@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SPACING } from '../../constants/theme';
 import { jobService } from '../../services/job.service';
+import { notificationService } from '../../services/notification.service';
 import { useAuthStore } from '../../store/auth.store';
 import { usePreferencesStore } from '../../store/preferences.store';
 import { TAMIL_FONTS, translatePlace } from '../../constants/i18n';
@@ -103,8 +104,15 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
-  const { language, setLanguage, t } = usePreferencesStore();
+  const { language, t } = usePreferencesStore();
   const isTa = language === 'ta';
+
+  const unreadQuery = useQuery({
+    queryKey: ['notifications-unread'],
+    queryFn: notificationService.getUnreadCount,
+    enabled: Boolean(user),
+  });
+  const unreadCount = unreadQuery.data ?? 0;
 
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
@@ -272,10 +280,18 @@ export default function HomeScreen() {
               </View>
 
               <Pressable
-                style={styles.langPill}
-                onPress={() => setLanguage(language === 'en' ? 'ta' : 'en')}
+                style={styles.notifBtn}
+                onPress={() => router.push('/notifications')}
+                accessibilityLabel={t('notifications')}
               >
-                <Text style={styles.langPillText}>{language === 'en' ? 'தமிழ்' : 'EN'}</Text>
+                <Ionicons name="notifications-outline" size={20} color="#FCF9F3" />
+                {unreadCount > 0 && (
+                  <View style={styles.notifBadge}>
+                    <Text style={styles.notifBadgeText}>
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </Text>
+                  </View>
+                )}
               </Pressable>
             </View>
 
@@ -781,17 +797,33 @@ const styles = StyleSheet.create({
   },
   brandWrap: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandText: { fontSize: 19, fontWeight: '800', color: '#FCF9F3' },
-  langPill: {
-    height: 34,
-    paddingHorizontal: 14,
-    borderRadius: 17,
+  notifBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
     backgroundColor: 'rgba(255,255,255,0.18)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.28)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  langPillText: { fontSize: 12, fontWeight: '700', color: '#FCF9F3' },
+  notifBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    backgroundColor: '#FCF9F3',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notifBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#9E1B24',
+  },
   heroContent: {
     paddingTop: 8,
     paddingBottom: 0,
