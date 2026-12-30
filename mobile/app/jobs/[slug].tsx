@@ -505,7 +505,7 @@ const styles = StyleSheet.create({
   reportBtnText: { fontSize: 13, fontWeight: '700', color: COLORS.danger },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    backgroundColor: 'transparent',
     justifyContent: 'flex-end',
   },
   modalSheet: {

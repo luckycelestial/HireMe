@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
   waBtnText: { color: '#047857', fontSize: 15, fontWeight: '700' },
   waBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    backgroundColor: 'transparent',
     justifyContent: 'flex-end',
   },
   waSheet: {
