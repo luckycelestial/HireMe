@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { Platform } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -31,6 +31,8 @@ function RootNavigationGuard() {
     NotoSansTamil_600SemiBold,
     NotoSansTamil_700Bold,
   });
+  const [langChecked, setLangChecked] = useState(false);
+  const [needsLangChoice, setNeedsLangChoice] = useState(false);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
@@ -58,13 +60,19 @@ function RootNavigationGuard() {
 
   useEffect(() => {
     loadSavedLanguage().then((saved) => {
-      if (saved) setLanguage(saved);
+      if (saved) {
+        setLanguage(saved);
+      } else {
+        setNeedsLangChoice(true);
+      }
+      setLangChecked(true);
     });
   }, [setLanguage]);
 
   useEffect(() => {
     if (user?.preferredLanguage === 'ta' || user?.preferredLanguage === 'en') {
       setLanguage(user.preferredLanguage);
+      setNeedsLangChoice(false);
     }
   }, [user?.preferredLanguage, setLanguage]);
 
@@ -80,8 +88,42 @@ function RootNavigationGuard() {
     }
   }, [isHydrated, user, segments, router]);
 
-  if (!isHydrated || (!fontsLoaded && !fontError)) {
+  if (!isHydrated || !langChecked || (!fontsLoaded && !fontError)) {
     return <LoadingView message="Restoring session..." />;
+  }
+
+  if (needsLangChoice) {
+    return (
+      <View style={langStyles.container}>
+        <View style={langStyles.card}>
+          <Text style={langStyles.brand}>HIREME TAMIL NADU</Text>
+          <Text style={langStyles.titleTa}>உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்</Text>
+          <Text style={langStyles.titleEn}>Choose your language</Text>
+          <View style={langStyles.btnRow}>
+            <TouchableOpacity
+              style={langStyles.btnPrimary}
+              onPress={() => {
+                setLanguage('ta');
+                setNeedsLangChoice(false);
+              }}
+            >
+              <Text style={langStyles.btnPrimaryText}>தமிழ்</Text>
+              <Text style={langStyles.btnPrimarySub}>Tamil</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={langStyles.btnCream}
+              onPress={() => {
+                setLanguage('en');
+                setNeedsLangChoice(false);
+              }}
+            >
+              <Text style={langStyles.btnCreamText}>English</Text>
+              <Text style={langStyles.btnCreamSub}>ஆங்கிலம்</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    );
   }
 
   return (
@@ -118,3 +160,86 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
+
+const langStyles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F3ECE0',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: '#FFFDF9',
+    borderRadius: 24,
+    padding: 24,
+    alignItems: 'center',
+    shadowColor: '#3D1E10',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    elevation: 5,
+  },
+  brand: {
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    color: '#9E1B24',
+  },
+  titleTa: {
+    marginTop: 10,
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#3D1E10',
+    textAlign: 'center',
+  },
+  titleEn: {
+    marginTop: 4,
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#664939',
+    textAlign: 'center',
+  },
+  btnRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 22,
+    width: '100%',
+  },
+  btnPrimary: {
+    flex: 1,
+    backgroundColor: '#9E1B24',
+    borderRadius: 16,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  btnPrimaryText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#FFFDF9',
+  },
+  btnPrimarySub: {
+    fontSize: 12,
+    color: '#F3D2D5',
+    marginTop: 2,
+  },
+  btnCream: {
+    flex: 1,
+    backgroundColor: '#EFE6D8',
+    borderRadius: 16,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  btnCreamText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#3D1E10',
+  },
+  btnCreamSub: {
+    fontSize: 12,
+    color: '#664939',
+    marginTop: 2,
+  },
+});

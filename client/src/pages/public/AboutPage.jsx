@@ -11,8 +11,11 @@ import TrustAndMissionSection from '../../components/home/TrustAndMissionSection
 import FinalCtaSection from '../../components/home/FinalCtaSection';
 
 const AboutPage = () => {
-  const { language } = usePreferences();
+  const { language, setLanguage } = usePreferences();
   const { isAuthenticated } = useAuth();
+  const [showLangPrompt, setShowLangPrompt] = useState(
+    () => typeof window !== 'undefined' && !localStorage.getItem('jb_lang'),
+  );
   const [stats, setStats] = useState(null);
   const [jobs, setJobs] = useState([]);
   const [jobsLoading, setJobsLoading] = useState(true);
@@ -49,8 +52,54 @@ const AboutPage = () => {
     };
   }, [isAuthenticated]);
 
+  const chooseLanguage = (lang) => {
+    setLanguage(lang);
+    setShowLangPrompt(false);
+  };
+
   return (
     <div className="bg-white text-slate-900">
+      {showLangPrompt && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="landing-lang-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2B140A]/55 p-4"
+        >
+          <div className="clay-card w-full max-w-md p-7 text-center">
+            <p className="text-xs font-bold tracking-wider text-[#9E1B24] uppercase">
+              HireMe Tamil Nadu
+            </p>
+            <h2
+              id="landing-lang-title"
+              className="mt-2 text-xl font-extrabold text-[#3D1E10]"
+            >
+              உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்
+            </h2>
+            <p className="mt-1 text-sm font-medium text-[#664939]">
+              Choose your preferred language to continue
+            </p>
+            <div className="mt-6 grid grid-cols-2 gap-3.5">
+              <button
+                type="button"
+                onClick={() => chooseLanguage('ta')}
+                className="clay-btn-primary py-3.5 text-base font-bold"
+              >
+                தமிழ்
+                <span className="mt-0.5 block text-xs font-medium opacity-90">Tamil</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => chooseLanguage('en')}
+                className="clay-btn-cream py-3.5 text-base font-bold"
+              >
+                English
+                <span className="mt-0.5 block text-xs font-medium text-[#664939]">ஆங்கிலம்</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <HeroSection
         language={language}
         stats={stats}
