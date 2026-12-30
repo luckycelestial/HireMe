@@ -5,12 +5,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
 import { usePreferences } from '../../hooks/usePreferences';
 import * as authService from '../../api/authService';
-
-const DASHBOARD_ROUTES = {
-  candidate: '/jobs',
-  company: '/company/dashboard',
-  admin: '/admin/dashboard',
-};
+import { getDashboardRoute, getSafePostAuthRedirect } from '../../utils/routes';
 
 const DEMO_ACCOUNTS = [
   {
@@ -81,8 +76,7 @@ const LoginPage = () => {
       toast.success(
         isTa ? 'வாட்ஸ்அப் மூலம் உள்நுழைந்தீர்கள்!' : 'Signed in via WhatsApp!'
       );
-      const nextPath =
-        location.state?.from?.pathname || DASHBOARD_ROUTES[data.user.role] || '/';
+      const nextPath = getSafePostAuthRedirect(location, data.user.role);
       navigate(nextPath, { replace: true });
     }
   };
@@ -179,9 +173,7 @@ const LoginPage = () => {
       }
       toast.success(isTa ? `வரவேற்கிறோம், ${user.firstName}!` : `Welcome back, ${user.firstName}!`);
 
-      const redirectTo = location.state?.from?.pathname
-        || DASHBOARD_ROUTES[user.role]
-        || '/';
+      const redirectTo = getSafePostAuthRedirect(location, user.role);
       navigate(redirectTo, { replace: true });
     } catch (err) {
       const message =
@@ -228,8 +220,8 @@ const LoginPage = () => {
       toast.success(isTa ? `வரவேற்கிறோம், ${firstName}!` : `Welcome, ${firstName}!`);
       const nextPath =
         updatedUser.role === 'company'
-          ? '/company/dashboard'
-          : location.state?.from?.pathname || DASHBOARD_ROUTES[updatedUser.role] || '/jobs';
+          ? getDashboardRoute('company')
+          : getSafePostAuthRedirect(location, updatedUser.role);
       navigate(nextPath, { replace: true });
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Could not save name');

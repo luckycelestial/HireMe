@@ -26,12 +26,7 @@ import {
   COMPANY_SIZES,
   EXPERIENCE_LEVELS,
 } from '../../utils/constants';
-
-const DASHBOARD_ROUTES = {
-  candidate: '/jobs',
-  company: '/company/dashboard',
-  admin: '/admin/dashboard',
-};
+import { getDashboardRoute } from '../../utils/routes';
 
 /* ──────────────────────── Password strength helpers ──────────────────────── */
 
@@ -257,7 +252,7 @@ const RegisterPage = () => {
 
       const data = await register(payload);
       const role = data?.user?.role;
-      navigate(DASHBOARD_ROUTES[role] || '/', { replace: true });
+      navigate(getDashboardRoute(role), { replace: true });
       toast.success('Welcome to HireMe!');
     } catch (err) {
       const message = err.response?.data?.message || 'Registration failed. Please try again.';

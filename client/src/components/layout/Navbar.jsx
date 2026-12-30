@@ -19,13 +19,8 @@ import { usePreferences } from '../../hooks/usePreferences';
 import { useNotifications } from '../../hooks/useNotifications';
 import * as authService from '../../api/authService';
 import { getInitials, resolveMediaUrl } from '../../utils/helpers';
+import { getDashboardRoute } from '../../utils/routes';
 import NotificationDropdown from '../notifications/NotificationDropdown';
-
-const DASHBOARD_ROUTES = {
-  candidate: '/jobs',
-  company: '/company/dashboard',
-  admin: '/admin/dashboard',
-};
 
 const Navbar = () => {
   const { user, isAuthenticated, isCandidate, isCompany, isAdmin, logout, updateUser } = useAuth();
@@ -48,7 +43,7 @@ const Navbar = () => {
     setAccountOpen(false);
   }
 
-  const dashboardLink = user ? DASHBOARD_ROUTES[user.role] || '/jobs' : '/';
+  const dashboardLink = user ? getDashboardRoute(user.role) : '/';
   const isLanding = pathname === '/';
   const hasSidebar = isAuthenticated && !isLanding && (isCandidate || isCompany || isAdmin);
 

@@ -3,9 +3,10 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
 import Spinner from '../common/Spinner';
+import { getDashboardRoute } from '../../utils/routes';
 
 const AdminRoute = () => {
-  const { isAuthenticated, isAdmin, loading } = useAuth();
+  const { isAuthenticated, isAdmin, user, loading } = useAuth();
   const location = useLocation();
 
   // Toast feedback only on unauthorized non-admin access attempts
@@ -23,7 +24,7 @@ const AdminRoute = () => {
   }
 
   if (!isAdmin) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={getDashboardRoute(user?.role)} replace />;
   }
 
   return <Outlet />;
