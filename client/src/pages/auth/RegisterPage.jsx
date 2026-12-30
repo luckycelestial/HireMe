@@ -360,13 +360,15 @@ const RegisterPage = () => {
         onClick={() => {
           if (formData.role === 'candidate') {
             navigate('/login');
+          } else if (formData.role === 'company') {
+            navigate('/login?mode=employer');
           } else {
             handleNext();
           }
         }}
         className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500/50"
       >
-        {formData.role === 'candidate'
+        {formData.role === 'candidate' || formData.role === 'company'
           ? language === 'ta'
             ? 'WhatsApp மூலம் தொடரவும்'
             : 'Continue with Mobile Number (WhatsApp)'

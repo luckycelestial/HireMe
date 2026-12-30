@@ -43,7 +43,10 @@ const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [waSession, setWaSession] = useState(null);
-  const [loginMode, setLoginMode] = useState('candidate');
+  const [loginMode, setLoginMode] = useState(() =>
+    new URLSearchParams(location.search).get('mode') === 'employer' ? 'employer' : 'candidate',
+  );
+  const [showEmailForm, setShowEmailForm] = useState(false);
   const [waLoading, setWaLoading] = useState(false);
   const pollRef = useRef(null);
 
@@ -61,7 +64,7 @@ const LoginPage = () => {
     stopWaPolling();
     try {
       const res = await authService.startWhatsappLogin({
-        role: 'candidate',
+        role: loginMode === 'employer' ? 'company' : 'candidate',
         preferredLanguage: language,
       });
       const session = res?.data;
@@ -267,9 +270,41 @@ const LoginPage = () => {
             </button>
           </div>
         ) : (
-          <>
-            {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="space-y-4">
+            <button
+              type="button"
+              disabled={isLoading || waLoading}
+              onClick={handleStartWhatsappLogin}
+              className="clay-btn-green flex w-full items-center justify-center gap-2 py-3 text-sm font-bold disabled:opacity-60"
+            >
+              {waLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <MessageCircle className="h-4.5 w-4.5" />
+              )}
+              <span>
+                {isTa
+                  ? 'WhatsApp (மொபைல் எண்) மூலம் உள்நுழைவு'
+                  : 'Continue with WhatsApp (Mobile Number)'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowEmailForm((prev) => !prev)}
+              className="w-full text-center text-xs font-semibold text-[#664939] underline-offset-2 hover:text-[#3D1E10] hover:underline"
+            >
+              {showEmailForm
+                ? isTa
+                  ? 'மின்னஞ்சல் உள்நுழைவை மறை'
+                  : 'Hide Email & Password'
+                : isTa
+                  ? 'அல்லது மின்னஞ்சல் மூலம் உள்நுழையவும்'
+                  : 'Or sign in with Email & Password'}
+            </button>
+
+            {showEmailForm && (
+              <form onSubmit={handleSubmit} className="space-y-5 border-t border-[#E4D8C3] pt-4">
           {/* Email */}
           <div>
             <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
@@ -361,27 +396,9 @@ const LoginPage = () => {
                 ? 'உள்நுழை'
                 : 'Sign In'}
           </button>
-        </form>
-
-        {/* Free User-Initiated WhatsApp Login */}
-        <div className="mt-5">
-          <button
-            type="button"
-            disabled={isLoading || waLoading}
-            onClick={handleStartWhatsappLogin}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-600 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 disabled:opacity-60"
-          >
-            {waLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <MessageCircle className="h-4 w-4" />
+            </form>
             )}
-            <span>
-              {isTa ? 'WhatsApp மூலம் இலவச உள்நுழைவு' : 'Continue with WhatsApp (Free)'}
-            </span>
-          </button>
-        </div>
-          </>
+          </div>
         )}
 
         {waSession && (
