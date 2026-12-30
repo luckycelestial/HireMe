@@ -24,6 +24,7 @@ import { usePreferencesStore } from '../../store/preferences.store';
 import { TAMIL_FONTS, translatePlace } from '../../constants/i18n';
 import { getKeywordSuggestions, resolveLocationAlias } from '../../utils/locationAliases';
 import { JobCard } from '../../components/JobCard';
+import { NotificationsSheet } from '../../components/NotificationsSheet';
 import { EmptyView, ErrorView, LoadingView } from '../../components/StateView';
 
 type SortKey = 'nearest' | 'newest' | 'salary-high' | 'salary-low' | 'most-applied';
@@ -116,6 +117,7 @@ export default function HomeScreen() {
 
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
+  const [notifOpen, setNotifOpen] = useState(false);
   const [selectedDistrict, setSelectedDistrict] = useState('');
   const [selectedCity, setSelectedCity] = useState('');
   const [districtFilterQuery, setDistrictFilterQuery] = useState('');
@@ -281,7 +283,7 @@ export default function HomeScreen() {
 
               <Pressable
                 style={styles.notifBtn}
-                onPress={() => router.push('/notifications')}
+                onPress={() => setNotifOpen(true)}
                 accessibilityLabel={t('notifications')}
               >
                 <Ionicons name="notifications-outline" size={20} color="#FCF9F3" />
@@ -778,6 +780,7 @@ export default function HomeScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+      <NotificationsSheet visible={notifOpen} onClose={() => setNotifOpen(false)} />
     </View>
   );
 }
