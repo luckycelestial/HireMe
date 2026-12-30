@@ -70,11 +70,11 @@ function RootNavigationGuard() {
   }, [setLanguage]);
 
   useEffect(() => {
+    if (!langChecked || needsLangChoice) return;
     if (user?.preferredLanguage === 'ta' || user?.preferredLanguage === 'en') {
       setLanguage(user.preferredLanguage);
-      setNeedsLangChoice(false);
     }
-  }, [user?.preferredLanguage, setLanguage]);
+  }, [langChecked, needsLangChoice, user?.preferredLanguage, setLanguage]);
 
   useEffect(() => {
     if (!isHydrated) return;
