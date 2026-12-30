@@ -6,10 +6,13 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import {
+  NotoSansTamil_300Light,
   NotoSansTamil_400Regular,
   NotoSansTamil_500Medium,
   NotoSansTamil_600SemiBold,
   NotoSansTamil_700Bold,
+  NotoSansTamil_800ExtraBold,
+  NotoSansTamil_900Black,
 } from '@expo-google-fonts/noto-sans-tamil';
 import { queryClient } from '../lib/query-client';
 import { useAuthHydration } from '../hooks/useAuthHydration';
@@ -30,10 +33,13 @@ function RootNavigationGuard() {
   const isTa = language === 'ta';
 
   const [fontsLoaded, fontError] = useFonts({
+    NotoSansTamil_300Light,
     NotoSansTamil_400Regular,
     NotoSansTamil_500Medium,
     NotoSansTamil_600SemiBold,
     NotoSansTamil_700Bold,
+    NotoSansTamil_800ExtraBold,
+    NotoSansTamil_900Black,
   });
   const [langChecked, setLangChecked] = useState(false);
   const [needsLangChoice, setNeedsLangChoice] = useState(false);
@@ -48,7 +54,7 @@ function RootNavigationGuard() {
       link.id = 'hireme-noto-tamil-link';
       link.rel = 'stylesheet';
       link.href =
-        'https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600;700;800&display=swap';
+        'https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@300;400;500;600;700;800;900&display=swap';
       document.head.appendChild(link);
     }
     if (!document.getElementById('hireme-tamil-font-fix')) {
@@ -56,9 +62,9 @@ function RootNavigationGuard() {
       style.id = 'hireme-tamil-font-fix';
       style.textContent = `
         html, body, input, textarea, button, select,
-        html body [class*="css-text"],
+        html body [class*="css-text"]:not([style*="ionicons"]):not([style*="Material"]):not([style*="FontAwesome"]):not([style*="Feather"]):not([style*="AntDesign"]):not([style*="Entypo"]):not([style*="EvilIcons"]):not([style*="Fontisto"]):not([style*="Foundation"]):not([style*="Octicons"]):not([style*="SimpleLineIcons"]):not([style*="Zocial"]),
         html body [class*="css-textinput"] {
-          font-family: 'Noto Sans Tamil', 'NotoSansTamil_400Regular', 'Lohit Tamil', system-ui, -apple-system, sans-serif;
+          font-family: 'Noto Sans Tamil', 'NotoSansTamil_400Regular', 'NotoSansTamil_700Bold', 'Lohit Tamil', system-ui, -apple-system, sans-serif !important;
         }
       `;
       document.head.appendChild(style);

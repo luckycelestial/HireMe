@@ -93,6 +93,8 @@
 
   --font-sans: 'Plus Jakarta Sans', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
   --font-editorial: 'Instrument Serif', 'Noto Sans Tamil', Georgia, serif;
+  --font-serif: Georgia, Cambria, 'Noto Sans Tamil', serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Noto Sans Tamil', monospace;
 }
 
 .font-editorial {
