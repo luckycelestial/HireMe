@@ -690,15 +690,17 @@ const CandidateProfilePage = () => {
                 </div>
               </div>
 
-              <div>
-                <label className={labelClass}>Email Address</label>
-                <input
-                  type="email"
-                  value={user.email || ''}
-                  readOnly
-                  className={`${inputClass} cursor-not-allowed bg-slate-100 text-slate-500`}
-                />
-              </div>
+              {user.email && !user.email.endsWith('@phone.hireme.local') && (
+                <div>
+                  <label className={labelClass}>Email Address</label>
+                  <input
+                    type="email"
+                    value={user.email || ''}
+                    readOnly
+                    className={`${inputClass} cursor-not-allowed bg-slate-100 text-slate-500`}
+                  />
+                </div>
+              )}
             </div>
           ) : (
             <dl className="space-y-3 text-sm">
@@ -728,12 +730,14 @@ const CandidateProfilePage = () => {
                   {isTa ? 'எண் மாற்று' : 'Change Number'}
                 </button>
               </div>
-              <div className="flex items-center justify-between">
-                <dt className="flex items-center gap-1.5 text-slate-500">
-                  <Mail className="h-3.5 w-3.5" /> {isTa ? 'மின்னஞ்சல்' : 'Email'}
-                </dt>
-                <dd className="font-medium text-slate-700">{user.email}</dd>
-              </div>
+              {user.email && !user.email.endsWith('@phone.hireme.local') && (
+                <div className="flex items-center justify-between">
+                  <dt className="flex items-center gap-1.5 text-slate-500">
+                    <Mail className="h-3.5 w-3.5" /> {isTa ? 'மின்னஞ்சல்' : 'Email'}
+                  </dt>
+                  <dd className="font-medium text-slate-700">{user.email}</dd>
+                </div>
+              )}
             </dl>
           )}
         </section>

@@ -18,43 +18,12 @@ import * as authService from '../../api/authService';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import NotificationSettingsPage from './NotificationSettingsPage';
 
-const inputClass =
-  'w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:bg-white focus:ring-2 focus:ring-primary-500/15 focus:outline-none';
-
-const labelClass = 'mb-1.5 block text-xs font-bold tracking-wide text-slate-700 uppercase';
-
-const getPasswordStrength = (password) => {
-  if (!password) return { level: 0, label: '', color: '' };
-  let score = 0;
-  if (password.length >= 6) score++;
-  if (password.length >= 10) score++;
-  if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score++;
-  if (/\d/.test(password)) score++;
-  if (/[^a-zA-Z0-9]/.test(password)) score++;
-
-  if (score <= 1) return { level: 1, label: 'Weak', color: 'bg-rose-500' };
-  if (score === 2) return { level: 2, label: 'Fair', color: 'bg-amber-500' };
-  if (score === 3) return { level: 3, label: 'Good', color: 'bg-blue-500' };
-  return { level: 4, label: 'Strong', color: 'bg-emerald-500' };
-};
-
 const AccountSettingsPage = () => {
   const { user, isCompany, isCandidate, logout, logoutAll, updateUser } = useAuth();
   const { language, setLanguage } = usePreferences();
   const navigate = useNavigate();
   const isTa = language === 'ta';
 
-  const [passwords, setPasswords] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: '',
-  });
-  const [showPasswords, setShowPasswords] = useState({
-    current: false,
-    new: false,
-    confirm: false,
-  });
-  const [changingPassword, setChangingPassword] = useState(false);
   const [savingLang, setSavingLang] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -79,31 +48,6 @@ const AccountSettingsPage = () => {
     fetchCounts();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const strength = getPasswordStrength(passwords.newPassword);
-
-  const passwordErrors = [];
-  if (
-    passwords.newPassword &&
-    passwords.currentPassword &&
-    passwords.newPassword === passwords.currentPassword
-  ) {
-    passwordErrors.push('New password must be different from current password.');
-  }
-  if (passwords.confirmPassword && passwords.newPassword !== passwords.confirmPassword) {
-    passwordErrors.push('Passwords do not match.');
-  }
-  if (passwords.newPassword && strength.level < 2) {
-    passwordErrors.push('Use at least 6 characters with uppercase letters or numbers.');
-  }
-
-  const isPasswordFormValid =
-    passwords.currentPassword &&
-    passwords.newPassword &&
-    passwords.confirmPassword &&
-    passwords.newPassword !== passwords.currentPassword &&
-    passwords.newPassword === passwords.confirmPassword &&
-    strength.level >= 2;
-
   const handleLanguageSelect = async (lang) => {
     if (lang === language) return;
     setLanguage(lang);
@@ -117,28 +61,6 @@ const AccountSettingsPage = () => {
       toast.success(lang === 'ta' ? 'மொழி தமிழ் என மாற்றப்பட்டது' : 'Language switched to English');
     } finally {
       setSavingLang(false);
-    }
-  };
-
-  const handlePasswordChange = async (e) => {
-    e.preventDefault();
-    if (!isPasswordFormValid) return;
-
-    setChangingPassword(true);
-    try {
-      const res = await authService.changePassword({
-        currentPassword: passwords.currentPassword,
-        newPassword: passwords.newPassword,
-      });
-      const data = res?.data || res;
-      if (data?.accessToken) localStorage.setItem('jb_access_token', data.accessToken);
-      if (data?.refreshToken) localStorage.setItem('jb_refresh_token', data.refreshToken);
-      setPasswords({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      toast.success('Password updated successfully!');
-    } catch (err) {
-      toast.error(err?.response?.data?.message || 'Failed to change password.');
-    } finally {
-      setChangingPassword(false);
     }
   };
 
@@ -156,37 +78,6 @@ const AccountSettingsPage = () => {
       setDeleting(false);
     }
   };
-
-  const togglePasswordVisibility = (field) => {
-    setShowPasswords((prev) => ({ ...prev, [field]: !prev[field] }));
-  };
-
-  const renderPasswordInput = (field, id, label, placeholder) => (
-    <div>
-      <label htmlFor={id} className={labelClass}>
-        {label}
-      </label>
-      <div className="relative">
-        <input
-          id={id}
-          type={showPasswords[field] ? 'text' : 'password'}
-          value={passwords[id] || ''}
-          onChange={(e) => setPasswords((prev) => ({ ...prev, [id]: e.target.value }))}
-          className={`${inputClass} pr-10`}
-          placeholder={placeholder}
-          autoComplete={id === 'currentPassword' ? 'current-password' : 'new-password'}
-        />
-        <button
-          type="button"
-          onClick={() => togglePasswordVisibility(field)}
-          aria-label={showPasswords[field] ? 'Hide password' : 'Show password'}
-          className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-        >
-          {showPasswords[field] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-        </button>
-      </div>
-    </div>
-  );
 
   return (
     <div className="space-y-6">
@@ -218,9 +109,19 @@ const AccountSettingsPage = () => {
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div className="rounded-xl border border-slate-100 bg-[#FAF8F4] p-4">
             <p className="text-xs font-semibold text-slate-500 uppercase">
-              {isTa ? 'மின்னஞ்சல் முகவரி' : 'Email Address'}
+              {user?.email?.endsWith('@phone.hireme.local') || !user?.email
+                ? isTa
+                  ? 'கைபேசி எண்'
+                  : 'Mobile Number'
+                : isTa
+                  ? 'மின்னஞ்சல் முகவரி'
+                  : 'Email Address'}
             </p>
-            <p className="mt-1 text-sm font-bold text-slate-900">{user?.email || '—'}</p>
+            <p className="mt-1 text-sm font-bold text-slate-900">
+              {user?.email?.endsWith('@phone.hireme.local')
+                ? user?.phone || '—'
+                : user?.email || user?.phone || '—'}
+            </p>
           </div>
           <div className="rounded-xl border border-slate-100 bg-[#FAF8F4] p-4">
             <p className="text-xs font-semibold text-slate-500 uppercase">
@@ -286,78 +187,7 @@ const AccountSettingsPage = () => {
         <NotificationSettingsPage />
       </div>
 
-      {/* 4. Password & Security */}
-      <section className="rounded-2xl border border-slate-200/90 bg-white p-6">
-        <h2 className="flex items-center gap-2 text-base font-bold text-slate-950">
-          <Shield className="h-4.5 w-4.5 text-primary-600" />
-          <span>{isTa ? 'கடவுச்சொல் & பாதுகாப்பு' : 'Password & Security'}</span>
-        </h2>
-        <p className="mt-1 mb-5 text-xs text-slate-500">
-          Update your password regularly to keep your account secure.
-        </p>
-
-        <form onSubmit={handlePasswordChange} className="max-w-md space-y-4">
-          {renderPasswordInput(
-            'current',
-            'currentPassword',
-            'Current Password',
-            'Enter current password',
-          )}
-
-          <div>
-            {renderPasswordInput('new', 'newPassword', 'New Password', 'Enter new password')}
-            {passwords.newPassword && (
-              <div className="mt-2">
-                <div className="flex gap-1">
-                  {[1, 2, 3, 4].map((i) => (
-                    <div
-                      key={i}
-                      className={`h-1.5 flex-1 rounded-full transition-colors ${
-                        i <= strength.level ? strength.color : 'bg-slate-200'
-                      }`}
-                    />
-                  ))}
-                </div>
-                <p className="mt-1 text-xs font-semibold text-slate-600">{strength.label}</p>
-              </div>
-            )}
-          </div>
-
-          {renderPasswordInput(
-            'confirm',
-            'confirmPassword',
-            'Confirm New Password',
-            'Confirm new password',
-          )}
-
-          {passwordErrors.length > 0 && (
-            <ul className="space-y-1">
-              {passwordErrors.map((err) => (
-                <li key={err} className="text-xs font-medium text-rose-600">
-                  {err}
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <button
-            type="submit"
-            disabled={!isPasswordFormValid || changingPassword}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary-700 px-5 text-sm font-bold text-white transition-colors hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {changingPassword ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Updating...
-              </>
-            ) : (
-              'Update Password'
-            )}
-          </button>
-        </form>
-      </section>
-
-      {/* 5. Active Session / Sign Out */}
+      {/* 4. Active Session / Sign Out */}
       <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-6 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-base font-bold text-slate-950">

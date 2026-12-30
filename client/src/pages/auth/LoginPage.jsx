@@ -46,7 +46,6 @@ const LoginPage = () => {
   const [loginMode, setLoginMode] = useState(() =>
     new URLSearchParams(location.search).get('mode') === 'employer' ? 'employer' : 'candidate',
   );
-  const [showEmailForm, setShowEmailForm] = useState(false);
   const [waLoading, setWaLoading] = useState(false);
   const pollRef = useRef(null);
 
@@ -111,17 +110,8 @@ const LoginPage = () => {
     password: '',
     rememberMe: false,
   });
-  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [shakeForm, setShakeForm] = useState(false);
-
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value,
-    }));
-  };
 
   const triggerShake = () => {
     setShakeForm(true);
@@ -155,11 +145,6 @@ const LoginPage = () => {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    await performLogin(formData);
   };
 
   const handleDemoLogin = async (account) => {
@@ -271,9 +256,21 @@ const LoginPage = () => {
           </div>
         ) : (
           <div className="space-y-4">
+            <div className="rounded-xl bg-[#F5EFE4] p-4 text-center">
+              <p className="text-sm font-semibold text-[#3D1E10]">
+                {isTa
+                  ? 'நிறுவனம் / நிர்வாகி உள்நுழைவு'
+                  : 'Employer / Admin Sign In'}
+              </p>
+              <p className="mt-1 text-xs text-[#664939]">
+                {isTa
+                  ? 'உங்கள் மொபைல் எண்ணை WhatsApp மூலம் உறுதிசெய்து உள்நுழையவும்.'
+                  : 'Verify your mobile number via WhatsApp — no password needed.'}
+              </p>
+            </div>
             <button
               type="button"
-              disabled={isLoading || waLoading}
+              disabled={waLoading}
               onClick={handleStartWhatsappLogin}
               className="clay-btn-green flex w-full items-center justify-center gap-2 py-3 text-sm font-bold disabled:opacity-60"
             >
@@ -288,116 +285,6 @@ const LoginPage = () => {
                   : 'Continue with WhatsApp (Mobile Number)'}
               </span>
             </button>
-
-            <button
-              type="button"
-              onClick={() => setShowEmailForm((prev) => !prev)}
-              className="w-full text-center text-xs font-semibold text-[#664939] underline-offset-2 hover:text-[#3D1E10] hover:underline"
-            >
-              {showEmailForm
-                ? isTa
-                  ? 'மின்னஞ்சல் உள்நுழைவை மறை'
-                  : 'Hide Email & Password'
-                : isTa
-                  ? 'அல்லது மின்னஞ்சல் மூலம் உள்நுழையவும்'
-                  : 'Or sign in with Email & Password'}
-            </button>
-
-            {showEmailForm && (
-              <form onSubmit={handleSubmit} className="space-y-5 border-t border-[#E4D8C3] pt-4">
-          {/* Email */}
-          <div>
-            <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              {isTa ? 'மின்னஞ்சல்' : 'Email'}
-            </label>
-            <div className="relative">
-              <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                aria-required="true"
-                autoComplete="email"
-                placeholder="you@example.com"
-                value={formData.email}
-                onChange={handleChange}
-                className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 outline-none transition-colors focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-600 dark:bg-slate-700 dark:text-white dark:placeholder-slate-400 dark:focus:border-primary-400"
-              />
-            </div>
-          </div>
-
-          {/* Password */}
-          <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <label htmlFor="password" className="block text-sm font-medium text-slate-700 dark:text-slate-300">
-                {isTa ? 'கடவுச்சொல்' : 'Password'}
-              </label>
-              <Link
-                to="/forgot-password"
-                className="text-xs font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300"
-              >
-                {isTa ? 'கடவுச்சொல் மறந்ததா?' : 'Forgot password?'}
-              </Link>
-            </div>
-            <div className="relative">
-              <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                id="password"
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                required
-                aria-required="true"
-                autoComplete="current-password"
-                placeholder={isTa ? 'கடவுச்சொல்லை உள்ளிடவும்' : 'Enter your password'}
-                value={formData.password}
-                onChange={handleChange}
-                className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-10 text-sm text-slate-900 outline-none transition-colors focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-600 dark:bg-slate-700 dark:text-white dark:placeholder-slate-400 dark:focus:border-primary-400"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-          </div>
-
-          {/* Remember me */}
-          <label
-            htmlFor="rememberMe"
-            className="flex cursor-pointer select-none items-center gap-2 text-sm text-slate-600 dark:text-slate-300"
-          >
-            <input
-              id="rememberMe"
-              name="rememberMe"
-              type="checkbox"
-              checked={formData.rememberMe}
-              onChange={handleChange}
-              className="h-4 w-4 cursor-pointer rounded border-slate-300 text-primary-600 focus:ring-2 focus:ring-primary-500/40 dark:border-slate-600 dark:bg-slate-700"
-            />
-            <span>{isTa ? '30 நாட்களுக்கு நினைவில் வைத்திரு' : 'Remember me for 30 days'}</span>
-          </label>
-
-          {/* Submit */}
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500/50 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-            {isLoading
-              ? isTa
-                ? 'உள்நுழைகிறது...'
-                : 'Signing in...'
-              : isTa
-                ? 'உள்நுழை'
-                : 'Sign In'}
-          </button>
-            </form>
-            )}
           </div>
         )}
 

@@ -1,12 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
-  ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,28 +17,6 @@ export default function SettingsScreen() {
   const refreshToken = useAuthStore((s) => s.refreshToken);
   const clearSession = useAuthStore((s) => s.clearSession);
   const { language, setLanguage, t } = usePreferencesStore();
-
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [changingPwd, setChangingPwd] = useState(false);
-
-  const handleChangePassword = async () => {
-    if (!currentPassword || newPassword.length < 6) {
-      Alert.alert('Invalid Input', 'Enter your current password and a new password (min 6 chars).');
-      return;
-    }
-    setChangingPwd(true);
-    try {
-      await authService.changePassword(currentPassword, newPassword);
-      setCurrentPassword('');
-      setNewPassword('');
-      Alert.alert('Updated', 'Your password has been changed.');
-    } catch (err) {
-      Alert.alert('Failed', err instanceof Error ? err.message : 'Could not change password.');
-    } finally {
-      setChangingPwd(false);
-    }
-  };
 
   const handleLogout = async () => {
     await authService.logout(refreshToken);
@@ -57,8 +32,17 @@ export default function SettingsScreen() {
         <Text style={styles.rowValue}>
           {user?.firstName} {user?.lastName}
         </Text>
-        <Text style={styles.rowLabel}>Email</Text>
-        <Text style={styles.rowValue}>{user?.email}</Text>
+        {user?.phone ? (
+          <>
+            <Text style={styles.rowLabel}>Mobile Number</Text>
+            <Text style={styles.rowValue}>{user.phone}</Text>
+          </>
+        ) : user?.email && !user.email.endsWith('@phone.hireme.local') ? (
+          <>
+            <Text style={styles.rowLabel}>Email</Text>
+            <Text style={styles.rowValue}>{user.email}</Text>
+          </>
+        ) : null}
       </View>
 
       {/* Language Selector */}
@@ -82,38 +66,6 @@ export default function SettingsScreen() {
             </Text>
           </Pressable>
         </View>
-      </View>
-
-      {/* Change Password */}
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>{t('changePassword')}</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Current password"
-          placeholderTextColor={COLORS.textMuted}
-          secureTextEntry
-          value={currentPassword}
-          onChangeText={setCurrentPassword}
-        />
-        <TextInput
-          style={styles.input}
-          placeholder="New password (min 6 chars, 1 uppercase, 1 number)"
-          placeholderTextColor={COLORS.textMuted}
-          secureTextEntry
-          value={newPassword}
-          onChangeText={setNewPassword}
-        />
-        <Pressable
-          style={[styles.pwdBtn, changingPwd && { opacity: 0.6 }]}
-          onPress={handleChangePassword}
-          disabled={changingPwd}
-        >
-          {changingPwd ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <Text style={styles.pwdBtnText}>{t('changePassword')}</Text>
-          )}
-        </Pressable>
       </View>
 
       <Pressable style={styles.logoutBtn} onPress={handleLogout}>
