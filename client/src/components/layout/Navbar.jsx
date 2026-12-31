@@ -164,7 +164,7 @@ const Navbar = () => {
       >
         <nav
           aria-label="Main navigation"
-          className={`flex items-center justify-between ${
+          className={`relative flex items-center justify-between ${
             isLanding
               ? 'h-14 px-4 sm:h-15 sm:px-6'
               : `h-16 px-4 sm:px-6 lg:px-8 ${hasSidebar ? 'w-full' : 'mx-auto max-w-7xl'}`
@@ -184,29 +184,6 @@ const Navbar = () => {
               }
               className={hasSidebar && !(isCandidate && sidebarCollapsed) ? 'lg:hidden' : ''}
             />
-
-            {isLanding && (
-              <div className="hidden items-center gap-6 md:flex">
-                <Link
-                  to="/jobs"
-                  className="text-sm font-medium text-[#523324] transition-colors hover:text-[#9E1B24]"
-                >
-                  {isTa ? 'வேலைகள்' : 'Jobs'}
-                </Link>
-                <a
-                  href="#locations"
-                  className="text-sm font-medium text-[#523324] transition-colors hover:text-[#9E1B24]"
-                >
-                  {isTa ? 'மாவட்டங்கள்' : 'Districts'}
-                </a>
-                <a
-                  href="#plans"
-                  className="text-sm font-medium text-[#523324] transition-colors hover:text-[#9E1B24]"
-                >
-                  {isTa ? 'திட்டங்கள்' : 'Pricing'}
-                </a>
-              </div>
-            )}
 
             {isAdmin && hasSidebar && (
               <div className="hidden min-w-0 items-center gap-2.5 lg:flex">
@@ -233,8 +210,23 @@ const Navbar = () => {
             )}
           </div>
 
-          {/* Center — Contextual quick search */}
-          {isAdmin && hasSidebar ? (
+          {/* Center — Landing links OR Contextual quick search */}
+          {isLanding ? (
+            <div className="hidden items-center gap-7 md:absolute md:left-1/2 md:flex md:-translate-x-1/2">
+              <Link
+                to="/jobs"
+                className="text-sm font-semibold text-[#523324] transition-colors hover:text-[#9E1B24]"
+              >
+                {isTa ? 'வேலைகள்' : 'Jobs'}
+              </Link>
+              <a
+                href="#plans"
+                className="text-sm font-semibold text-[#523324] transition-colors hover:text-[#9E1B24]"
+              >
+                {isTa ? 'திட்டங்கள்' : 'Pricing'}
+              </a>
+            </div>
+          ) : isAdmin && hasSidebar ? (
             <div ref={adminSearchRef} className="relative mx-4 hidden max-w-sm flex-1 xl:block">
               <form
                 onSubmit={(e) => {
@@ -400,32 +392,12 @@ const Navbar = () => {
             </button>
 
             {isLanding ? (
-              <div className="flex items-center gap-2">
-                <Link
-                  to="/login"
-                  className="rounded-xl px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
-                >
-                  {isTa ? 'உள்நுழை' : 'Login'}
-                </Link>
-                <Link
-                  to="/register"
-                  className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-                    isAuthenticated
-                      ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                      : 'bg-[#2B140A] text-white hover:bg-[#3D1E10]'
-                  }`}
-                >
-                  {isTa ? 'பதிவு' : 'Register'}
-                </Link>
-                {isAuthenticated && (
-                  <Link
-                    to={dashboardLink}
-                    className="rounded-full bg-[#2B140A] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#3D1E10]"
-                  >
-                    {isCandidate ? (isTa ? 'வேலைகள்' : 'Browse Jobs') : 'Open Dashboard'}
-                  </Link>
-                )}
-              </div>
+              <Link
+                to="/login"
+                className="rounded-full bg-[#2B140A] px-4.5 py-2 text-xs font-bold whitespace-nowrap text-white transition-colors hover:bg-[#3D1E10] sm:text-sm"
+              >
+                {isTa ? 'உள்நுழை / பதிவு' : 'Login / Register'}
+              </Link>
             ) : isAuthenticated ? (
               <>
                 {/* Notification Centre trigger */}

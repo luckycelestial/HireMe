@@ -27,7 +27,7 @@ const HeroSection = ({ language, stats, spotlightJob }) => {
   const spotlightSalary = spotlightJob ? formatIndianSalary(spotlightJob.salary) : null;
 
   return (
-    <section className="relative flex min-h-[600px] items-center overflow-hidden bg-[#F5EFE6] sm:min-h-[660px] lg:min-h-[720px]">
+    <section className="relative flex min-h-[100dvh] items-center overflow-hidden bg-[#F5EFE6]">
       {/* Full-bleed 3D Clay Isometric Scene */}
       <img
         src={heroClay3d}
