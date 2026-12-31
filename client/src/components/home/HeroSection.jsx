@@ -28,17 +28,15 @@ const HeroSection = ({ language }) => {
           <h1 className="text-[2.6rem] leading-[1.03] font-extrabold tracking-tight text-[#2B140A] sm:text-[3.75rem] lg:text-[4.35rem]">
             {isTa ? (
               <>
-                உங்கள் ஊரில்
+                உள்ளூர் வேலைகள்.
                 <br />
-                சிறந்த வேலை{' '}
-                <span className="text-[#9E1B24]">இப்போதே!</span>
+                சரியான <span className="text-[#9E1B24]">பணியாளர்கள்.</span>
               </>
             ) : (
               <>
-                Find your next
+                Find local work.
                 <br />
-                local job{' '}
-                <span className="text-[#9E1B24]">now!</span>
+                Hire <span className="text-[#9E1B24]">local talent.</span>
               </>
             )}
           </h1>
