@@ -9,6 +9,7 @@ import LocationDiscoverySection from '../../components/home/LocationDiscoverySec
 import FeaturedJobsSection from '../../components/home/FeaturedJobsSection';
 import MarketplaceSidesSection from '../../components/home/MarketplaceSidesSection';
 import TrustAndMissionSection from '../../components/home/TrustAndMissionSection';
+import PricingPlansSection from '../../components/home/PricingPlansSection';
 import FinalCtaSection from '../../components/home/FinalCtaSection';
 
 const AboutPage = () => {
@@ -119,6 +120,7 @@ const AboutPage = () => {
       />
       <MarketplaceSidesSection language={language} />
       <TrustAndMissionSection language={language} stats={stats} />
+      <PricingPlansSection language={language} />
       <FinalCtaSection language={language} />
     </div>
   );
