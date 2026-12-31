@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { User, Building2, ArrowRight, Check, MessageCircle } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { User, Building2, ArrowRight, Check, MessageCircle, Loader2 } from 'lucide-react';
 import { usePreferences } from '../../hooks/usePreferences';
+import { useWhatsappAuth } from '../../hooks/useWhatsappAuth';
+import WhatsappAuthModals from '../../components/auth/WhatsappAuthModals';
 
 const ROLE_CARDS = [
   {
@@ -24,7 +26,6 @@ const ROLE_CARDS = [
 
 const RegisterPage = () => {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const { language, setLanguage } = usePreferences();
   const isTa = language === 'ta';
 
@@ -33,9 +34,14 @@ const RegisterPage = () => {
     roleParam && ['candidate', 'company'].includes(roleParam) ? roleParam : 'candidate',
   );
 
-  const handleContinue = () => {
-    navigate(role === 'company' ? '/login?mode=employer' : '/login');
-  };
+  const {
+    waSession,
+    waLoading,
+    startWhatsappAuth,
+    closeWaModal,
+    pendingProfileAuth,
+    onboarding,
+  } = useWhatsappAuth(role);
 
   return (
     <div className="flex min-h-[80vh] items-center justify-center bg-linear-to-br from-primary-50 to-slate-100 px-4 py-12 dark:from-slate-900 dark:to-slate-800">
@@ -123,10 +129,15 @@ const RegisterPage = () => {
 
         <button
           type="button"
-          onClick={handleContinue}
-          className="clay-btn-green mt-6 flex w-full items-center justify-center gap-2 py-3 text-sm font-bold"
+          disabled={waLoading}
+          onClick={() => startWhatsappAuth(role)}
+          className="clay-btn-green mt-6 flex w-full items-center justify-center gap-2 py-3 text-sm font-bold disabled:opacity-60"
         >
-          <MessageCircle className="h-4.5 w-4.5" />
+          {waLoading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <MessageCircle className="h-4.5 w-4.5" />
+          )}
           <span>
             {isTa
               ? 'WhatsApp மூலம் தொடரவும்'
@@ -141,6 +152,14 @@ const RegisterPage = () => {
             {isTa ? 'உள்நுழைக' : 'Sign in'}
           </Link>
         </p>
+
+        <WhatsappAuthModals
+          isTa={isTa}
+          waSession={waSession}
+          closeWaModal={closeWaModal}
+          pendingProfileAuth={pendingProfileAuth}
+          onboarding={onboarding}
+        />
       </div>
     </div>
   );
