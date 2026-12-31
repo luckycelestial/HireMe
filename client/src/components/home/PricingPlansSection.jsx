@@ -12,7 +12,7 @@ const SINGLE_DISTRICT_TIERS = [
   {
     daysEn: '30 Days',
     daysTa: '30 நாட்கள்',
-    price: '₹1,589',
+    price: '₹1,600',
     gstEn: '+ 18% GST',
     gstTa: '+ 18% GST',
     popular: true,
@@ -20,10 +20,10 @@ const SINGLE_DISTRICT_TIERS = [
 ];
 
 const ALL_TN_TIERS = [
-  { daysEn: '7 Days', daysTa: '7 நாட்கள்', price: '₹5,015' },
-  { daysEn: '10 Days', daysTa: '10 நாட்கள்', price: '₹6,500' },
-  { daysEn: '15 Days', daysTa: '15 நாட்கள்', price: '₹8,850' },
-  { daysEn: '30 Days', daysTa: '30 நாட்கள்', price: '₹11,800', popular: true },
+  { daysEn: '7 Days', daysTa: '7 நாட்கள்', price: '₹5,000', gst: '+ 18% GST' },
+  { daysEn: '10 Days', daysTa: '10 நாட்கள்', price: '₹6,000', gst: '+ 18% GST' },
+  { daysEn: '15 Days', daysTa: '15 நாட்கள்', price: '₹8,000', gst: '+ 18% GST' },
+  { daysEn: '30 Days', daysTa: '30 நாட்கள்', price: '₹11,000', gst: '+ 18% GST', popular: true },
 ];
 
 const ADDONS = [
@@ -34,7 +34,7 @@ const ADDONS = [
     scopeTa: 'ஒரு மாவட்டத் திட்டம்',
     rates: [
       { durationEn: '15 Days', durationTa: '15 நாட்கள்', price: '₹650', gst: '+ 18% GST' },
-      { durationEn: '30 Days', durationTa: '30 நாட்கள்', price: '₹1,060', gst: '+ 18% GST' },
+      { durationEn: '30 Days', durationTa: '30 நாட்கள்', price: '₹1,050', gst: '+ 18% GST' },
     ],
   },
   {
@@ -44,7 +44,7 @@ const ADDONS = [
     scopeTa: 'மற்றொரு மாவட்டத்திற்கு விரிவுபடுத்த',
     rates: [
       { durationEn: '15 Days', durationTa: '15 நாட்கள்', price: '₹500', gst: '+ 18% GST' },
-      { durationEn: '30 Days', durationTa: '30 நாட்கள்', price: '₹743', gst: '+ 18% GST' },
+      { durationEn: '30 Days', durationTa: '30 நாட்கள்', price: '₹750', gst: '+ 18% GST' },
     ],
   },
   {
@@ -53,8 +53,8 @@ const ADDONS = [
     scopeEn: '38 Districts + Puducherry',
     scopeTa: '38 மாவட்டங்கள் + புதுச்சேரி',
     rates: [
-      { durationEn: '15 Days', durationTa: '15 நாட்கள்', price: '₹1,250' },
-      { durationEn: '30 Days', durationTa: '30 நாட்கள்', price: '₹2,500' },
+      { durationEn: '15 Days', durationTa: '15 நாட்கள்', price: '₹1,250', gst: '+ 18% GST' },
+      { durationEn: '30 Days', durationTa: '30 நாட்கள்', price: '₹2,500', gst: '+ 18% GST' },
     ],
   },
 ];
@@ -122,6 +122,9 @@ const PricingPlansSection = ({ language }) => {
                     </p>
                     <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#3D1E10] tabular-nums">
                       {tier.price}
+                    </p>
+                    <p className="mt-0.5 text-xs font-semibold text-[#856B59]">
+                      {tier.gst}
                     </p>
                     <p className="mt-0.5 text-xs font-semibold text-[#856B59]">
                       {isTa ? tier.gstTa : tier.gstEn}
@@ -198,6 +201,9 @@ const PricingPlansSection = ({ language }) => {
                     </p>
                     <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#3D1E10] tabular-nums">
                       {tier.price}
+                    </p>
+                    <p className="mt-0.5 text-xs font-semibold text-[#856B59]">
+                      {tier.gst}
                     </p>
                   </div>
                 ))}
