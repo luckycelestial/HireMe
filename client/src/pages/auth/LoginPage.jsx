@@ -62,7 +62,8 @@ const LoginPage = () => {
     setWaSession(null);
     const needsName =
       data.isNewUser ||
-      (data.user.firstName === 'HireMe' && data.user.lastName === 'User');
+      ((data.user.firstName === 'ThiranJobs' || data.user.firstName === 'HireMe') &&
+        data.user.lastName === 'User');
     if (needsName) {
       localStorage.setItem('jb_access_token', data.accessToken);
       localStorage.setItem('jb_refresh_token', data.refreshToken);
@@ -267,7 +268,7 @@ const LoginPage = () => {
             {isTa ? 'மீண்டும் வரவேற்கிறோம்' : 'Welcome Back'}
           </h1>
           <p className="mt-2 text-slate-500 dark:text-slate-400">
-            {isTa ? 'உங்கள் HireMe கணக்கில் உள்நுழையவும்' : 'Sign in to your HireMe account'}
+            {isTa ? 'உங்கள் ThiranJobs கணக்கில் உள்நுழையவும்' : 'Sign in to your ThiranJobs account'}
           </p>
         </div>
 

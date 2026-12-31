@@ -87,7 +87,7 @@ const CreateJobPage = () => {
                   {isExpired ? 'Your Ad Posting Plan Expired' : 'Paid Ad Access Required'}
                 </h2>
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                  To post job advertisements on HireMe Tamil Nadu, complete your employer plan payment and share your registered email with Admin to unlock posting in User Settings.
+                  To post job advertisements on ThiranJobs Tamil Nadu, complete your employer plan payment and share your registered email with Admin to unlock posting in User Settings.
                 </p>
               </div>
 

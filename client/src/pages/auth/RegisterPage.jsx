@@ -253,7 +253,7 @@ const RegisterPage = () => {
       const data = await register(payload);
       const role = data?.user?.role;
       navigate(getDashboardRoute(role), { replace: true });
-      toast.success('Welcome to HireMe!');
+      toast.success('Welcome to ThiranJobs!');
     } catch (err) {
       const message = err.response?.data?.message || 'Registration failed. Please try again.';
       toast.error(message);
@@ -300,12 +300,12 @@ const RegisterPage = () => {
 
       <div className="mb-8 text-center">
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-          {language === 'ta' ? 'HireMe-இல் இணையுங்கள்' : 'Join HireMe'}
+          {language === 'ta' ? 'ThiranJobs-இல் இணையுங்கள்' : 'Join ThiranJobs'}
         </h1>
         <p className="mt-2 text-slate-500 dark:text-slate-400">
           {language === 'ta'
             ? 'உங்கள் மொழியையும் பயன்பாட்டு வகையையும் தேர்ந்தெடுக்கவும்'
-            : 'Choose your language and how you want to use HireMe'}
+            : 'Choose your language and how you want to use ThiranJobs'}
         </p>
       </div>
 

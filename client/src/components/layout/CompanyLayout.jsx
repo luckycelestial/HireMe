@@ -75,7 +75,7 @@ export const CompanySidebar = () => {
             </span>
             <div className="flex items-baseline gap-1.5">
               <span className="text-lg font-bold tracking-tight text-[#3D1E10]">
-                HireMe
+                ThiranJobs
               </span>
               <span className="text-[11px] font-bold tracking-wide text-[#664939] uppercase">
                 Employer

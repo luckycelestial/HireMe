@@ -149,7 +149,7 @@ const AccountSettingsPage = () => {
             <p className="mt-1 text-xs text-slate-500">
               {isTa
                 ? 'ஆங்கிலம் மற்றும் தமிழ் இடையே எப்போது வேண்டுமானாலும் மாற்றலாம்.'
-                : 'Choose whether HireMe displays labels in English or தமிழ்.'}
+                : 'Choose whether ThiranJobs displays labels in English or தமிழ்.'}
             </p>
           </div>
 

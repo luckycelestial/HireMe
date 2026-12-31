@@ -71,7 +71,7 @@ const AboutPage = () => {
           >
             <div className="clay-card w-full max-w-md p-7 text-center">
               <p className="text-xs font-bold tracking-wider text-[#9E1B24] uppercase">
-                HireMe Tamil Nadu
+                ThiranJobs Tamil Nadu
               </p>
               <h2
                 id="landing-lang-title"

@@ -23,10 +23,7 @@ const Footer = () => {
                 <Briefcase className="h-4 w-4" />
               </span>
               <span className="text-lg font-extrabold tracking-tight text-slate-950">
-                HireMe
-              </span>
-              <span className="rounded bg-stone-200/80 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-slate-700 uppercase">
-                TN
+                ThiranJobs
               </span>
             </Link>
 
@@ -118,7 +115,7 @@ const Footer = () => {
               <ul className="mt-3.5 space-y-2.5 text-sm">
                 <li>
                   <Link to="/about" className="text-slate-600 transition-colors hover:text-primary-700">
-                    {isTa ? 'எங்களை பற்றி' : 'About HireMe'}
+                    {isTa ? 'எங்களை பற்றி' : 'About ThiranJobs'}
                   </Link>
                 </li>
                 <li>
@@ -139,7 +136,7 @@ const Footer = () => {
         {/* Bottom Copyright Bar */}
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-stone-200 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center">
           <p>
-            &copy; {new Date().getFullYear()} HireMe Tamil Nadu.{' '}
+            &copy; {new Date().getFullYear()} ThiranJobs Tamil Nadu.{' '}
             {isTa ? 'அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.' : 'All rights reserved.'}
           </p>
           <p>

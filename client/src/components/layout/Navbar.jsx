@@ -182,13 +182,8 @@ const Navbar = () => {
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary-600 text-white shadow-xs transition-transform group-hover:scale-105">
                 <Briefcase className="h-4.5 w-4.5" />
               </span>
-              <span className="flex items-baseline gap-1.5">
-                <span className="text-[17px] font-bold tracking-tight text-slate-900">
-                  HireMe
-                </span>
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                  TN
-                </span>
+              <span className="text-[17px] font-bold tracking-tight text-slate-900">
+                ThiranJobs
               </span>
             </Link>
 
@@ -597,7 +592,7 @@ const Navbar = () => {
                 onClick={() => setMobileMenuOpen(false)}
                 className="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
               >
-                {isTa ? 'முகப்பு' : 'About HireMe'}
+                {isTa ? 'முகப்பு' : 'About ThiranJobs'}
               </Link>
               <div className="my-2 border-t border-slate-200" />
               <Link

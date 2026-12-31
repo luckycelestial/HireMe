@@ -198,15 +198,15 @@ export function localizeLocationLabel(
 
 export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
   en: {
-    appTitle: 'HireMe',
-    brandFull: 'HireMe Tamil Nadu',
+    appTitle: 'ThiranJobs',
+    brandFull: 'ThiranJobs Tamil Nadu',
     home: 'Home',
     applied: 'Applied',
     profile: 'Profile',
     saved: 'Saved',
     settings: 'Settings',
     welcomeBack: 'Welcome back',
-    welcomeGuest: 'Welcome to HireMe',
+    welcomeGuest: 'Welcome to ThiranJobs',
     findNextJob: 'Find your next local job',
     heroSubtitle: 'Direct HR call · Zero resume needed',
     searchPlaceholder: 'Job title, skill, or cbe / chn',
@@ -261,7 +261,7 @@ export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     password: 'Password',
     passwordPlaceholder: 'Enter your password',
     quickDemo: 'Quick Demo Candidate Login',
-    newToHireMe: 'New to HireMe?',
+    newToHireMe: 'New to ThiranJobs?',
     createAccount: 'Create Account',
     editProfile: 'Edit Profile',
     saveProfile: 'Save Changes',
@@ -277,8 +277,8 @@ export const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     localEmployer: 'Local Employer',
   },
   ta: {
-    appTitle: 'HireMe',
-    brandFull: 'HireMe தமிழ்நாடு',
+    appTitle: 'ThiranJobs',
+    brandFull: 'ThiranJobs தமிழ்நாடு',
     home: 'முகப்பு',
     applied: 'விண்ணப்பம்',
     profile: 'சுயவிவரம்',

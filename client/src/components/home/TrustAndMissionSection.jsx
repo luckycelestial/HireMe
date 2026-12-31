@@ -23,7 +23,7 @@ const TrustAndMissionSection = ({ language, stats }) => {
               <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
                 {isTa
                   ? 'தவறான வாக்குறுதிகள் அல்லது தேவையற்ற சிக்கல்கள் இன்றி உள்ளூர் வேலைவாய்ப்புகளை நம்பகமானதாக மாற்றுகிறோம்.'
-                  : 'Finding work shouldn’t feel uncertain or overly technical. HireMe enforces clear job details, transparent compensation, and accessible communication.'}
+                  : 'Finding work shouldn’t feel uncertain or overly technical. ThiranJobs enforces clear job details, transparent compensation, and accessible communication.'}
               </p>
 
               {/* Strictly Real Data Snapshot (no fabricated counts or testimonials) */}
@@ -112,13 +112,13 @@ const TrustAndMissionSection = ({ language, stats }) => {
               <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
                 <img
                   src="/hero-tn.svg"
-                  alt="HireMe local job card structure with location, verified employer, and direct call"
+                  alt="ThiranJobs local job card structure with location, verified employer, and direct call"
                   className="mx-auto h-auto w-full max-w-sm"
                 />
                 <div className="mt-4 border-t border-stone-100 pt-4 text-xs leading-relaxed text-slate-500">
                   {isTa
                     ? 'இருப்பிடம், தகுதி, சம்பளம் மற்றும் நேரடி அழைப்பு — ஒரே பார்வையில் புரியும் வகையில் வடிவமைக்கப்பட்டுள்ளது.'
-                    : 'Every HireMe listing surfaces district, qualification, verified employer status, monthly salary, and direct phone or WhatsApp actions clearly.'}
+                    : 'Every ThiranJobs listing surfaces district, qualification, verified employer status, monthly salary, and direct phone or WhatsApp actions clearly.'}
                 </div>
               </div>
             </div>

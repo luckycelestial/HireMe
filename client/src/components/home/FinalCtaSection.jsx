@@ -10,7 +10,7 @@ const FinalCtaSection = ({ language }) => {
         <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
           <div className="max-w-xl">
             <p className="text-xs font-bold tracking-[0.14em] text-blue-300 uppercase">
-              {isTa ? 'இப்போதே தொடங்குங்கள்' : 'Get Started With HireMe'}
+              {isTa ? 'இப்போதே தொடங்குங்கள்' : 'Get Started With ThiranJobs'}
             </p>
             <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
               {isTa

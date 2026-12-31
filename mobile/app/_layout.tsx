@@ -109,7 +109,7 @@ function RootNavigationGuard() {
     return (
       <View style={langStyles.container}>
         <View style={langStyles.card}>
-          <Text style={langStyles.brand}>HIREME TAMIL NADU</Text>
+          <Text style={langStyles.brand}>THIRANJOBS TAMIL NADU</Text>
           <Text style={langStyles.titleTa}>உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்</Text>
           <Text style={langStyles.titleEn}>Choose your language</Text>
           <View style={langStyles.btnRow}>
@@ -139,7 +139,11 @@ function RootNavigationGuard() {
     );
   }
 
-  const needsName = Boolean(user && user.firstName === 'HireMe' && user.lastName === 'User');
+  const needsName = Boolean(
+    user &&
+      (user.firstName === 'ThiranJobs' || user.firstName === 'HireMe') &&
+      user.lastName === 'User',
+  );
 
   const handleSaveName = async () => {
     const trimmed = nameInput.trim();
@@ -166,7 +170,7 @@ function RootNavigationGuard() {
     return (
       <View style={langStyles.container}>
         <View style={langStyles.card}>
-          <Text style={langStyles.brand}>HIREME TAMIL NADU</Text>
+          <Text style={langStyles.brand}>THIRANJOBS TAMIL NADU</Text>
           <Text style={langStyles.titleTa}>
             {isTa ? 'உங்கள் பெயர் என்ன?' : 'What is your name?'}
           </Text>

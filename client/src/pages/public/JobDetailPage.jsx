@@ -203,7 +203,7 @@ const JobDetailPage = () => {
     setReporting(true);
     try {
       await jobService.reportJob(job._id, { reason: reportReason, description: reportDesc });
-      toast.success('Report submitted. Thank you for helping keep HireMe safe.');
+      toast.success('Report submitted. Thank you for helping keep ThiranJobs safe.');
       setShowReportModal(false);
       setReportDesc('');
     } catch (err) {
@@ -533,8 +533,8 @@ const JobDetailPage = () => {
                   <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-600" />
                   <span>
                     {job.requireCv === false
-                      ? 'No formatted CV or PDF resume is required for this opening. You can apply directly using your HireMe profile details or call/WhatsApp the employer.'
-                      : 'Review the qualification details above and submit your HireMe profile (attach a CV if available) or contact the employer directly.'}
+                      ? 'No formatted CV or PDF resume is required for this opening. You can apply directly using your ThiranJobs profile details or call/WhatsApp the employer.'
+                      : 'Review the qualification details above and submit your ThiranJobs profile (attach a CV if available) or contact the employer directly.'}
                   </span>
                 </p>
 
@@ -874,7 +874,7 @@ const JobDetailPage = () => {
           >
             <h3 className="text-lg font-bold text-slate-900">Report Job Listing</h3>
             <p className="mt-1 text-sm text-slate-500">
-              Help keep HireMe safe by reporting misleading or fraudulent listings.
+              Help keep ThiranJobs safe by reporting misleading or fraudulent listings.
             </p>
             <div className="mt-4 space-y-3">
               <div>

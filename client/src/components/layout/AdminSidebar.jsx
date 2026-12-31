@@ -67,7 +67,7 @@ const AdminSidebar = () => {
           </span>
           <div className="flex items-center gap-2">
             <span className="text-[17px] font-bold tracking-tight text-slate-950">
-              HireMe
+              ThiranJobs
             </span>
             <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-blue-700 uppercase ring-1 ring-blue-200/70">
               ADMIN

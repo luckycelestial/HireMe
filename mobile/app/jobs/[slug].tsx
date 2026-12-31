@@ -109,7 +109,7 @@ export default function JobDetailScreen() {
       setReportDesc('');
       Alert.alert(
         isTa ? 'புகார் பதிவு செய்யப்பட்டது' : 'Report Submitted',
-        isTa ? 'பாதுகாப்பான வேலை தளத்தை உருவாக்க உதவியதற்கு நன்றி.' : 'Thank you for helping keep HireMe safe.'
+        isTa ? 'பாதுகாப்பான வேலை தளத்தை உருவாக்க உதவியதற்கு நன்றி.' : 'Thank you for helping keep ThiranJobs safe.'
       );
     },
     onError: (err) => {
@@ -272,7 +272,7 @@ export default function JobDetailScreen() {
             <Text style={styles.meta}>
               {isTa
                 ? 'போலி வேலை அல்லது பணம் கேட்கும் விளம்பரத்தைத் தெரியப்படுத்துங்கள்.'
-                : 'Help keep HireMe safe by reporting misleading or scam listings.'}
+                : 'Help keep ThiranJobs safe by reporting misleading or scam listings.'}
             </Text>
             <View style={styles.reasonWrap}>
               {REPORT_REASONS.map((r) => {
@@ -339,7 +339,7 @@ export default function JobDetailScreen() {
                 const digits = whatsappNumber.replace(/\D/g, '');
                 const num = digits.length === 10 ? `91${digits}` : digits;
                 Linking.openURL(
-                  `https://wa.me/${num}?text=${encodeURIComponent(`Hi, I saw your ${job.title} opening on HireMe.`)}`
+                  `https://wa.me/${num}?text=${encodeURIComponent(`Hi, I saw your ${job.title} opening on ThiranJobs.`)}`
                 );
               }}
             >

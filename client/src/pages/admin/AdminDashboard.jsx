@@ -682,7 +682,7 @@ const AdminDashboard = () => {
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <div>
               <h2 className="text-base font-bold text-slate-950">Recent Jobs</h2>
-              <p className="text-xs text-slate-500">Newest openings published on HireMe</p>
+              <p className="text-xs text-slate-500">Newest openings published on ThiranJobs</p>
             </div>
             <Link
               to="/admin/jobs"

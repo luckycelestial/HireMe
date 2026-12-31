@@ -67,7 +67,7 @@ const PrivacyPolicyPage = () => (
       </div>
 
       <p className="text-base text-slate-700 dark:text-slate-300">
-        This Privacy Policy explains how HireMe collects, uses, and protects your
+        This Privacy Policy explains how ThiranJobs collects, uses, and protects your
         personal information. We aim to be transparent and to give you control over
         your data.
       </p>

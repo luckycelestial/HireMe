@@ -28,7 +28,7 @@ const NOTIFICATION_SETTINGS = [
   {
     key: 'inAppNotifications',
     label: 'In-App Notifications',
-    description: 'Show notification bell badge and dropdown updates in HireMe',
+    description: 'Show notification bell badge and dropdown updates in ThiranJobs',
     roles: ['company', 'candidate', 'admin'],
   },
 ];

@@ -6,7 +6,7 @@ import { generateAccessToken, generateRefreshToken } from '../utils/generateToke
 import env from '../config/env.js';
 
 const SESSION_TTL_MS = 5 * 60 * 1000;
-const CODE_PATTERN = /\bHIREME[\s:-]*(\d{6})\b/i;
+const CODE_PATTERN = /\b(?:THIRAN|HIREME)[\s:-]*(\d{6})\b/i;
 
 const getBusinessNumberDigits = () =>
   (process.env.WHATSAPP_BUSINESS_NUMBER || '').replace(/\D/g, '');
@@ -50,8 +50,8 @@ const sendFreeConfirmationReply = async (toDigits, isTamil) => {
   if (!token || !phoneNumberId || !toDigits) return;
 
   const text = isTamil
-    ? 'சரிபார்ப்பு முடிந்தது! இப்போது HireMe செயலிக்குத் திரும்பி வேலைகளைப் பார்க்கவும்.'
-    : 'Verified! Return to HireMe to continue browsing jobs.';
+    ? 'சரிபார்ப்பு முடிந்தது! இப்போது ThiranJobs செயலிக்குத் திரும்பி வேலைகளைப் பார்க்கவும்.'
+    : 'Verified! Return to ThiranJobs to continue browsing jobs.';
 
   try {
     await fetch(`https://graph.facebook.com/v21.0/${phoneNumberId}/messages`, {
@@ -97,7 +97,7 @@ export const startWhatsappLogin = async (req, res, next) => {
       expiresAt,
     });
 
-    const prefillText = `HIREME ${code}`;
+    const prefillText = `THIRAN ${code}`;
     const waUrl = businessNumber
       ? `https://wa.me/${businessNumber}?text=${encodeURIComponent(prefillText)}`
       : null;
@@ -257,7 +257,7 @@ export const getWhatsappLoginStatus = async (req, res, next) => {
       const randomPassword = crypto.randomBytes(24).toString('base64url');
       const syntheticEmail = `wa_${digits}@phone.hireme.local`;
       user = await User.create({
-        firstName: 'HireMe',
+        firstName: 'ThiranJobs',
         lastName: 'User',
         email: syntheticEmail,
         password: randomPassword,
