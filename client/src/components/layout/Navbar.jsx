@@ -339,29 +339,6 @@ const Navbar = () => {
 
           {/* Right controls */}
           <div className="flex items-center gap-2">
-            {isLanding && (
-              <div className="hidden items-center gap-6 md:flex">
-                <Link
-                  to="/jobs"
-                  className="text-sm font-medium text-[#523324] transition-colors hover:text-[#9E1B24]"
-                >
-                  {isTa ? 'வேலைகள்' : 'Jobs'}
-                </Link>
-                <a
-                  href="#locations"
-                  className="text-sm font-medium text-[#523324] transition-colors hover:text-[#9E1B24]"
-                >
-                  {isTa ? 'மாவட்டங்கள்' : 'Districts'}
-                </a>
-                <a
-                  href="#plans"
-                  className="text-sm font-medium text-[#523324] transition-colors hover:text-[#9E1B24]"
-                >
-                  {isTa ? 'திட்டங்கள்' : 'Pricing'}
-                </a>
-              </div>
-            )}
-
             {isAdmin && hasSidebar && (
               <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/80 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 md:inline-flex">
                 <span className="relative flex h-2 w-2">
