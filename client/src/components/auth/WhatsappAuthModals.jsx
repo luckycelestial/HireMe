@@ -43,7 +43,7 @@ const WhatsappAuthModals = ({
   return (
     <>
       {pendingProfileAuth && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#FAF6F0]/80 p-4 backdrop-blur-sm">
           <form
             onSubmit={handleCompleteOnboarding}
             className="clay-card my-auto w-full max-w-md p-6 text-left"
@@ -215,7 +215,7 @@ const WhatsappAuthModals = ({
       )}
 
       {waSession && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#FAF6F0]/80 p-4 backdrop-blur-sm">
           <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl dark:bg-slate-800">
             <button
               type="button"
