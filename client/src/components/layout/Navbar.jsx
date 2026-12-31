@@ -156,12 +156,18 @@ const Navbar = () => {
   return (
     <>
       <header
-        className={`fixed top-0 right-0 left-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md transition-[left] duration-200 ${sidebarOffsetClass}`}
+        className={
+          isLanding
+            ? 'fixed top-3 right-4 left-4 z-40 mx-auto max-w-6xl rounded-full border border-[#E7DDD0]/90 bg-white/95 shadow-[0_14px_38px_-10px_rgba(61,30,16,0.14)] backdrop-blur-md transition-all sm:top-4'
+            : `fixed top-0 right-0 left-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md transition-[left] duration-200 ${sidebarOffsetClass}`
+        }
       >
         <nav
           aria-label="Main navigation"
-          className={`flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8 ${
-            hasSidebar ? 'w-full' : 'mx-auto max-w-7xl'
+          className={`flex items-center justify-between ${
+            isLanding
+              ? 'h-14 px-4 sm:h-15 sm:px-6'
+              : `h-16 px-4 sm:px-6 lg:px-8 ${hasSidebar ? 'w-full' : 'mx-auto max-w-7xl'}`
           }`}
         >
           {/* Left — Brand mark or Employer/Admin Context */}
@@ -178,6 +184,29 @@ const Navbar = () => {
               }
               className={hasSidebar && !(isCandidate && sidebarCollapsed) ? 'lg:hidden' : ''}
             />
+
+            {isLanding && (
+              <div className="hidden items-center gap-6 md:flex">
+                <Link
+                  to="/jobs"
+                  className="text-sm font-medium text-[#523324] transition-colors hover:text-[#9E1B24]"
+                >
+                  {isTa ? 'வேலைகள்' : 'Jobs'}
+                </Link>
+                <a
+                  href="#locations"
+                  className="text-sm font-medium text-[#523324] transition-colors hover:text-[#9E1B24]"
+                >
+                  {isTa ? 'மாவட்டங்கள்' : 'Districts'}
+                </a>
+                <a
+                  href="#plans"
+                  className="text-sm font-medium text-[#523324] transition-colors hover:text-[#9E1B24]"
+                >
+                  {isTa ? 'திட்டங்கள்' : 'Pricing'}
+                </a>
+              </div>
+            )}
 
             {isAdmin && hasSidebar && (
               <div className="hidden min-w-0 items-center gap-2.5 lg:flex">
@@ -318,6 +347,29 @@ const Navbar = () => {
 
           {/* Right controls */}
           <div className="flex items-center gap-2">
+            {isLanding && (
+              <div className="hidden items-center gap-6 md:flex">
+                <Link
+                  to="/jobs"
+                  className="text-sm font-medium text-[#523324] transition-colors hover:text-[#9E1B24]"
+                >
+                  {isTa ? 'வேலைகள்' : 'Jobs'}
+                </Link>
+                <a
+                  href="#locations"
+                  className="text-sm font-medium text-[#523324] transition-colors hover:text-[#9E1B24]"
+                >
+                  {isTa ? 'மாவட்டங்கள்' : 'Districts'}
+                </a>
+                <a
+                  href="#plans"
+                  className="text-sm font-medium text-[#523324] transition-colors hover:text-[#9E1B24]"
+                >
+                  {isTa ? 'திட்டங்கள்' : 'Pricing'}
+                </a>
+              </div>
+            )}
+
             {isAdmin && hasSidebar && (
               <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/80 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 md:inline-flex">
                 <span className="relative flex h-2 w-2">
@@ -357,10 +409,10 @@ const Navbar = () => {
                 </Link>
                 <Link
                   to="/register"
-                  className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                  className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
                     isAuthenticated
                       ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                      : 'bg-primary-600 text-white hover:bg-primary-700'
+                      : 'bg-[#2B140A] text-white hover:bg-[#3D1E10]'
                   }`}
                 >
                   {isTa ? 'பதிவு' : 'Register'}
@@ -368,7 +420,7 @@ const Navbar = () => {
                 {isAuthenticated && (
                   <Link
                     to={dashboardLink}
-                    className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-700"
+                    className="rounded-full bg-[#2B140A] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#3D1E10]"
                   >
                     {isCandidate ? (isTa ? 'வேலைகள்' : 'Browse Jobs') : 'Open Dashboard'}
                   </Link>

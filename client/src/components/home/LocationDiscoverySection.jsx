@@ -14,7 +14,10 @@ const LocationDiscoverySection = ({ language, stats }) => {
   };
 
   return (
-    <section className="border-b border-stone-200/80 bg-[#FAF8F4] px-4 py-14 sm:px-6 sm:py-18 lg:px-8">
+    <section
+      id="locations"
+      className="border-b border-stone-200/80 bg-[#FAF8F4] px-4 py-14 sm:px-6 sm:py-18 lg:px-8"
+    >
       <div className="mx-auto max-w-7xl">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
           {/* Sticky Editorial Left Column */}

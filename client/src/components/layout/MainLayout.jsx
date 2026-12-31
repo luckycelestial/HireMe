@@ -36,7 +36,7 @@ const MainLayout = () => {
       <Navbar />
       <main
         id="main-content"
-        className={`grow pt-16 ${pathname === '/' ? '' : 'pb-20 lg:pb-0'} ${contentOffsetClass} transition-[padding] duration-200`}
+        className={`grow ${pathname === '/' ? '' : 'pt-16 pb-20 lg:pb-0'} ${contentOffsetClass} transition-[padding] duration-200`}
       >
         <ErrorBoundary>
           <div key={pathname} className="animate-fade-in">
