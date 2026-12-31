@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Briefcase, MapPin } from 'lucide-react';
 import { usePreferences } from '../../hooks/usePreferences';
+import BrandLogo from '../common/BrandLogo';
 
 const Footer = () => {
   const { pathname } = useLocation();
@@ -18,14 +19,7 @@ const Footer = () => {
         <div className="grid gap-10 md:grid-cols-12">
           {/* Brand Column */}
           <div className="md:col-span-5">
-            <Link to="/" className="inline-flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600 text-white">
-                <Briefcase className="h-4 w-4" />
-              </span>
-              <span className="text-lg font-extrabold tracking-tight text-slate-950">
-                ThiranJobs
-              </span>
-            </Link>
+            <BrandLogo to="/" variant="footer" />
 
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-slate-600">
               {isTa

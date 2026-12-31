@@ -21,6 +21,7 @@ import * as authService from '../../api/authService';
 import { getInitials, resolveMediaUrl } from '../../utils/helpers';
 import { getDashboardRoute } from '../../utils/routes';
 import NotificationDropdown from '../notifications/NotificationDropdown';
+import BrandLogo from '../common/BrandLogo';
 
 const Navbar = () => {
   const { user, isAuthenticated, isCandidate, isCompany, isAdmin, logout, updateUser } = useAuth();
@@ -165,7 +166,7 @@ const Navbar = () => {
         >
           {/* Left — Brand mark or Employer/Admin Context */}
           <div className="flex min-w-0 items-center gap-3">
-            <Link
+            <BrandLogo
               to={
                 isAuthenticated && isCandidate
                   ? '/jobs'
@@ -175,17 +176,8 @@ const Navbar = () => {
                       ? '/admin/dashboard'
                       : '/'
               }
-              className={`group flex items-center gap-2.5 ${
-                hasSidebar && !(isCandidate && sidebarCollapsed) ? 'lg:hidden' : ''
-              }`}
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary-600 text-white shadow-xs transition-transform group-hover:scale-105">
-                <Briefcase className="h-4.5 w-4.5" />
-              </span>
-              <span className="text-[17px] font-bold tracking-tight text-slate-900">
-                ThiranJobs
-              </span>
-            </Link>
+              className={hasSidebar && !(isCandidate && sidebarCollapsed) ? 'lg:hidden' : ''}
+            />
 
             {isAdmin && hasSidebar && (
               <div className="hidden min-w-0 items-center gap-2.5 lg:flex">

@@ -12,6 +12,7 @@ import {
   LogOut,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import BrandLogo from '../common/BrandLogo';
 import { COMPANY_INDUSTRIES } from '../../utils/constants';
 import { getInitials, resolveMediaUrl } from '../../utils/helpers';
 
@@ -69,19 +70,7 @@ export const CompanySidebar = () => {
       <div className="flex h-full flex-col">
         {/* Brand header */}
         <div className="flex h-16 shrink-0 items-center px-5">
-          <Link to="/company/dashboard" className="group flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#9E1B24] text-white shadow-[0_8px_16px_-4px_rgba(158,27,36,0.4),inset_0_3px_5px_rgba(255,255,255,0.32),inset_0_-4px_8px_rgba(74,9,13,0.45)] transition-transform group-hover:scale-105">
-              <Briefcase className="h-4.5 w-4.5" />
-            </span>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-lg font-bold tracking-tight text-[#3D1E10]">
-                ThiranJobs
-              </span>
-              <span className="text-[11px] font-bold tracking-wide text-[#664939] uppercase">
-                Employer
-              </span>
-            </div>
-          </Link>
+          <BrandLogo to="/company/dashboard" variant="employer" badge="Employer" />
         </div>
 
         {/* Navigation links */}

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { usePreferences } from '../../hooks/usePreferences';
+import BrandLogo from '../common/BrandLogo';
 import { getInitials, resolveMediaUrl } from '../../utils/helpers';
 
 const CANDIDATE_NAV = [
@@ -61,16 +62,7 @@ export const CandidateSidebar = () => {
             sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-4'
           }`}
         >
-          {!sidebarCollapsed && (
-            <Link to="/jobs" className="flex items-center gap-2.5 pl-1">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary-600 text-white shadow-xs">
-                <Briefcase className="h-4.5 w-4.5" />
-              </span>
-              <span className="text-[17px] font-bold tracking-tight text-slate-900">
-                ThiranJobs
-              </span>
-            </Link>
-          )}
+          {!sidebarCollapsed && <BrandLogo to="/jobs" className="pl-1" />}
 
           <button
             type="button"

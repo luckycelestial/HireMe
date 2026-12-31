@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import * as adminService from '../../api/adminService';
+import BrandLogo from '../common/BrandLogo';
 
 const ADMIN_NAV_ITEMS = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -58,22 +59,7 @@ const AdminSidebar = () => {
     >
       {/* Brand header */}
       <div className="flex h-16 items-center justify-between border-b border-slate-100 px-5">
-        <Link to="/admin/dashboard" className="group flex items-center gap-2.5">
-          <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-blue-800 text-white shadow-sm transition-transform group-hover:scale-105">
-            <Briefcase className="h-4.5 w-4.5" />
-            <span className="absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full bg-white text-blue-700 ring-1 ring-slate-200">
-              <MapPin className="h-2.5 w-2.5" />
-            </span>
-          </span>
-          <div className="flex items-center gap-2">
-            <span className="text-[17px] font-bold tracking-tight text-slate-950">
-              ThiranJobs
-            </span>
-            <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-blue-700 uppercase ring-1 ring-blue-200/70">
-              ADMIN
-            </span>
-          </div>
-        </Link>
+        <BrandLogo to="/admin/dashboard" variant="admin" badge="ADMIN" />
       </div>
 
       {/* Navigation sections */}
