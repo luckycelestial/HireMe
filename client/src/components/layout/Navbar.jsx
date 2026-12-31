@@ -158,7 +158,7 @@ const Navbar = () => {
       <header
         className={
           isLanding
-            ? 'fixed top-3 right-4 left-4 z-40 mx-auto max-w-6xl rounded-full border border-[#E7DDD0]/90 bg-white/95 shadow-[0_14px_38px_-10px_rgba(61,30,16,0.14)] backdrop-blur-md transition-all sm:top-4'
+            ? 'fixed top-3 right-4 left-4 z-40 mx-auto max-w-7xl rounded-full border border-[#E7DDD0]/90 bg-white/95 shadow-[0_14px_38px_-10px_rgba(61,30,16,0.14)] backdrop-blur-md transition-all sm:top-4'
             : `fixed top-0 right-0 left-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md transition-[left] duration-200 ${sidebarOffsetClass}`
         }
       >

@@ -23,8 +23,8 @@ const HeroSection = ({ language }) => {
         className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#FAF5EE]/92 via-[#FAF5EE]/75 to-[#FAF5EE]/45 lg:bg-gradient-to-r lg:from-[#F6F1EA]/95 lg:via-[#F6F1EA]/65 lg:to-transparent"
       />
 
-      <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pt-28 pb-16 sm:px-6 sm:pt-32 sm:pb-20 lg:px-8 lg:pt-36 lg:pb-24">
-        <div className="max-w-xl">
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pt-28 pb-16 sm:px-6 sm:pt-32 sm:pb-20 lg:px-8 lg:pt-36 lg:pb-24">
+        <div className="max-w-2xl">
           <h1 className="text-[2.6rem] leading-[1.03] font-extrabold tracking-tight text-[#2B140A] sm:text-[3.75rem] lg:text-[4.35rem]">
             {isTa ? (
               <>
@@ -43,7 +43,13 @@ const HeroSection = ({ language }) => {
             )}
           </h1>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3.5">
+          <p className="mt-4 max-w-lg text-base leading-relaxed font-normal text-[#664939]/90 sm:text-lg">
+            {isTa
+              ? 'உங்கள் ஊருக்கு அருகில் நேரடி வேலை — அல்லது நம்பகமான பணியாளர்களைத் தேடுங்கள்.'
+              : 'Find real work near your town — or hire trusted local staff in minutes.'}
+          </p>
+
+          <div className="mt-7 flex flex-wrap items-center gap-3.5">
             <Link
               to="/jobs"
               className="inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full bg-[#9E1B24] px-7 py-3.5 text-sm font-bold text-white shadow-[0_18px_36px_-10px_rgba(158,27,36,0.55)] transition-all hover:scale-[1.02] hover:bg-[#87161E] active:scale-[0.98] sm:text-base"

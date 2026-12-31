@@ -4,11 +4,10 @@ import { getAllJobs, getJobStats, getJobTeasers } from '../../api/jobService';
 import { useAuth } from '../../hooks/useAuth';
 import { usePreferences } from '../../hooks/usePreferences';
 import HeroSection from '../../components/home/HeroSection';
-import CategoryDiscoverySection from '../../components/home/CategoryDiscoverySection';
-import LocationDiscoverySection from '../../components/home/LocationDiscoverySection';
-import FeaturedJobsSection from '../../components/home/FeaturedJobsSection';
-import MarketplaceSidesSection from '../../components/home/MarketplaceSidesSection';
-import TrustAndMissionSection from '../../components/home/TrustAndMissionSection';
+import ChooseJourneySection from '../../components/home/ChooseJourneySection';
+import DiscoverJobsSection from '../../components/home/DiscoverJobsSection';
+import HiringSimplerSection from '../../components/home/HiringSimplerSection';
+import WhyThiranSection from '../../components/home/WhyThiranSection';
 import PricingPlansSection from '../../components/home/PricingPlansSection';
 import FinalCtaSection from '../../components/home/FinalCtaSection';
 
@@ -110,16 +109,16 @@ const AboutPage = () => {
         stats={stats}
         spotlightJob={isAuthenticated ? jobs[0] || null : null}
       />
-      <CategoryDiscoverySection language={language} stats={stats} />
-      <LocationDiscoverySection language={language} stats={stats} />
-      <FeaturedJobsSection
+      <ChooseJourneySection language={language} />
+      <DiscoverJobsSection
         language={language}
+        stats={stats}
         jobs={jobs}
         loading={jobsLoading}
         isTeaser={!isAuthenticated}
       />
-      <MarketplaceSidesSection language={language} />
-      <TrustAndMissionSection language={language} stats={stats} />
+      <HiringSimplerSection language={language} />
+      <WhyThiranSection language={language} />
       <PricingPlansSection language={language} />
       <FinalCtaSection language={language} />
     </div>

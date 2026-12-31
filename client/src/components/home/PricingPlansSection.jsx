@@ -5,14 +5,14 @@ const SINGLE_DISTRICT_TIERS = [
   {
     daysEn: '15 Days',
     daysTa: '15 நாட்கள்',
-    price: '₹2,000',
+    price: '₹1,000',
     gstEn: '+ 18% GST',
     gstTa: '+ 18% GST',
   },
   {
     daysEn: '30 Days',
     daysTa: '30 நாட்கள்',
-    price: '₹3,178',
+    price: '₹1,589',
     gstEn: '+ 18% GST',
     gstTa: '+ 18% GST',
     popular: true,
@@ -20,10 +20,10 @@ const SINGLE_DISTRICT_TIERS = [
 ];
 
 const ALL_TN_TIERS = [
-  { daysEn: '7 Days', daysTa: '7 நாட்கள்', price: '₹10,030' },
-  { daysEn: '10 Days', daysTa: '10 நாட்கள்', price: '₹13,000' },
-  { daysEn: '15 Days', daysTa: '15 நாட்கள்', price: '₹17,700' },
-  { daysEn: '30 Days', daysTa: '30 நாட்கள்', price: '₹23,600', popular: true },
+  { daysEn: '7 Days', daysTa: '7 நாட்கள்', price: '₹5,015' },
+  { daysEn: '10 Days', daysTa: '10 நாட்கள்', price: '₹6,500' },
+  { daysEn: '15 Days', daysTa: '15 நாட்கள்', price: '₹8,850' },
+  { daysEn: '30 Days', daysTa: '30 நாட்கள்', price: '₹11,800', popular: true },
 ];
 
 const ADDONS = [
@@ -33,8 +33,8 @@ const ADDONS = [
     scopeEn: 'Single District Plan',
     scopeTa: 'ஒரு மாவட்டத் திட்டம்',
     rates: [
-      { durationEn: '15 Days', durationTa: '15 நாட்கள்', price: '₹1,300', gst: '+ 18% GST' },
-      { durationEn: '30 Days', durationTa: '30 நாட்கள்', price: '₹2,120', gst: '+ 18% GST' },
+      { durationEn: '15 Days', durationTa: '15 நாட்கள்', price: '₹650', gst: '+ 18% GST' },
+      { durationEn: '30 Days', durationTa: '30 நாட்கள்', price: '₹1,060', gst: '+ 18% GST' },
     ],
   },
   {
@@ -43,8 +43,8 @@ const ADDONS = [
     scopeEn: 'Expand reach to another district',
     scopeTa: 'மற்றொரு மாவட்டத்திற்கு விரிவுபடுத்த',
     rates: [
-      { durationEn: '15 Days', durationTa: '15 நாட்கள்', price: '₹1,000', gst: '+ 18% GST' },
-      { durationEn: '30 Days', durationTa: '30 நாட்கள்', price: '₹1,485', gst: '+ 18% GST' },
+      { durationEn: '15 Days', durationTa: '15 நாட்கள்', price: '₹500', gst: '+ 18% GST' },
+      { durationEn: '30 Days', durationTa: '30 நாட்கள்', price: '₹743', gst: '+ 18% GST' },
     ],
   },
   {
@@ -53,8 +53,8 @@ const ADDONS = [
     scopeEn: '38 Districts + Puducherry',
     scopeTa: '38 மாவட்டங்கள் + புதுச்சேரி',
     rates: [
-      { durationEn: '15 Days', durationTa: '15 நாட்கள்', price: '₹2,500' },
-      { durationEn: '30 Days', durationTa: '30 நாட்கள்', price: '₹5,000' },
+      { durationEn: '15 Days', durationTa: '15 நாட்கள்', price: '₹1,250' },
+      { durationEn: '30 Days', durationTa: '30 நாட்கள்', price: '₹2,500' },
     ],
   },
 ];
@@ -80,8 +80,8 @@ const PricingPlansSection = ({ language }) => {
           </h2>
           <p className="mt-2.5 text-sm leading-relaxed text-[#664939] sm:text-base">
             {isTa
-              ? 'வேலை தேடுபவர்களுக்கு எப்போதும் இலவசம். நிறுவனங்கள் தங்கள் தேவைக்கேற்ப 1 மாவட்டம் அல்லது தமிழ்நாடு முழுவதும் (38 மாவட்டங்கள் + புதுச்சேரி) திட்டத்தைத் தேர்ந்தெடுக்கலாம்.'
-              : 'Always free for job seekers. Employers can publish in a single district or reach candidates across all 38 Tamil Nadu districts + Puducherry.'}
+              ? 'வேலை தேடுபவர்களுக்கு 100% இலவசம் — வேலை தேடவோ விண்ணப்பிக்கவோ எந்தக் கட்டணமும் இல்லை. நிறுவனங்கள் தங்கள் தேவைக்கேற்ப 1 மாவட்டம் அல்லது தமிழ்நாடு முழுவதும் (38 மாவட்டங்கள் + புதுச்சேரி) திட்டத்தைத் தேர்ந்தெடுக்கலாம்.'
+              : '100% free for job seekers — you never pay to browse or apply. Employers can publish in a single district or across all 38 Tamil Nadu districts + Puducherry.'}
           </p>
         </div>
 
