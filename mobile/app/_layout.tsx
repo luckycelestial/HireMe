@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -44,6 +44,11 @@ function RootNavigationGuard() {
   const [langChecked, setLangChecked] = useState(false);
   const [needsLangChoice, setNeedsLangChoice] = useState(false);
   const [nameInput, setNameInput] = useState('');
+  const [ageInput, setAgeInput] = useState('');
+  const [genderInput, setGenderInput] = useState<'male' | 'female' | 'other' | ''>('');
+  const [maritalInput, setMaritalInput] = useState<'single' | 'married' | ''>('');
+  const [districtInput, setDistrictInput] = useState('');
+  const [qualificationInput, setQualificationInput] = useState('10th');
   const [savingName, setSavingName] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
 
@@ -151,34 +156,85 @@ function RootNavigationGuard() {
       setNameError(isTa ? 'உங்கள் பெயரை உள்ளிடவும்' : 'Please enter your name');
       return;
     }
+    const parsedAge = Number(ageInput);
+    if (!ageInput || Number.isNaN(parsedAge) || parsedAge < 14 || parsedAge > 100) {
+      setNameError(isTa ? 'வயது 14 முதல் 100 வரை இருக்க வேண்டும்' : 'Please enter a valid age (14–100)');
+      return;
+    }
+    if (!genderInput) {
+      setNameError(isTa ? 'பாலினத்தைத் தேர்ந்தெடுக்கவும்' : 'Please select your gender');
+      return;
+    }
+    if (!maritalInput) {
+      setNameError(isTa ? 'திருமண நிலையைத் தேர்ந்தெடுக்கவும்' : 'Please select your marital status');
+      return;
+    }
+
     const parts = trimmed.split(/\s+/);
     const firstName = parts[0];
     const lastName = parts.slice(1).join(' ');
     setNameError(null);
     setSavingName(true);
     try {
-      const updated = await authService.updateProfile({ firstName, lastName });
+      const payload: Record<string, unknown> = {
+        firstName,
+        lastName,
+        age: parsedAge,
+        gender: genderInput,
+        maritalStatus: maritalInput,
+        qualification: qualificationInput,
+      };
+      if (districtInput.trim()) {
+        payload.district = districtInput.trim();
+        payload.location = districtInput.trim();
+      }
+      const updated = await authService.updateProfile(payload);
       setUser(updated.user);
     } catch (err) {
-      setNameError(err instanceof Error ? err.message : 'Could not save name');
+      setNameError(err instanceof Error ? err.message : 'Could not save profile');
     } finally {
       setSavingName(false);
     }
   };
 
   if (needsName) {
+    const genderOptions: Array<{ value: 'male' | 'female' | 'other'; en: string; ta: string }> = [
+      { value: 'male', en: 'Male', ta: 'ஆண்' },
+      { value: 'female', en: 'Female', ta: 'பெண்' },
+      { value: 'other', en: 'Other', ta: 'மற்றவை' },
+    ];
+    const maritalOptions: Array<{ value: 'single' | 'married'; en: string; ta: string }> = [
+      { value: 'single', en: 'Single', ta: 'திருமணமாகாதவர்' },
+      { value: 'married', en: 'Married', ta: 'திருமணமானவர்' },
+    ];
+    const qualOptions = [
+      { value: 'below-10th', label: isTa ? '10ம் வகுப்புக்குக் கீழ்' : 'Below 10th' },
+      { value: '10th', label: isTa ? '10ம் வகுப்பு' : '10th' },
+      { value: '12th', label: isTa ? '12ம் வகுப்பு' : '12th' },
+      { value: 'iti', label: 'ITI' },
+      { value: 'diploma', label: isTa ? 'டிப்ளமோ' : 'Diploma' },
+      { value: 'ug', label: isTa ? 'பட்டதாரி' : 'Degree' },
+      { value: 'pg', label: isTa ? 'முதுகலை' : 'PG' },
+    ];
+
     return (
-      <View style={langStyles.container}>
+      <ScrollView
+        style={{ flex: 1, backgroundColor: '#F3ECE0' }}
+        contentContainerStyle={langStyles.scrollContainer}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={langStyles.card}>
           <Text style={langStyles.brand}>THIRANJOBS TAMIL NADU</Text>
           <Text style={langStyles.titleTa}>
-            {isTa ? 'உங்கள் பெயர் என்ன?' : 'What is your name?'}
+            {isTa ? 'உங்கள் சுயவிவரத்தை முழுமையாக்குங்கள்' : 'Complete your profile'}
           </Text>
           <Text style={langStyles.titleEn}>
             {isTa
-              ? 'நிறுவனங்கள் உங்களை அடையாளம் காண உங்கள் பெயரை உள்ளிடவும்'
-              : 'Enter your name so employers know who is applying'}
+              ? 'நிறுவனங்கள் உங்களைத் தொடர்பு கொள்ள அடிப்படை விவரங்களை உள்ளிடவும்'
+              : 'Enter a few details so employers can reach you'}
           </Text>
+
+          <Text style={langStyles.fieldLabel}>{isTa ? 'முழுப் பெயர் *' : 'Full Name *'}</Text>
           <TextInput
             style={langStyles.nameInput}
             placeholder={isTa ? 'உதா: கார்த்திக்' : 'e.g. Karthik S'}
@@ -187,6 +243,76 @@ function RootNavigationGuard() {
             onChangeText={setNameInput}
             autoFocus
           />
+
+          <View style={langStyles.twoCol}>
+            <View style={{ flex: 1 }}>
+              <Text style={langStyles.fieldLabel}>{isTa ? 'வயது *' : 'Age *'}</Text>
+              <TextInput
+                style={langStyles.nameInput}
+                placeholder="24"
+                placeholderTextColor="#856B59"
+                keyboardType="number-pad"
+                value={ageInput}
+                onChangeText={setAgeInput}
+              />
+            </View>
+            <View style={{ flex: 1.4 }}>
+              <Text style={langStyles.fieldLabel}>{isTa ? 'மாவட்டம் / ஊர்' : 'District / Town'}</Text>
+              <TextInput
+                style={langStyles.nameInput}
+                placeholder={isTa ? 'உதா: சேலம்' : 'e.g. Salem'}
+                placeholderTextColor="#856B59"
+                value={districtInput}
+                onChangeText={setDistrictInput}
+              />
+            </View>
+          </View>
+
+          <Text style={langStyles.fieldLabel}>{isTa ? 'பாலினம் *' : 'Gender *'}</Text>
+          <View style={langStyles.chipRow}>
+            {genderOptions.map((opt) => (
+              <TouchableOpacity
+                key={opt.value}
+                style={[langStyles.chip, genderInput === opt.value && langStyles.chipActive]}
+                onPress={() => setGenderInput(opt.value)}
+              >
+                <Text style={[langStyles.chipText, genderInput === opt.value && langStyles.chipTextActive]}>
+                  {isTa ? opt.ta : opt.en}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <Text style={langStyles.fieldLabel}>{isTa ? 'திருமண நிலை *' : 'Marital Status *'}</Text>
+          <View style={langStyles.chipRow}>
+            {maritalOptions.map((opt) => (
+              <TouchableOpacity
+                key={opt.value}
+                style={[langStyles.chip, maritalInput === opt.value && langStyles.chipActiveDark]}
+                onPress={() => setMaritalInput(opt.value)}
+              >
+                <Text style={[langStyles.chipText, maritalInput === opt.value && langStyles.chipTextActive]}>
+                  {isTa ? opt.ta : opt.en}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <Text style={langStyles.fieldLabel}>{isTa ? 'கல்வித் தகுதி' : 'Qualification'}</Text>
+          <View style={langStyles.chipWrap}>
+            {qualOptions.map((q) => (
+              <TouchableOpacity
+                key={q.value}
+                style={[langStyles.qualChip, qualificationInput === q.value && langStyles.chipActive]}
+                onPress={() => setQualificationInput(q.value)}
+              >
+                <Text style={[langStyles.chipText, qualificationInput === q.value && langStyles.chipTextActive]}>
+                  {q.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
           {nameError ? <Text style={langStyles.nameError}>{nameError}</Text> : null}
           <TouchableOpacity
             style={[langStyles.saveNameBtn, savingName && { opacity: 0.6 }]}
@@ -197,12 +323,12 @@ function RootNavigationGuard() {
               <ActivityIndicator color="#FFFDF9" />
             ) : (
               <Text style={langStyles.btnPrimaryText}>
-                {isTa ? 'தொடரவும்' : 'Continue'}
+                {isTa ? 'சேமித்து தொடரவும்' : 'Save & Continue'}
               </Text>
             )}
           </TouchableOpacity>
         </View>
-      </View>
+      </ScrollView>
     );
   }
 
@@ -248,6 +374,12 @@ const langStyles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
+  },
+  scrollContainer: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
   },
   card: {
     width: '100%',
@@ -324,14 +456,67 @@ const langStyles = StyleSheet.create({
   },
   nameInput: {
     width: '100%',
-    marginTop: 18,
-    borderRadius: 14,
+    marginTop: 6,
+    borderRadius: 12,
     backgroundColor: '#EFE6D8',
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    fontSize: 16,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    fontSize: 15,
     fontWeight: '600',
     color: '#3D1E10',
+  },
+  fieldLabel: {
+    alignSelf: 'flex-start',
+    marginTop: 14,
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#523324',
+  },
+  twoCol: {
+    flexDirection: 'row',
+    gap: 10,
+    width: '100%',
+  },
+  chipRow: {
+    flexDirection: 'row',
+    gap: 8,
+    width: '100%',
+    marginTop: 6,
+  },
+  chipWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    width: '100%',
+    marginTop: 6,
+  },
+  chip: {
+    flex: 1,
+    backgroundColor: '#EFE6D8',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+  },
+  qualChip: {
+    backgroundColor: '#EFE6D8',
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  chipActive: {
+    backgroundColor: '#9E1B24',
+  },
+  chipActiveDark: {
+    backgroundColor: '#2B140A',
+  },
+  chipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#523324',
+  },
+  chipTextActive: {
+    color: '#FFFDF9',
   },
   nameError: {
     marginTop: 8,
