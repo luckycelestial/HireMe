@@ -780,14 +780,14 @@ export default function ProfileScreen() {
             : 'By proceeding with the details, you agree to our '}
           <Text
             style={styles.disclaimerLink}
-            onPress={() => Linking.openURL('https://hireme-tn.vercel.app/privacy-policy')}
+            onPress={() => Linking.openURL('https://thiran-jobs.vercel.app/privacy-policy')}
           >
             {isTa ? 'விதிமுறைகள்' : 'Terms and Conditions'}
           </Text>
           {isTa ? ' மற்றும் ' : ' and '}
           <Text
             style={styles.disclaimerLink}
-            onPress={() => Linking.openURL('https://hireme-tn.vercel.app/privacy-policy')}
+            onPress={() => Linking.openURL('https://thiran-jobs.vercel.app/privacy-policy')}
           >
             {isTa ? 'தனியுரிமைக் கொள்கையை' : 'Privacy Policy'}
           </Text>
