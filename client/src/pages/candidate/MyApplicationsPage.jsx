@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import * as applicationService from '../../api/applicationService';
-import { openSignedCv } from '../../api/uploadService';
 import useDebounce from '../../hooks/useDebounce';
 import { usePreferences } from '../../hooks/usePreferences';
 import { JOB_TYPES } from '../../utils/constants';
@@ -109,18 +108,6 @@ const ApplicationDetailPanel = ({ application, onWithdraw }) => {
               )}
             </div>
           </div>
-
-          {application.cvUrl && (
-            <button
-              type="button"
-              onClick={() => openSignedCv(application.cvUrl)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-primary-200 bg-white px-3.5 py-2 text-xs font-bold text-primary-700 transition-colors hover:bg-primary-50"
-            >
-              <FileText className="h-3.5 w-3.5" />
-              View Submitted CV
-              <ExternalLink className="h-3 w-3" />
-            </button>
-          )}
         </div>
 
         <div className="space-y-4">

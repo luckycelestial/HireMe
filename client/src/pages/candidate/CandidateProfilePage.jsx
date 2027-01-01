@@ -120,13 +120,11 @@ const CandidateProfilePage = () => {
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
-  const [cvUploading, setCvUploading] = useState(false);
   const [locating, setLocating] = useState(false);
   const [districts, setDistricts] = useState([]);
 
   const avatarInputRef = useRef(null);
   const phoneInputRef = useRef(null);
-  const cvInputRef = useRef(null);
 
   useEffect(() => {
     metaService
@@ -218,42 +216,6 @@ const CandidateProfilePage = () => {
     } finally {
       setAvatarUploading(false);
       if (avatarInputRef.current) avatarInputRef.current.value = '';
-    }
-  };
-
-  const handleCvUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setCvUploading(true);
-    try {
-      const res = await uploadService.uploadCV(file, formData.cvUrl);
-      const url = res?.data?.url || res?.url;
-      if (url) {
-        const profileRes = await authService.updateProfile({ cvUrl: url });
-        const updatedUser = profileRes?.data?.user || profileRes?.user;
-        if (updatedUser) updateUser(updatedUser);
-        setFormData((prev) => ({ ...prev, cvUrl: url }));
-        setInitialData((prev) => ({ ...prev, cvUrl: url }));
-      }
-      toast.success('Resume uploaded (optional).');
-    } catch (err) {
-      toast.error(err?.response?.data?.message || 'Failed to upload resume.');
-    } finally {
-      setCvUploading(false);
-      if (cvInputRef.current) cvInputRef.current.value = '';
-    }
-  };
-
-  const handleRemoveCv = async () => {
-    try {
-      const res = await authService.updateProfile({ cvUrl: '' });
-      const updatedUser = res?.data?.user || res?.user;
-      if (updatedUser) updateUser(updatedUser);
-      setFormData((prev) => ({ ...prev, cvUrl: '' }));
-      setInitialData((prev) => ({ ...prev, cvUrl: '' }));
-      toast.success('Resume removed.');
-    } catch {
-      toast.error('Failed to remove resume.');
     }
   };
 
@@ -873,81 +835,6 @@ const CandidateProfilePage = () => {
               <p className="mt-1 text-base font-bold text-slate-900">{qualificationLabel}</p>
             </div>
           )}
-        </section>
-
-        {/* 4. Resume (Optional) */}
-        <section className="rounded-2xl border border-slate-200/90 bg-white p-6">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="flex items-center gap-2 text-base font-bold text-slate-950">
-                <FileText className="h-4.5 w-4.5 text-primary-600" />
-                <span>{isTa ? 'ரெஸ்யூம் / CV (விருப்பம்)' : 'Resume / CV (Optional)'}</span>
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Not required for shop, delivery, factory, or direct-call roles.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-4">
-            {formData.cvUrl ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
-                <button
-                  type="button"
-                  onClick={() => uploadService.openSignedCv(formData.cvUrl)}
-                  className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-800 hover:underline"
-                >
-                  <FileText className="h-4 w-4" />
-                  View Uploaded CV
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </button>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => cvInputRef.current?.click()}
-                    disabled={cvUploading}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                  >
-                    Replace
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleRemoveCv}
-                    aria-label="Remove resume"
-                    className="rounded-lg border border-rose-200 bg-white p-1.5 text-rose-600 hover:bg-rose-50"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => cvInputRef.current?.click()}
-                disabled={cvUploading}
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-[#FAF8F4] px-4 text-sm font-semibold text-slate-700 transition-colors hover:border-primary-400 hover:bg-primary-50/30"
-              >
-                {cvUploading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Uploading Resume...
-                  </>
-                ) : (
-                  <>
-                    <Upload className="h-4 w-4" />
-                    Upload PDF / DOC Resume (Optional)
-                  </>
-                )}
-              </button>
-            )}
-            <input
-              ref={cvInputRef}
-              type="file"
-              accept=".pdf,.doc,.docx"
-              onChange={handleCvUpload}
-              className="hidden"
-            />
-          </div>
         </section>
       </div>
 

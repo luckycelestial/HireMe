@@ -12,12 +12,13 @@ import {
   Search,
   X,
   Flame,
+  Download,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import * as jobService from '../../api/jobService';
 import useDebounce from '../../hooks/useDebounce';
 import { JOB_TYPES, TN_JOB_CATEGORIES } from '../../utils/constants';
-import { formatSalary } from '../../utils/helpers';
+import { formatSalary, triggerBlobDownload } from '../../utils/helpers';
 import ToggleSwitch from '../../components/common/ToggleSwitch';
 import Pagination from '../../components/common/Pagination';
 import ConfirmModal from '../../components/common/ConfirmModal';
@@ -189,13 +190,31 @@ const MyJobsPage = () => {
             Manage open local positions, pause filled roles, and inspect incoming applicants.
           </p>
         </div>
-        <Link
-          to="/company/jobs/create"
-          className="inline-flex min-h-11 items-center justify-center gap-2 self-start clay-btn-primary px-5 text-sm font-bold sm:self-auto"
-        >
-          <Plus className="h-4.5 w-4.5" />
-          Post New Job
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const blob = await jobService.exportMyJobsExcel();
+                triggerBlobDownload(blob, `ThiranJobs-My-Jobs-${new Date().toISOString().slice(0, 10)}.xlsx`);
+                toast.success('Jobs & applicants Excel downloaded.');
+              } catch {
+                toast.error('Failed to export Excel.');
+              }
+            }}
+            className="clay-btn-cream inline-flex min-h-11 items-center gap-2 px-4 text-xs font-bold text-[#3D1E10] sm:text-sm"
+          >
+            <Download className="h-4 w-4" />
+            Export Excel (.xlsx)
+          </button>
+          <Link
+            to="/company/jobs/create"
+            className="inline-flex min-h-11 items-center justify-center gap-2 clay-btn-primary px-5 text-sm font-bold"
+          >
+            <Plus className="h-4.5 w-4.5" />
+            Post New Job
+          </Link>
+        </div>
       </div>
 
       {/* Status Tabs & Filters Toolbar */}

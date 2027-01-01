@@ -18,6 +18,7 @@ import {
   reviewJobApproval,
   getJobReports,
   resolveJobReport,
+  exportAllAdminDataExcel,
 } from '../controllers/adminController.js';
 import { protect, requireRole } from '../middlewares/auth.js';
 import { adminLimiter } from '../middlewares/rateLimiter.js';
@@ -43,6 +44,7 @@ router.use(protect, requireRole('admin'), adminLimiter);
 // Dashboard & Analytics
 router.get('/dashboard', getAdminDashboard);
 router.get('/analytics', getPlatformAnalytics);
+router.get('/export', exportAllAdminDataExcel);
 
 // User management
 router.get('/users', adminQueryValidator, validate, getAllUsers);

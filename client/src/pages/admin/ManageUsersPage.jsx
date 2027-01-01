@@ -151,8 +151,9 @@ const VERIFICATION_BADGES = {
 };
 
 const formatContact = (u) => {
-  if (u?.email && !u.email.endsWith('.local')) return u.email;
-  return u?.phone || u?.email || '';
+  if (u?.phone) return u.phone;
+  if (u?.district) return u.district;
+  return 'Mobile not set';
 };
 
 const escapeCsv = (value) => {

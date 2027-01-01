@@ -10,6 +10,13 @@ import { expandLocationTerms } from '../utils/tnData.js';
 import { getJobBloomFilter, invalidateJobBloomFilter } from '../utils/bloomFilter.js';
 import { buildDistrictHopMap, normalizeDistrictName, scoreJobProximity } from '../utils/tnGeo.js';
 import { translateJobTitleToTamil } from '../utils/translateTamil.js';
+import {
+  createWorkbook,
+  addStyledSheet,
+  sendWorkbookResponse,
+  formatExcelDate,
+  formatExcelSalary,
+} from '../utils/excelExport.js';
 
 const JOB_WRITABLE_FIELDS = [
   'title',
@@ -1052,6 +1059,198 @@ export const reportJob = async (req, res, next) => {
     await Job.findByIdAndUpdate(id, { $inc: { reportCount: 1 } });
 
     sendSuccess(res, 201, { report }, 'Job reported successfully. Thank you for helping keep the platform safe.');
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Export all jobs & applicants for the logged-in employer as Excel (.xlsx)
+ * @route   GET /api/jobs/my-jobs/export
+ * @access  Company only
+ */
+export const exportMyJobsExcel = async (req, res, next) => {
+  try {
+    const jobs = await Job.find({ company: req.user._id }).sort({ createdAt: -1 }).lean();
+    const jobIds = jobs.map((j) => j._id);
+    const applications = await Application.find({ job: { $in: jobIds } })
+      .populate('candidate', 'firstName lastName phone district city age gender maritalStatus qualification skills')
+      .populate('job', 'title district')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const wb = createWorkbook();
+    addStyledSheet(
+      wb,
+      'My Jobs',
+      [
+        { header: 'Job Title', key: 'title', width: 28 },
+        { header: 'District', key: 'district', width: 18 },
+        { header: 'City / Area', key: 'city', width: 18 },
+        { header: 'Category', key: 'category', width: 18 },
+        { header: 'Type', key: 'type', width: 14 },
+        { header: 'Salary', key: 'salary', width: 22 },
+        { header: 'Positions', key: 'positions', width: 12 },
+        { header: 'Status', key: 'status', width: 12 },
+        { header: 'Approval', key: 'approval', width: 14 },
+        { header: 'Views', key: 'views', width: 10 },
+        { header: 'Applicants', key: 'applications', width: 12 },
+        { header: 'Expires / Deadline', key: 'deadline', width: 16 },
+        { header: 'Posted On', key: 'createdAt', width: 14 },
+      ],
+      jobs.map((j) => ({
+        title: j.title,
+        district: j.district || j.location || '',
+        city: j.city || '',
+        category: j.category || '',
+        type: j.type || '',
+        salary: formatExcelSalary(j.salary),
+        positions: j.positions || 1,
+        status: j.isActive ? 'Active' : 'Paused',
+        approval: j.approvalStatus || 'approved',
+        views: j.views || 0,
+        applications: j.applicationCount || 0,
+        deadline: formatExcelDate(j.deadline),
+        createdAt: formatExcelDate(j.createdAt),
+      }))
+    );
+
+    addStyledSheet(
+      wb,
+      'All Applicants',
+      [
+        { header: 'Job Title', key: 'jobTitle', width: 26 },
+        { header: 'Job District', key: 'jobDistrict', width: 16 },
+        { header: 'Candidate Name', key: 'name', width: 22 },
+        { header: 'Phone', key: 'phone', width: 16 },
+        { header: 'Candidate District', key: 'district', width: 18 },
+        { header: 'Age', key: 'age', width: 8 },
+        { header: 'Gender', key: 'gender', width: 10 },
+        { header: 'Marital Status', key: 'maritalStatus', width: 14 },
+        { header: 'Qualification', key: 'qualification', width: 18 },
+        { header: 'Skills', key: 'skills', width: 26 },
+        { header: 'Status', key: 'status', width: 14 },
+        { header: 'Applied On', key: 'appliedAt', width: 14 },
+        { header: 'Message / Note', key: 'coverLetter', width: 32 },
+        { header: 'Employer Notes', key: 'employerNotes', width: 28 },
+      ],
+      applications.map((a) => {
+        const c = a.candidate || {};
+        return {
+          jobTitle: a.job?.title || '',
+          jobDistrict: a.job?.district || '',
+          name: `${c.firstName || ''} ${c.lastName || ''}`.trim() || 'Candidate',
+          phone: c.phone || '',
+          district: [c.city, c.district].filter(Boolean).join(', '),
+          age: c.age ?? '',
+          gender: c.gender || '',
+          maritalStatus: c.maritalStatus || '',
+          qualification: c.qualification || '',
+          skills: Array.isArray(c.skills) ? c.skills.join(', ') : '',
+          status: a.status || '',
+          appliedAt: formatExcelDate(a.createdAt),
+          coverLetter: a.coverLetter || '',
+          employerNotes: a.employerNotes || '',
+        };
+      })
+    );
+
+    const dateTag = new Date().toISOString().slice(0, 10);
+    await sendWorkbookResponse(res, wb, `ThiranJobs-My-Jobs-${dateTag}.xlsx`);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Export a single job & its applicants as Excel (.xlsx)
+ * @route   GET /api/jobs/:id/export
+ * @access  Company (owner) or Admin
+ */
+export const exportJobExcel = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return sendError(res, 400, 'Invalid job ID.');
+    }
+
+    const job = await Job.findById(id).populate('company', 'companyName phone').lean();
+    if (!job) {
+      return sendError(res, 404, 'Job not found.');
+    }
+    if (req.user.role !== 'admin' && job.company?._id?.toString() !== req.user._id.toString()) {
+      return sendError(res, 403, 'Not authorized to export this job.');
+    }
+
+    const applications = await Application.find({ job: job._id })
+      .populate('candidate', 'firstName lastName phone district city age gender maritalStatus qualification skills')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const wb = createWorkbook();
+    addStyledSheet(
+      wb,
+      'Job Summary',
+      [
+        { header: 'Field', key: 'field', width: 22 },
+        { header: 'Value', key: 'value', width: 42 },
+      ],
+      [
+        { field: 'Job Title', value: job.title },
+        { field: 'Company', value: job.company?.companyName || '' },
+        { field: 'District', value: job.district || job.location || '' },
+        { field: 'City / Area', value: job.city || '' },
+        { field: 'Category', value: job.category || '' },
+        { field: 'Employment Type', value: job.type || '' },
+        { field: 'Salary', value: formatExcelSalary(job.salary) },
+        { field: 'Openings', value: job.positions || 1 },
+        { field: 'Gender Preference', value: job.genderPreference || 'any' },
+        { field: 'Status', value: job.isActive ? 'Active' : 'Paused' },
+        { field: 'Views', value: job.views || 0 },
+        { field: 'Total Applicants', value: applications.length },
+        { field: 'Deadline', value: formatExcelDate(job.deadline) },
+        { field: 'Posted On', value: formatExcelDate(job.createdAt) },
+      ]
+    );
+
+    addStyledSheet(
+      wb,
+      'Applicants',
+      [
+        { header: 'Candidate Name', key: 'name', width: 22 },
+        { header: 'Phone', key: 'phone', width: 16 },
+        { header: 'District / Area', key: 'district', width: 20 },
+        { header: 'Age', key: 'age', width: 8 },
+        { header: 'Gender', key: 'gender', width: 10 },
+        { header: 'Marital Status', key: 'maritalStatus', width: 14 },
+        { header: 'Qualification', key: 'qualification', width: 18 },
+        { header: 'Skills', key: 'skills', width: 26 },
+        { header: 'Application Status', key: 'status', width: 16 },
+        { header: 'Applied On', key: 'appliedAt', width: 14 },
+        { header: 'Candidate Note', key: 'coverLetter', width: 32 },
+        { header: 'Employer Notes', key: 'employerNotes', width: 28 },
+      ],
+      applications.map((a) => {
+        const c = a.candidate || {};
+        return {
+          name: `${c.firstName || ''} ${c.lastName || ''}`.trim() || 'Candidate',
+          phone: c.phone || '',
+          district: [c.city, c.district].filter(Boolean).join(', '),
+          age: c.age ?? '',
+          gender: c.gender || '',
+          maritalStatus: c.maritalStatus || '',
+          qualification: c.qualification || '',
+          skills: Array.isArray(c.skills) ? c.skills.join(', ') : '',
+          status: a.status || '',
+          appliedAt: formatExcelDate(a.createdAt),
+          coverLetter: a.coverLetter || '',
+          employerNotes: a.employerNotes || '',
+        };
+      })
+    );
+
+    const safeSlug = String(job.slug || job._id).replace(/[^a-z0-9-_]/gi, '-').slice(0, 40);
+    await sendWorkbookResponse(res, wb, `ThiranJobs-${safeSlug}-Applicants.xlsx`);
   } catch (error) {
     next(error);
   }

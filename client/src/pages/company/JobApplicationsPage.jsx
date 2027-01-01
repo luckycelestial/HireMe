@@ -20,9 +20,8 @@ import {
 import toast from 'react-hot-toast';
 import * as applicationService from '../../api/applicationService';
 import * as jobService from '../../api/jobService';
-import { openSignedCv } from '../../api/uploadService';
+import { triggerBlobDownload, getInitials, resolveMediaUrl } from '../../utils/helpers';
 import { APPLICATION_STATUSES, STATUS_TRANSITIONS } from '../../utils/constants';
-import { getInitials, resolveMediaUrl } from '../../utils/helpers';
 import { formatRelativeDate } from '../../utils/formatDate';
 import StatusBadge from '../../components/common/StatusBadge';
 import Pagination from '../../components/common/Pagination';
@@ -187,17 +186,6 @@ const CandidatePipelineCard = ({
               <Eye className="h-3 w-3" />
               Review
             </button>
-
-            {application.cvUrl && (
-              <button
-                type="button"
-                onClick={() => openSignedCv(application.cvUrl)}
-                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-              >
-                <Download className="h-3 w-3" />
-                CV
-              </button>
-            )}
 
             {allowed.includes('contacted') && (
               <button
@@ -472,6 +460,24 @@ const JobApplicationsPage = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          {selectedJobId && (
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  const blob = await jobService.exportJobExcel(selectedJobId);
+                  triggerBlobDownload(blob, `ThiranJobs-Applicants-${new Date().toISOString().slice(0, 10)}.xlsx`);
+                  toast.success('Applicants Excel downloaded.');
+                } catch {
+                  toast.error('Failed to export Excel.');
+                }
+              }}
+              className="clay-btn-cream inline-flex h-10 items-center gap-1.5 px-3.5 text-xs font-bold text-[#3D1E10]"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export Excel (.xlsx)
+            </button>
+          )}
           {companyJobs.length > 1 && (
             <select
               value={selectedJobId}

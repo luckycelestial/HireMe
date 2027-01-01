@@ -6,6 +6,8 @@ import {
   getJobStats,
   getJobTeasers,
   getMyJobs,
+  exportMyJobsExcel,
+  exportJobExcel,
   updateJob,
   deleteJob,
   toggleJobStatus,
@@ -27,6 +29,7 @@ const router = Router();
 // Company-only routes
 router.post('/', protect, requireRole('company'), createJobValidator, validate, createJob);
 router.get('/my-jobs', protect, requireRole('company'), getMyJobs);
+router.get('/my-jobs/export', protect, requireRole('company'), exportMyJobsExcel);
 
 // Public preview & aggregate stats only (logged-out users cannot view full jobs or contact info)
 router.get('/stats', getJobStats);
@@ -38,6 +41,7 @@ router.get('/:slug', protect, getJobBySlug);
 router.get('/:slug/similar', protect, getSimilarJobs);
 
 // Protected company routes (by ID)
+router.get('/:id/export', protect, requireRole('company', 'admin'), exportJobExcel);
 router.put('/:id', protect, requireRole('company', 'admin'), updateJobValidator, validate, updateJob);
 router.delete('/:id', protect, requireRole('company', 'admin'), deleteJob);
 router.patch('/:id/toggle', protect, requireRole('company'), toggleJobStatus);

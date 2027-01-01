@@ -365,7 +365,6 @@ const JobListPage = () => {
     if (filters.fresher === 'true') chips.push({ key: 'fresher', value: 'true', label: isTa ? 'அனுபவமற்றோர்' : 'Fresher Friendly' });
     if (filters.walkIn === 'true') chips.push({ key: 'walkIn', value: 'true', label: isTa ? 'நேர்முகத் தேர்வு' : 'Walk-in Interview' });
     if (filters.urgent === 'true') chips.push({ key: 'urgent', value: 'true', label: isTa ? 'அவசர தேவை' : 'Urgent Hiring' });
-    if (filters.noCv === 'true') chips.push({ key: 'noCv', value: 'true', label: isTa ? 'ரெஸ்யூம் தேவையில்லை' : 'No CV Required' });
     if (filters.gender === 'female') chips.push({ key: 'gender', value: 'female', label: isTa ? 'பெண்கள் மட்டும்' : 'Women Only' });
     if (filters.gender === 'male') chips.push({ key: 'gender', value: 'male', label: isTa ? 'ஆண்கள் மட்டும்' : 'Men Only' });
     if (filters.postedWithin) chips.push({ key: 'postedWithin', value: filters.postedWithin, label: `${filters.postedWithin}` });

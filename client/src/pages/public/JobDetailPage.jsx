@@ -440,7 +440,7 @@ const JobDetailPage = () => {
                           : 'All Candidates'}
                     </p>
                     <p className="text-[11px] text-slate-500">
-                      {job.requireCv === false ? 'No CV needed' : 'Profile / CV'}
+                      Direct profile apply
                     </p>
                   </div>
                 </div>
@@ -532,9 +532,7 @@ const JobDetailPage = () => {
                 <p className="flex items-start gap-2.5">
                   <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-600" />
                   <span>
-                    {job.requireCv === false
-                      ? 'No formatted CV or PDF resume is required for this opening. You can apply directly using your ThiranJobs profile details or call/WhatsApp the employer.'
-                      : 'Review the qualification details above and submit your ThiranJobs profile (attach a CV if available) or contact the employer directly.'}
+                    Review the details above and apply directly using your ThiranJobs profile or call/WhatsApp the employer.
                   </span>
                 </p>
 
@@ -585,9 +583,7 @@ const JobDetailPage = () => {
                 {isTa ? 'விண்ணப்பிக்க & தொடர்பு கொள்ள' : 'Apply & Contact'}
               </h2>
               <p className="mt-1 text-xs text-slate-500">
-                {job.requireCv === false
-                  ? 'Direct application — no resume required.'
-                  : 'Quick online application in 1 step.'}
+                Direct application — no resume required.
               </p>
 
               <div className="mt-4 space-y-2.5">

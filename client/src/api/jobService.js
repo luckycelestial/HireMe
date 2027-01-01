@@ -32,3 +32,9 @@ export const getSimilarJobs = (slug) =>
 
 export const reportJob = (id, data) =>
   axiosInstance.post(`/jobs/${id}/report`, data).then((res) => res.data);
+
+export const exportMyJobsExcel = () =>
+  axiosInstance.get('/jobs/my-jobs/export', { responseType: 'blob' }).then((res) => res.data);
+
+export const exportJobExcel = (id) =>
+  axiosInstance.get(`/jobs/${id}/export`, { responseType: 'blob' }).then((res) => res.data);

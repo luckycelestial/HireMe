@@ -23,8 +23,6 @@ import Spinner from './components/common/Spinner';
 /* Auth Pages */
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
-const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
-const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
 
 /* Public Pages */
 const JobListPage = lazy(() => import('./pages/public/JobListPage'));
@@ -114,8 +112,6 @@ const App = () => {
           <Route element={<MainLayout />}>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
           </Route>
         </Route>
 

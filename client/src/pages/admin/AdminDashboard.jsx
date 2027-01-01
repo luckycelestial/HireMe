@@ -14,13 +14,16 @@ import {
   Eye,
   X,
   Mail,
+  Phone,
   MapPin,
   Calendar,
   AlertCircle,
   RefreshCw,
+  Download,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import * as adminService from '../../api/adminService';
-import { formatDate, getInitials } from '../../utils/helpers';
+import { formatDate, getInitials, triggerBlobDownload } from '../../utils/helpers';
 
 const ROLE_BADGE_MAP = {
   admin: 'bg-rose-50 text-rose-700 ring-rose-200/70',
@@ -55,8 +58,9 @@ const formatJobType = (type) => {
 };
 
 const formatContact = (u) => {
-  if (u?.email && !u.email.endsWith('.local')) return u.email;
-  return u?.phone || u?.email || '';
+  if (u?.phone) return u.phone;
+  if (u?.district) return u.district;
+  return 'Mobile not set';
 };
 
 const GrowthBadge = ({ value, suffix = 'vs last 30d' }) => {
@@ -194,32 +198,23 @@ const UserQuickDrawer = ({ userId, onClose }) => {
                       ? user.companyName
                       : `${user.firstName || ''} ${user.lastName || ''}`.trim()}
                   </p>
-                  <p className="truncate text-xs text-[#7D5E4C]">{user.email}</p>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                    <span
-                      className={`inline-flex items-center rounded-lg px-2 py-0.5 text-[11px] font-semibold ring-1 ${
-                        ROLE_BADGE_MAP[user.role] || 'bg-[#EFE6D8] text-[#523324] ring-[#E5DACA]'
-                      }`}
-                    >
+                  <p className="truncate text-xs text-[#7D5E4C]">{formatContact(user)}</p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-bold">
+                    <span className={ROLE_BADGE_MAP[user.role] ? 'text-[#523324]' : 'text-[#523324]'}>
                       {ROLE_LABEL_MAP[user.role] || user.role}
                     </span>
-                    <span
-                      className={`inline-flex items-center rounded-lg px-2 py-0.5 text-[11px] font-semibold ${
-                        user.isActive !== false
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-rose-50 text-rose-700'
-                      }`}
-                    >
+                    <span className="text-[#9A7B68]">·</span>
+                    <span className={user.isActive !== false ? 'text-[#25643E]' : 'text-[#9E1B24]'}>
                       {user.isActive !== false ? 'Active' : 'Suspended'}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="divide-y divide-[#EFE6D8] rounded-xl border border-[#E5DACA] bg-[#FAF5EC]/50">
-                <div className="flex items-center gap-2.5 px-4 py-3 text-xs text-[#664939]">
-                  <Mail className="h-4 w-4 text-[#9A7B68]" />
-                  <span className="truncate">{user.email}</span>
+              <div className="clay-recessed divide-y divide-[#E2D4C0] rounded-2xl">
+                <div className="flex items-center gap-2.5 px-4 py-3 text-xs font-semibold text-[#523324]">
+                  <Phone className="h-4 w-4 text-[#7D5E4C]" />
+                  <span className="truncate">{formatContact(user)}</span>
                 </div>
                 {(user.district || user.city || user.companyLocation) && (
                   <div className="flex items-center gap-2.5 px-4 py-3 text-xs text-[#664939]">
@@ -366,8 +361,24 @@ const AdminDashboard = () => {
           )}
           <button
             type="button"
+            onClick={async () => {
+              try {
+                const blob = await adminService.exportAllDataExcel();
+                triggerBlobDownload(blob, `ThiranJobs-All-Data-${new Date().toISOString().slice(0, 10)}.xlsx`);
+                toast.success('Excel workbook downloaded.');
+              } catch {
+                toast.error('Failed to export Excel.');
+              }
+            }}
+            className="clay-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export All (.xlsx)
+          </button>
+          <button
+            type="button"
             onClick={fetchDashboard}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5DACA] bg-[#FFFDF9] px-3.5 py-2 text-xs font-semibold text-[#523324] shadow-2xs transition-colors hover:bg-[#FAF5EC]"
+            className="clay-btn-cream inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold"
           >
             <RefreshCw className="h-3.5 w-3.5 text-[#7D5E4C]" />
             Refresh

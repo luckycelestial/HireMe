@@ -15,7 +15,6 @@ import {
 import { Linkedin, Github } from '../common/SocialIcons';
 import toast from 'react-hot-toast';
 import * as applicationService from '../../api/applicationService';
-import { openSignedCv } from '../../api/uploadService';
 import { APPLICATION_STATUSES, STATUS_TRANSITIONS } from '../../utils/constants';
 import { getInitials } from '../../utils/helpers';
 import { formatDate } from '../../utils/formatDate';
@@ -259,31 +258,6 @@ const ApplicationDetailModal = ({ isOpen, onClose, application, onStatusUpdate }
               )}
             </div>
           </section>
-
-          {/* 3. CV */}
-          {application.cvUrl && (
-            <section>
-              <h4 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                CV / Resume
-              </h4>
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => openSignedCv(application.cvUrl)}
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
-                >
-                  <Download className="h-4 w-4" /> Download CV
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openSignedCv(application.cvUrl)}
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
-                >
-                  <ExternalLink className="h-4 w-4" /> View CV
-                </button>
-              </div>
-            </section>
-          )}
 
           <hr className="border-slate-200 dark:border-slate-700" />
 

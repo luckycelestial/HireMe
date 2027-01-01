@@ -924,16 +924,6 @@ const JobForm = ({ mode = 'create', initialData, onSubmit, isLoading = false }) 
               <div className="space-y-3 clay-recessed p-4">
                 <span className={labelClass}>Candidate Contact Options</span>
 
-                <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-slate-800">
-                  <input
-                    type="checkbox"
-                    checked={!form.requireCv}
-                    onChange={(e) => handleChange('requireCv', !e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-emerald-600"
-                  />
-                  <span>No Resume / CV Required (Recommended for local workers)</span>
-                </label>
-
                 <div className="grid gap-3 pt-2 sm:grid-cols-2">
                   <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3.5">
                     <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800">

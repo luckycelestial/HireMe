@@ -8,6 +8,13 @@ import JobReport from '../models/JobReport.js';
 import { sendSuccess, sendError, sendPaginated } from '../utils/apiResponse.js';
 import escapeRegex from '../utils/escapeRegex.js';
 import createNotification from '../utils/createNotification.js';
+import {
+  createWorkbook,
+  addStyledSheet,
+  sendWorkbookResponse,
+  formatExcelDate,
+  formatExcelSalary,
+} from '../utils/excelExport.js';
 
 /**
  * @desc    Get platform-wide admin dashboard statistics
@@ -64,7 +71,7 @@ export const getAdminDashboard = async (req, res, next) => {
       User.find()
         .sort({ createdAt: -1 })
         .limit(5)
-        .select('firstName lastName role companyName email verificationStatus isActive createdAt'),
+        .select('firstName lastName role companyName phone email verificationStatus isActive createdAt'),
       Job.find()
         .sort({ createdAt: -1 })
         .limit(5)
@@ -1264,6 +1271,199 @@ export const resolveJobReport = async (req, res, next) => {
     }
 
     sendSuccess(res, 200, { report }, 'Report updated successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Export all platform data (Users, Jobs, Applications, Reports, Verifications) as Excel (.xlsx)
+ * @route   GET /api/admin/export
+ * @access  Admin only
+ */
+export const exportAllAdminDataExcel = async (req, res, next) => {
+  try {
+    const [users, jobs, applications, reports] = await Promise.all([
+      User.find().sort({ createdAt: -1 }).lean(),
+      Job.find().populate('company', 'companyName phone').sort({ createdAt: -1 }).lean(),
+      Application.find()
+        .populate('job', 'title district')
+        .populate('company', 'companyName')
+        .populate('candidate', 'firstName lastName phone district')
+        .sort({ createdAt: -1 })
+        .lean(),
+      JobReport.find()
+        .populate('job', 'title')
+        .populate('reportedBy', 'firstName lastName phone')
+        .sort({ createdAt: -1 })
+        .lean(),
+    ]);
+
+    const wb = createWorkbook();
+
+    addStyledSheet(
+      wb,
+      'Users',
+      [
+        { header: 'Name', key: 'name', width: 22 },
+        { header: 'Phone', key: 'phone', width: 16 },
+        { header: 'Role', key: 'role', width: 12 },
+        { header: 'Company Name', key: 'companyName', width: 24 },
+        { header: 'District', key: 'district', width: 18 },
+        { header: 'City', key: 'city', width: 16 },
+        { header: 'Age', key: 'age', width: 8 },
+        { header: 'Gender', key: 'gender', width: 10 },
+        { header: 'Marital Status', key: 'maritalStatus', width: 14 },
+        { header: 'Qualification', key: 'qualification', width: 16 },
+        { header: 'Verification', key: 'verificationStatus', width: 14 },
+        { header: 'Account Status', key: 'isActive', width: 14 },
+        { header: 'Can Post Jobs', key: 'canPostJobs', width: 14 },
+        { header: 'Plan Type', key: 'planType', width: 12 },
+        { header: 'Max Jobs', key: 'maxJobs', width: 10 },
+        { header: 'Max Districts', key: 'maxDistricts', width: 14 },
+        { header: 'Plan Expires', key: 'adAccessExpiresAt', width: 14 },
+        { header: 'Joined', key: 'createdAt', width: 14 },
+      ],
+      users.map((u) => {
+        const p = u.adPermissions || {};
+        return {
+          name: `${u.firstName || ''} ${u.lastName || ''}`.trim(),
+          phone: u.phone || '',
+          role: u.role || '',
+          companyName: u.companyName || '',
+          district: u.district || '',
+          city: u.city || '',
+          age: u.age ?? '',
+          gender: u.gender || '',
+          maritalStatus: u.maritalStatus || '',
+          qualification: u.qualification || '',
+          verificationStatus: u.role === 'company' ? u.verificationStatus || 'unverified' : '',
+          isActive: u.isActive === false ? 'Suspended' : 'Active',
+          canPostJobs: u.role === 'company' ? (u.canPostJobs ? 'Yes' : 'No') : '',
+          planType: p.planType || '',
+          maxJobs: p.maxJobs ?? '',
+          maxDistricts: p.allOverTN ? 'All TN' : (p.maxDistricts ?? ''),
+          adAccessExpiresAt: formatExcelDate(u.adAccessExpiresAt),
+          createdAt: formatExcelDate(u.createdAt),
+        };
+      })
+    );
+
+    addStyledSheet(
+      wb,
+      'Jobs',
+      [
+        { header: 'Job Title', key: 'title', width: 28 },
+        { header: 'Company', key: 'company', width: 24 },
+        { header: 'Company Phone', key: 'companyPhone', width: 16 },
+        { header: 'District', key: 'district', width: 18 },
+        { header: 'City', key: 'city', width: 16 },
+        { header: 'Category', key: 'category', width: 18 },
+        { header: 'Type', key: 'type', width: 14 },
+        { header: 'Salary', key: 'salary', width: 22 },
+        { header: 'Positions', key: 'positions', width: 10 },
+        { header: 'Active', key: 'isActive', width: 10 },
+        { header: 'Approval', key: 'approvalStatus', width: 12 },
+        { header: 'Featured', key: 'isFeatured', width: 10 },
+        { header: 'Views', key: 'views', width: 10 },
+        { header: 'Applications', key: 'applicationCount', width: 12 },
+        { header: 'Deadline', key: 'deadline', width: 14 },
+        { header: 'Posted On', key: 'createdAt', width: 14 },
+      ],
+      jobs.map((j) => ({
+        title: j.title,
+        company: j.company?.companyName || '',
+        companyPhone: j.company?.phone || '',
+        district: j.district || j.location || '',
+        city: j.city || '',
+        category: j.category || '',
+        type: j.type || '',
+        salary: formatExcelSalary(j.salary),
+        positions: j.positions || 1,
+        isActive: j.isActive ? 'Active' : 'Paused',
+        approvalStatus: j.approvalStatus || 'approved',
+        isFeatured: j.isFeatured ? 'Yes' : 'No',
+        views: j.views || 0,
+        applicationCount: j.applicationCount || 0,
+        deadline: formatExcelDate(j.deadline),
+        createdAt: formatExcelDate(j.createdAt),
+      }))
+    );
+
+    addStyledSheet(
+      wb,
+      'Applications',
+      [
+        { header: 'Job Title', key: 'jobTitle', width: 26 },
+        { header: 'Job District', key: 'jobDistrict', width: 16 },
+        { header: 'Company', key: 'company', width: 22 },
+        { header: 'Candidate Name', key: 'candidateName', width: 22 },
+        { header: 'Candidate Phone', key: 'candidatePhone', width: 16 },
+        { header: 'Candidate District', key: 'candidateDistrict', width: 18 },
+        { header: 'Status', key: 'status', width: 14 },
+        { header: 'Applied On', key: 'createdAt', width: 14 },
+        { header: 'Note', key: 'coverLetter', width: 30 },
+      ],
+      applications.map((a) => ({
+        jobTitle: a.job?.title || '',
+        jobDistrict: a.job?.district || '',
+        company: a.company?.companyName || '',
+        candidateName: `${a.candidate?.firstName || ''} ${a.candidate?.lastName || ''}`.trim(),
+        candidatePhone: a.candidate?.phone || '',
+        candidateDistrict: a.candidate?.district || '',
+        status: a.status || '',
+        createdAt: formatExcelDate(a.createdAt),
+        coverLetter: a.coverLetter || '',
+      }))
+    );
+
+    addStyledSheet(
+      wb,
+      'Job Reports',
+      [
+        { header: 'Job Title', key: 'jobTitle', width: 26 },
+        { header: 'Reporter Name', key: 'reporterName', width: 20 },
+        { header: 'Reporter Phone', key: 'reporterPhone', width: 16 },
+        { header: 'Reason', key: 'reason', width: 16 },
+        { header: 'Details', key: 'description', width: 32 },
+        { header: 'Status', key: 'status', width: 14 },
+        { header: 'Reported On', key: 'createdAt', width: 14 },
+      ],
+      reports.map((r) => ({
+        jobTitle: r.job?.title || '',
+        reporterName: `${r.reportedBy?.firstName || ''} ${r.reportedBy?.lastName || ''}`.trim(),
+        reporterPhone: r.reportedBy?.phone || '',
+        reason: r.reason || '',
+        description: r.description || '',
+        status: r.status || '',
+        createdAt: formatExcelDate(r.createdAt),
+      }))
+    );
+
+    const companies = users.filter((u) => u.role === 'company');
+    addStyledSheet(
+      wb,
+      'Company Verifications',
+      [
+        { header: 'Company Name', key: 'companyName', width: 24 },
+        { header: 'Phone', key: 'phone', width: 16 },
+        { header: 'Verification Status', key: 'verificationStatus', width: 18 },
+        { header: 'GST Number', key: 'gstNumber', width: 20 },
+        { header: 'Registration Number', key: 'registrationNumber', width: 22 },
+        { header: 'Submitted On', key: 'submittedAt', width: 14 },
+      ],
+      companies.map((c) => ({
+        companyName: c.companyName || `${c.firstName || ''} ${c.lastName || ''}`.trim(),
+        phone: c.phone || '',
+        verificationStatus: c.verificationStatus || 'unverified',
+        gstNumber: c.verificationDetails?.gstNumber || '',
+        registrationNumber: c.verificationDetails?.registrationNumber || '',
+        submittedAt: formatExcelDate(c.verificationDetails?.submittedAt),
+      }))
+    );
+
+    const dateTag = new Date().toISOString().slice(0, 10);
+    await sendWorkbookResponse(res, wb, `ThiranJobs-All-Data-${dateTag}.xlsx`);
   } catch (error) {
     next(error);
   }
