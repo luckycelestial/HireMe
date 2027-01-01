@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { Fragment, useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -29,6 +29,72 @@ import * as adminService from '../../api/adminService';
 import Pagination from '../../components/common/Pagination';
 import { useAuth } from '../../hooks/useAuth';
 import { formatDate, getInitials } from '../../utils/helpers';
+import { TN_ALL_DISTRICTS } from '../../utils/locationAliases';
+
+const PLAN_PRESETS = [
+  {
+    key: 'd15',
+    label: '1 Job • 1 District (15d)',
+    planType: 'district',
+    days: 15,
+    maxJobs: '1',
+    maxDistricts: '1',
+    allOverTN: false,
+  },
+  {
+    key: 'd30',
+    label: '1 Job • 1 District (30d)',
+    planType: 'district',
+    days: 30,
+    maxJobs: '1',
+    maxDistricts: '1',
+    allOverTN: false,
+  },
+  {
+    key: 'tn7',
+    label: 'All Over TN (7d)',
+    planType: 'all-tn',
+    days: 7,
+    maxJobs: '1',
+    maxDistricts: '39',
+    allOverTN: true,
+  },
+  {
+    key: 'tn15',
+    label: 'All Over TN (15d)',
+    planType: 'all-tn',
+    days: 15,
+    maxJobs: '1',
+    maxDistricts: '39',
+    allOverTN: true,
+  },
+  {
+    key: 'tn30',
+    label: 'All Over TN (30d)',
+    planType: 'all-tn',
+    days: 30,
+    maxJobs: '1',
+    maxDistricts: '39',
+    allOverTN: true,
+  },
+];
+
+const formatPlanSummary = (u) => {
+  if (!u?.canPostJobs) return null;
+  const p = u.adPermissions || {};
+  const jobsLabel =
+    p.maxJobs != null
+      ? `${p.maxJobs} job${p.maxJobs === 1 ? '' : 's'}`
+      : '∞ jobs';
+  const distLabel = p.allOverTN
+    ? 'All TN'
+    : p.allowedDistricts?.length
+      ? `${p.allowedDistricts.length} dist`
+      : p.maxDistricts != null
+        ? `${p.maxDistricts} dist`
+        : '∞ dist';
+  return `${jobsLabel} · ${distLabel}`;
+};
 
 const USER_TABS = [
   { key: 'all', label: 'All Users' },
@@ -54,9 +120,9 @@ const SORT_OPTIONS = [
 ];
 
 const ROLE_BADGE_CLASSES = {
-  admin: 'bg-rose-50 text-rose-700 ring-rose-200/70',
-  company: 'bg-blue-50 text-blue-700 ring-blue-200/70',
-  candidate: 'bg-teal-50 text-teal-700 ring-teal-200/70',
+  admin: 'text-[#9E1B24]',
+  company: 'text-[#523324]',
+  candidate: 'text-[#25643E]',
 };
 
 const ROLE_LABELS = {
@@ -66,10 +132,27 @@ const ROLE_LABELS = {
 };
 
 const VERIFICATION_BADGES = {
-  verified: { label: 'Verified', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200/70' },
-  pending: { label: 'Pending', cls: 'bg-amber-50 text-amber-800 ring-amber-200/70' },
-  rejected: { label: 'Rejected', cls: 'bg-rose-50 text-rose-700 ring-rose-200/70' },
-  unverified: { label: 'Unverified', cls: 'bg-slate-100 text-slate-600 ring-slate-200/70' },
+  verified: {
+    label: 'Verified',
+    cls: 'text-[#25643E]',
+  },
+  pending: {
+    label: 'Pending',
+    cls: 'text-[#8A5A19]',
+  },
+  rejected: {
+    label: 'Rejected',
+    cls: 'text-[#9E1B24]',
+  },
+  unverified: {
+    label: 'Unverified',
+    cls: 'text-[#7D5E4C]',
+  },
+};
+
+const formatContact = (u) => {
+  if (u?.email && !u.email.endsWith('.local')) return u.email;
+  return u?.phone || u?.email || '';
 };
 
 const escapeCsv = (value) => {
@@ -130,7 +213,7 @@ const ActionsDropdown = ({ user, isSelf, onAction }) => {
         type="button"
         onClick={toggle}
         aria-label={`Actions for ${user.firstName || user.email}`}
-        className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+        className="rounded-lg p-1.5 text-[#7D5E4C] transition-colors hover:bg-[#EFE6D8] hover:text-[#3D1E10]"
       >
         <MoreVertical className="h-4 w-4" />
       </button>
@@ -140,36 +223,37 @@ const ActionsDropdown = ({ user, isSelf, onAction }) => {
           <div
             ref={menuRef}
             style={{ top: coords.top, left: coords.left }}
-            className="fixed z-50 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl"
+            className="fixed z-50 w-48 overflow-hidden clay-card rounded-xl p-1.5"
           >
             <button
               type="button"
               onClick={() => trigger('view')}
-              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#523324] hover:bg-[#FAF5EC]"
             >
-              <Eye className="h-3.5 w-3.5 text-slate-400" />
+              <Eye className="h-3.5 w-3.5 text-[#9A7B68]" />
               View Profile
             </button>
 
-            {user.role === 'company' && user.verificationStatus !== 'verified' && (
-              <button
-                type="button"
-                onClick={() => trigger('verify')}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-emerald-700 hover:bg-emerald-50"
-              >
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Verify Company
-              </button>
-            )}
+            {user.role === 'company' &&
+              user.verificationStatus !== 'verified' && (
+                <button
+                  type="button"
+                  onClick={() => trigger('verify')}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-emerald-700 hover:bg-emerald-50"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Verify Company
+                </button>
+              )}
 
             {user.role === 'company' && (
               <button
                 type="button"
                 onClick={() => trigger('adAccess')}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-blue-700 hover:bg-blue-50"
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#9E1B24] hover:bg-[#F9EDED]"
               >
                 <Megaphone className="h-3.5 w-3.5" />
-                Manage Ad Access
+                Plan & Quota
               </button>
             )}
 
@@ -178,19 +262,18 @@ const ActionsDropdown = ({ user, isSelf, onAction }) => {
                 <button
                   type="button"
                   onClick={() => trigger('role')}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#523324] hover:bg-[#FAF5EC]"
                 >
-                  <UserCog className="h-3.5 w-3.5 text-slate-400" />
+                  <UserCog className="h-3.5 w-3.5 text-[#9A7B68]" />
                   Change Role
                 </button>
                 <button
                   type="button"
                   onClick={() => trigger('toggleStatus')}
-                  className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium ${
-                    user.isActive !== false
-                      ? 'text-amber-700 hover:bg-amber-50'
-                      : 'text-emerald-700 hover:bg-emerald-50'
-                  }`}
+                  className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium ${user.isActive !== false
+                    ? 'text-amber-700 hover:bg-amber-50'
+                    : 'text-emerald-700 hover:bg-emerald-50'
+                    }`}
                 >
                   {user.isActive !== false ? (
                     <>
@@ -204,7 +287,7 @@ const ActionsDropdown = ({ user, isSelf, onAction }) => {
                     </>
                   )}
                 </button>
-                <div className="my-1 border-t border-slate-100" />
+                <div className="my-1 border-t border-[#EFE6D8]" />
                 <button
                   type="button"
                   onClick={() => trigger('delete')}
@@ -216,7 +299,7 @@ const ActionsDropdown = ({ user, isSelf, onAction }) => {
               </>
             )}
           </div>,
-          document.body
+          document.body,
         )}
     </div>
   );
@@ -254,15 +337,21 @@ const UserDetailDrawer = ({ userId, isSelf, onClose, onAction }) => {
   const vMeta = VERIFICATION_BADGES[detail?.verificationStatus || 'unverified'];
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/35 backdrop-blur-2xs">
-      <div className="flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <h3 className="text-base font-bold text-slate-950">User Profile Inspector</h3>
+    <div className="pointer-events-none fixed inset-0 z-50 flex justify-end">
+      <div className="pointer-events-auto flex-1" onClick={onClose} />
+      <div className="pointer-events-auto flex h-full w-full max-w-lg flex-col rounded-l-3xl bg-[#FFFDF9] shadow-[-20px_0_48px_-10px_rgba(43,20,10,0.32),inset_0_4px_10px_#FFFFFF]">
+        <div className="flex items-center justify-between rounded-tl-3xl bg-[#2B140A] px-6 py-4 text-[#FFFDF9]">
+          <div>
+            <p className="text-[10px] font-bold tracking-widest text-[#D8C5B4] uppercase">
+              Inspector
+            </p>
+            <h3 className="text-base font-extrabold">User Profile</h3>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-xl bg-[#3D1E10] p-2 text-[#FAF5EC] transition-colors hover:bg-[#523324]"
           >
             <X className="h-4.5 w-4.5" />
           </button>
@@ -271,100 +360,111 @@ const UserDetailDrawer = ({ userId, isSelf, onClose, onAction }) => {
         <div className="flex-1 space-y-5 overflow-y-auto p-6">
           {loading ? (
             <div className="space-y-4">
-              <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
-              <div className="h-32 animate-pulse rounded-xl bg-slate-100" />
-              <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
+              <div className="h-16 animate-pulse rounded-xl bg-[#EFE6D8]" />
+              <div className="h-32 animate-pulse rounded-xl bg-[#EFE6D8]" />
+              <div className="h-24 animate-pulse rounded-xl bg-[#EFE6D8]" />
             </div>
           ) : detail ? (
             <>
               <div className="flex items-start gap-4">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-base font-bold text-blue-700">
+                <div
+                  className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-base font-extrabold ${
+                    detail.role === 'admin'
+                      ? 'clay-btn-espresso'
+                      : detail.role === 'company'
+                        ? 'clay-btn-primary'
+                        : 'clay-recessed text-[#3D1E10]'
+                  }`}
+                >
                   {getInitials(detail.firstName, detail.lastName)}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h4 className="truncate text-lg font-bold text-slate-950">
+                  <h4 className="truncate text-xl font-extrabold text-[#3D1E10]">
                     {isCompanyUser && detail.companyName
                       ? detail.companyName
                       : `${detail.firstName || ''} ${detail.lastName || ''}`.trim()}
                   </h4>
-                  <p className="truncate text-xs text-slate-500">{detail.email}</p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    <span
-                      className={`inline-flex items-center rounded-lg px-2 py-0.5 text-[11px] font-semibold ring-1 ${
-                        ROLE_BADGE_CLASSES[detail.role] || 'bg-slate-100 text-slate-700 ring-slate-200'
-                      }`}
-                    >
+                  <p className="truncate text-xs text-[#7D5E4C]">
+                    {formatContact(detail)}
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-bold">
+                    <span className={ROLE_BADGE_CLASSES[detail.role] || 'text-[#523324]'}>
                       {ROLE_LABELS[detail.role] || detail.role}
                     </span>
-                    <span
-                      className={`inline-flex items-center rounded-lg px-2 py-0.5 text-[11px] font-semibold ${
-                        detail.isActive !== false
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-rose-50 text-rose-700'
-                      }`}
-                    >
+                    <span className="text-[#9A7B68]">·</span>
+                    <span className={detail.isActive !== false ? 'text-[#25643E]' : 'text-[#9E1B24]'}>
                       {detail.isActive !== false ? 'Active Account' : 'Suspended'}
                     </span>
                     {isCompanyUser && (
-                      <span
-                        className={`inline-flex items-center rounded-lg px-2 py-0.5 text-[11px] font-semibold ring-1 ${vMeta.cls}`}
-                      >
-                        {vMeta.label}
-                      </span>
+                      <>
+                        <span className="text-[#9A7B68]">·</span>
+                        <span className={vMeta.cls}>{vMeta.label}</span>
+                      </>
                     )}
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
-                  <p className="text-[11px] font-semibold text-slate-500 uppercase">
+              <div className="grid grid-cols-2 gap-3.5">
+                <div className="clay-recessed rounded-2xl p-4">
+                  <p className="text-[11px] font-bold tracking-wider text-[#7D5E4C] uppercase">
                     {isCompanyUser ? 'Jobs Posted' : 'Applications'}
                   </p>
-                  <p className="tabular-nums mt-1 text-2xl font-bold text-slate-950">
-                    {isCompanyUser ? detail.jobCount ?? 0 : detail.applicationCount ?? 0}
+                  <p className="tabular-nums mt-1.5 text-3xl font-extrabold text-[#3D1E10]">
+                    {isCompanyUser
+                      ? (detail.jobCount ?? 0)
+                      : (detail.applicationCount ?? 0)}
                   </p>
                 </div>
-                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
-                  <p className="text-[11px] font-semibold text-slate-500 uppercase">
-                    {isCompanyUser ? 'Ad Posting' : 'Phone'}
+                <div className="clay-recessed rounded-2xl p-4">
+                  <p className="text-[11px] font-bold tracking-wider text-[#7D5E4C] uppercase">
+                    {isCompanyUser ? 'Plan / Quota' : 'Phone'}
                   </p>
-                  <p className="mt-1 truncate text-sm font-bold text-slate-900">
+                  <p className="mt-1.5 truncate text-base font-extrabold text-[#3D1E10]">
                     {isCompanyUser
                       ? detail.canPostJobs
-                        ? 'Enabled'
+                        ? formatPlanSummary(detail) || 'Enabled'
                         : 'Locked'
                       : detail.phone || 'Not provided'}
                   </p>
+                  {isCompanyUser &&
+                    detail.canPostJobs &&
+                    detail.adAccessExpiresAt && (
+                      <p className="mt-0.5 text-[11px] font-medium text-[#7D5E4C]">
+                        Expires {formatDate(detail.adAccessExpiresAt)}
+                      </p>
+                    )}
                 </div>
               </div>
 
-              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200/80">
-                <div className="flex items-center gap-2.5 px-4 py-3 text-xs text-slate-600">
-                  <Mail className="h-4 w-4 text-slate-400" />
-                  <span>{detail.email}</span>
+              <div className="clay-recessed divide-y divide-[#E2D4C0] rounded-2xl">
+                <div className="flex items-center gap-3 px-4 py-3.5 text-xs font-semibold text-[#523324]">
+                  <Mail className="h-4 w-4 text-[#7D5E4C]" />
+                  <span>{formatContact(detail)}</span>
                 </div>
                 {(detail.district || detail.city || detail.companyLocation) && (
-                  <div className="flex items-center gap-2.5 px-4 py-3 text-xs text-slate-600">
-                    <MapPin className="h-4 w-4 text-slate-400" />
+                  <div className="flex items-center gap-3 px-4 py-3.5 text-xs font-semibold text-[#523324]">
+                    <MapPin className="h-4 w-4 text-[#7D5E4C]" />
                     <span>
                       {detail.companyLocation ||
-                        [detail.city, detail.district].filter(Boolean).join(', ')}
+                        [detail.city, detail.district]
+                          .filter(Boolean)
+                          .join(', ')}
                     </span>
                   </div>
                 )}
-                <div className="flex items-center gap-2.5 px-4 py-3 text-xs text-slate-600">
-                  <Calendar className="h-4 w-4 text-slate-400" />
+                <div className="flex items-center gap-3 px-4 py-3.5 text-xs font-semibold text-[#523324]">
+                  <Calendar className="h-4 w-4 text-[#7D5E4C]" />
                   <span>Registered {formatDate(detail.createdAt)}</span>
                 </div>
               </div>
 
               {isCompanyUser && detail.companyDescription && (
                 <div>
-                  <h5 className="text-xs font-bold tracking-wider text-slate-400 uppercase">
+                  <h5 className="text-xs font-bold tracking-wider text-[#9A7B68] uppercase">
                     Company Description
                   </h5>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#664939]">
                     {detail.companyDescription}
                   </p>
                 </div>
@@ -372,14 +472,14 @@ const UserDetailDrawer = ({ userId, isSelf, onClose, onAction }) => {
 
               {detail.role === 'candidate' && detail.skills?.length > 0 && (
                 <div>
-                  <h5 className="text-xs font-bold tracking-wider text-slate-400 uppercase">
+                  <h5 className="text-xs font-bold tracking-wider text-[#9A7B68] uppercase">
                     Skills
                   </h5>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {detail.skills.map((skill) => (
                       <span
                         key={skill}
-                        className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
+                        className="rounded-lg bg-[#EFE6D8] px-2.5 py-1 text-xs font-medium text-[#523324]"
                       >
                         {skill}
                       </span>
@@ -392,12 +492,12 @@ const UserDetailDrawer = ({ userId, isSelf, onClose, onAction }) => {
         </div>
 
         {detail && (
-          <div className="flex flex-wrap gap-2 border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+          <div className="flex flex-wrap gap-2 border-t border-[#EFE6D8] bg-[#F3ECE0] px-6 py-4">
             {isCompanyUser && detail.verificationStatus !== 'verified' && (
               <button
                 type="button"
                 onClick={() => onAction('verify', detail)}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 clay-btn-green px-3.5 py-2 text-xs font-bold"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
                 Verify Company
@@ -407,21 +507,20 @@ const UserDetailDrawer = ({ userId, isSelf, onClose, onAction }) => {
               <button
                 type="button"
                 onClick={() => onAction('adAccess', detail)}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#E8C5C7] bg-[#F4E3E4] px-3.5 py-2 text-xs font-semibold text-[#9E1B24] hover:bg-[#EAD1D3]"
               >
                 <Megaphone className="h-3.5 w-3.5" />
-                Ad Access
+                Plan & Quota
               </button>
             )}
             {!isSelf && (
               <button
                 type="button"
                 onClick={() => onAction('toggleStatus', detail)}
-                className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold ${
-                  detail.isActive !== false
-                    ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
-                    : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                }`}
+                className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold ${detail.isActive !== false
+                  ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                  : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                  }`}
               >
                 {detail.isActive !== false ? 'Suspend' : 'Activate'}
               </button>
@@ -440,7 +539,7 @@ const ManageUsersPage = () => {
   const initialSearch = searchParams.get('search') || '';
 
   const [activeTab, setActiveTab] = useState(
-    USER_TABS.some((t) => t.key === initialRole) ? initialRole : 'all'
+    USER_TABS.some((t) => t.key === initialRole) ? initialRole : 'all',
   );
   const [verificationFilter, setVerificationFilter] = useState('');
   const [sortOption, setSortOption] = useState('newest');
@@ -457,7 +556,14 @@ const ManageUsersPage = () => {
   const [selectedRole, setSelectedRole] = useState('');
   const [adModalUser, setAdModalUser] = useState(null);
   const [adCanPost, setAdCanPost] = useState(true);
+  const [adPlanType, setAdPlanType] = useState('district');
   const [adDays, setAdDays] = useState(30);
+  const [adMaxJobs, setAdMaxJobs] = useState('1');
+  const [adMaxDistricts, setAdMaxDistricts] = useState('1');
+  const [adAllOverTN, setAdAllOverTN] = useState(false);
+  const [adAllowedDistricts, setAdAllowedDistricts] = useState([]);
+  const [adCanUrgentJobs, setAdCanUrgentJobs] = useState(true);
+  const [adCanFeatureJobs, setAdCanFeatureJobs] = useState(false);
   const [adNote, setAdNote] = useState('');
   const [confirmModal, setConfirmModal] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -526,13 +632,17 @@ const ManageUsersPage = () => {
           ? u.companyName
           : `${u.firstName || ''} ${u.lastName || ''}`.trim();
       const activity =
-        u.role === 'company' ? `${u.jobCount ?? 0} jobs` : `${u.applicationCount ?? 0} apps`;
+        u.role === 'company'
+          ? `${u.jobCount ?? 0} jobs`
+          : `${u.applicationCount ?? 0} apps`;
       return [
         escapeCsv(displayName),
         escapeCsv(u.email),
         escapeCsv(ROLE_LABELS[u.role] || u.role),
         escapeCsv(u.isActive !== false ? 'Active' : 'Suspended'),
-        escapeCsv(u.role === 'company' ? u.verificationStatus || 'unverified' : 'N/A'),
+        escapeCsv(
+          u.role === 'company' ? u.verificationStatus || 'unverified' : 'N/A',
+        ),
         escapeCsv(activity),
         escapeCsv(formatDate(u.createdAt)),
       ].join(',');
@@ -555,8 +665,12 @@ const ManageUsersPage = () => {
     }
     if (type === 'verify') {
       try {
-        await adminService.reviewCompanyVerification(targetUser._id, { status: 'verified' });
-        toast.success(`${targetUser.companyName || targetUser.firstName} verified.`);
+        await adminService.reviewCompanyVerification(targetUser._id, {
+          status: 'verified',
+        });
+        toast.success(
+          `${targetUser.companyName || targetUser.firstName} verified.`,
+        );
         fetchUsers();
       } catch (err) {
         toast.error(err.response?.data?.message || 'Failed to verify company.');
@@ -564,9 +678,29 @@ const ManageUsersPage = () => {
       return;
     }
     if (type === 'adAccess') {
+      const p = targetUser.adPermissions || {};
       setAdModalUser(targetUser);
-      setAdCanPost(targetUser.canPostJobs !== undefined ? !targetUser.canPostJobs : true);
-      setAdDays(30);
+      setAdCanPost(true);
+      setAdPlanType(
+        p.planType && p.planType !== 'none' ? p.planType : 'district',
+      );
+      setAdDays(p.durationDays || 30);
+      setAdMaxJobs(
+        p.maxJobs !== null && p.maxJobs !== undefined ? String(p.maxJobs) : '1',
+      );
+      setAdMaxDistricts(
+        p.maxDistricts !== null && p.maxDistricts !== undefined
+          ? String(p.maxDistricts)
+          : '1',
+      );
+      setAdAllOverTN(Boolean(p.allOverTN));
+      setAdAllowedDistricts(
+        Array.isArray(p.allowedDistricts) ? p.allowedDistricts : [],
+      );
+      setAdCanUrgentJobs(
+        p.canUrgentJobs !== undefined ? Boolean(p.canUrgentJobs) : true,
+      );
+      setAdCanFeatureJobs(Boolean(p.canFeatureJobs));
       setAdNote(targetUser.adPaymentNote || '');
       return;
     }
@@ -578,12 +712,18 @@ const ManageUsersPage = () => {
     if (type === 'toggleStatus') {
       try {
         const nextActive = targetUser.isActive === false;
-        await adminService.updateUserStatus(targetUser._id, { isActive: nextActive });
-        toast.success(nextActive ? 'Account reactivated.' : 'Account suspended.');
+        await adminService.updateUserStatus(targetUser._id, {
+          isActive: nextActive,
+        });
+        toast.success(
+          nextActive ? 'Account reactivated.' : 'Account suspended.',
+        );
         setDrawerUserId(null);
         fetchUsers();
       } catch (err) {
-        toast.error(err.response?.data?.message || 'Failed to update account status.');
+        toast.error(
+          err.response?.data?.message || 'Failed to update account status.',
+        );
       }
       return;
     }
@@ -604,7 +744,9 @@ const ManageUsersPage = () => {
     }
     setActionLoading(true);
     try {
-      await adminService.updateUserRole(roleModalUser._id, { role: selectedRole });
+      await adminService.updateUserRole(roleModalUser._id, {
+        role: selectedRole,
+      });
       toast.success(`Role updated to ${ROLE_LABELS[selectedRole]}.`);
       setRoleModalUser(null);
       fetchUsers();
@@ -624,15 +766,26 @@ const ManageUsersPage = () => {
         canPostJobs: adCanPost,
         adPaymentNote: adNote.trim(),
       };
-      if (adCanPost && Number(adDays) > 0) {
-        const expiry = new Date();
-        expiry.setDate(expiry.getDate() + Number(adDays));
-        payload.adAccessExpiresAt = expiry.toISOString();
-      } else {
-        payload.adAccessExpiresAt = null;
+      if (adCanPost) {
+        payload.durationDays = Number(adDays) > 0 ? Number(adDays) : 30;
+        payload.planType = adPlanType;
+        payload.maxJobs = adMaxJobs === '' ? null : Number(adMaxJobs);
+        payload.allOverTN = adAllOverTN;
+        payload.maxDistricts = adAllOverTN
+          ? 39
+          : adMaxDistricts === ''
+            ? null
+            : Number(adMaxDistricts);
+        payload.allowedDistricts = adAllOverTN ? [] : adAllowedDistricts;
+        payload.canUrgentJobs = adCanUrgentJobs;
+        payload.canFeatureJobs = adCanFeatureJobs;
       }
       await adminService.updateUserAdAccess(adModalUser._id, payload);
-      toast.success(adCanPost ? 'Employer ad posting enabled.' : 'Employer ad posting revoked.');
+      toast.success(
+        adCanPost
+          ? 'Employer plan & permissions updated.'
+          : 'Employer ad posting revoked.',
+      );
       setAdModalUser(null);
       fetchUsers();
     } catch (err) {
@@ -663,11 +816,12 @@ const ManageUsersPage = () => {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
+          <h1 className="text-xl font-bold tracking-tight text-[#3D1E10] sm:text-2xl">
             Users Management
           </h1>
-          <p className="mt-0.5 text-sm text-slate-500">
-            Verify local employers, inspect candidate profiles, and manage account access.
+          <p className="mt-0.5 text-sm text-[#7D5E4C]">
+            Verify local employers, inspect candidate profiles, and manage
+            account access.
           </p>
         </div>
 
@@ -675,15 +829,15 @@ const ManageUsersPage = () => {
           <button
             type="button"
             onClick={fetchUsers}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 clay-btn-cream px-3.5 py-2 text-xs font-bold"
           >
-            <RefreshCw className="h-3.5 w-3.5 text-slate-500" />
+            <RefreshCw className="h-3.5 w-3.5 text-[#7D5E4C]" />
             Refresh
           </button>
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-blue-700"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#9E1B24] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#8A161E]"
           >
             <Download className="h-3.5 w-3.5" />
             Export CSV
@@ -692,10 +846,10 @@ const ManageUsersPage = () => {
       </div>
 
       {/* Tabs + Filters Bar */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+      <div className="clay-card p-4 shadow-sm">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Segmented Role Tabs */}
-          <div className="flex flex-wrap gap-1.5 rounded-xl bg-slate-100/80 p-1">
+          <div className="flex flex-wrap gap-1.5 rounded-xl bg-[#EFE6D8]/80 p-1">
             {USER_TABS.map((tab) => {
               const active = activeTab === tab.key;
               return (
@@ -706,11 +860,10 @@ const ManageUsersPage = () => {
                     setActiveTab(tab.key);
                     setPage(1);
                   }}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                    active
-                      ? 'bg-white text-slate-950 shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-950'
-                  }`}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${active
+                    ? 'bg-[#FFFDF9] text-[#3D1E10] shadow-2xs'
+                    : 'text-[#664939] hover:text-[#3D1E10]'
+                    }`}
                 >
                   {tab.label}
                 </button>
@@ -721,14 +874,14 @@ const ManageUsersPage = () => {
           {/* Search & Dropdown Filters */}
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="relative min-w-52 flex-1 sm:flex-initial">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#9A7B68]" />
               <input
                 type="search"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Search name, company, email..."
                 aria-label="Search users"
-                className="w-full rounded-lg border border-slate-200 bg-slate-50/70 py-1.5 pr-3 pl-9 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none sm:text-sm"
+                className="w-full rounded-lg border border-[#E5DACA] bg-[#FAF5EC] py-1.5 pr-3 pl-9 text-xs text-[#3D1E10] placeholder:text-[#9A7B68] focus:border-[#9E1B24] focus:bg-[#FFFDF9] focus:outline-none sm:text-sm"
               />
             </div>
 
@@ -739,7 +892,7 @@ const ManageUsersPage = () => {
                 setPage(1);
               }}
               aria-label="Filter by verification status"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none sm:text-sm"
+              className="rounded-lg border border-[#E5DACA] bg-[#FFFDF9] px-3 py-1.5 text-xs font-medium text-[#523324] focus:border-[#9E1B24] focus:outline-none sm:text-sm"
             >
               {VERIFICATION_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -755,7 +908,7 @@ const ManageUsersPage = () => {
                 setPage(1);
               }}
               aria-label="Sort users"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none sm:text-sm"
+              className="rounded-lg border border-[#E5DACA] bg-[#FFFDF9] px-3 py-1.5 text-xs font-medium text-[#523324] focus:border-[#9E1B24] focus:outline-none sm:text-sm"
             >
               {SORT_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -768,18 +921,23 @@ const ManageUsersPage = () => {
       </div>
 
       {/* Data Table / Mobile List */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+      <div className="overflow-hidden clay-card shadow-sm">
         {loading ? (
           <div className="space-y-3 p-5">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-14 animate-pulse rounded-xl bg-slate-100" />
+              <div
+                key={i}
+                className="h-14 animate-pulse rounded-xl bg-[#EFE6D8]"
+              />
             ))}
           </div>
         ) : users.length === 0 ? (
           <div className="p-12 text-center">
             <Users className="mx-auto h-10 w-10 text-slate-300" />
-            <h3 className="mt-3 text-sm font-bold text-slate-900">No users match these filters</h3>
-            <p className="mt-1 text-xs text-slate-500">
+            <h3 className="mt-3 text-sm font-bold text-[#3D1E10]">
+              No users match these filters
+            </h3>
+            <p className="mt-1 text-xs text-[#7D5E4C]">
               Try clearing your search or switching role tabs.
             </p>
           </div>
@@ -789,7 +947,7 @@ const ManageUsersPage = () => {
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                  <tr className="border-b-2 border-[#E2D4C0] bg-[#F3ECE0] text-[11px] font-extrabold tracking-wider text-[#523324] uppercase">
                     <th className="px-5 py-3">User</th>
                     <th className="px-4 py-3">Role</th>
                     <th className="px-4 py-3">Verification / Status</th>
@@ -798,103 +956,347 @@ const ManageUsersPage = () => {
                     <th className="px-5 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
+                <tbody className="divide-y divide-[#EFE6D8] text-sm">
                   {users.map((u) => {
                     const isSelf = currentUser?._id === u._id;
                     const displayName =
                       u.role === 'company' && u.companyName
                         ? u.companyName
-                        : `${u.firstName || ''} ${u.lastName || ''}`.trim() || 'User';
-                    const vMeta = VERIFICATION_BADGES[u.verificationStatus || 'unverified'];
+                        : `${u.firstName || ''} ${u.lastName || ''}`.trim() ||
+                        'User';
+                    const vMeta =
+                      VERIFICATION_BADGES[u.verificationStatus || 'unverified'];
+                    const isPlanOpen = adModalUser?._id === u._id;
+                    const isInspected = drawerUserId === u._id;
 
                     return (
-                      <tr
-                        key={u._id}
-                        className="group transition-colors hover:bg-slate-50/90"
-                      >
-                        <td className="px-5 py-3.5">
-                          <div className="flex items-center gap-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-700 ring-1 ring-blue-100">
-                              {getInitials(u.firstName, u.lastName)}
-                            </div>
-                            <div className="min-w-0">
-                              <button
-                                type="button"
-                                onClick={() => setDrawerUserId(u._id)}
-                                className="truncate text-left text-sm font-semibold text-slate-900 hover:text-blue-700"
+                      <Fragment key={u._id}>
+                        <tr
+                          onClick={() => setDrawerUserId(u._id)}
+                          className={`group cursor-pointer transition-colors ${
+                            isInspected
+                              ? 'border-l-4 border-l-[#9E1B24] bg-[#F9EDED]'
+                              : isPlanOpen
+                                ? 'bg-[#FAF5EC]'
+                                : 'hover:bg-[#FAF5EC]'
+                          }`}
+                        >
+                          <td className="px-5 py-3.5">
+                            <div className="flex items-center gap-3">
+                              <div
+                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold ${
+                                  u.role === 'admin'
+                                    ? 'clay-btn-espresso'
+                                    : u.role === 'company'
+                                      ? 'clay-btn-primary'
+                                      : 'clay-recessed text-[#3D1E10]'
+                                }`}
                               >
-                                {displayName}
-                              </button>
-                              <p className="truncate text-xs text-slate-500">{u.email}</p>
+                                {getInitials(u.firstName, u.lastName)}
+                              </div>
+                              <div className="min-w-0">
+                                <button
+                                  type="button"
+                                  onClick={() => setDrawerUserId(u._id)}
+                                  className="truncate text-left text-sm font-semibold text-[#3D1E10] hover:text-[#9E1B24]"
+                                >
+                                  {displayName}
+                                </button>
+                                <p className="truncate text-xs text-[#7D5E4C]">
+                                  {formatContact(u)}
+                                </p>
+                              </div>
                             </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <span
-                            className={`inline-flex items-center rounded-lg px-2.5 py-0.5 text-xs font-semibold ring-1 ${
-                              ROLE_BADGE_CLASSES[u.role] || 'bg-slate-100 text-slate-700 ring-slate-200'
-                            }`}
-                          >
-                            {ROLE_LABELS[u.role] || u.role}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <div className="flex flex-wrap items-center gap-1.5">
+                          </td>
+                          <td className="px-4 py-3.5 text-xs font-bold">
+                            <span
+                              className={
+                                ROLE_BADGE_CLASSES[u.role] || 'text-[#523324]'
+                              }
+                            >
+                              {ROLE_LABELS[u.role] || u.role}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-xs font-semibold">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {u.role === 'company' ? (
+                                <span
+                                  className={`inline-flex items-center gap-1 ${vMeta.cls}`}
+                                >
+                                  {u.verificationStatus === 'verified' ? (
+                                    <CheckCircle2 className="h-3.5 w-3.5" />
+                                  ) : u.verificationStatus === 'pending' ? (
+                                    <Clock className="h-3.5 w-3.5" />
+                                  ) : null}
+                                  {vMeta.label}
+                                </span>
+                              ) : (
+                                <span className="text-[#9A7B68]">—</span>
+                              )}
+                              {u.isActive === false && (
+                                <span className="font-bold text-[#9E1B24]">
+                                  · Suspended
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="tabular-nums px-4 py-3.5 text-xs font-medium text-[#664939]">
                             {u.role === 'company' ? (
-                              <span
-                                className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-semibold ring-1 ${vMeta.cls}`}
-                              >
-                                {u.verificationStatus === 'verified' ? (
-                                  <CheckCircle2 className="h-3 w-3" />
-                                ) : u.verificationStatus === 'pending' ? (
-                                  <Clock className="h-3 w-3" />
+                              <span className="inline-flex items-center gap-1.5">
+                                <Briefcase className="h-3.5 w-3.5 text-[#9A7B68]" />
+                                {u.jobCount ?? 0} jobs
+                                {u.canPostJobs ? (
+                                  <span className="font-semibold text-[#25643E]">
+                                    · {formatPlanSummary(u) || 'Ad Pass'}
+                                  </span>
                                 ) : null}
-                                {vMeta.label}
                               </span>
                             ) : (
-                              <span className="text-xs text-slate-400">—</span>
-                            )}
-                            {u.isActive === false && (
-                              <span className="rounded-lg bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 ring-1 ring-rose-200/70">
-                                Suspended
+                              <span className="inline-flex items-center gap-1.5">
+                                <FileText className="h-3.5 w-3.5 text-[#9A7B68]" />
+                                {u.applicationCount ?? 0} applied
                               </span>
                             )}
-                          </div>
-                        </td>
-                        <td className="tabular-nums px-4 py-3.5 text-xs font-medium text-slate-600">
-                          {u.role === 'company' ? (
-                            <span className="inline-flex items-center gap-1.5">
-                              <Briefcase className="h-3.5 w-3.5 text-slate-400" />
-                              {u.jobCount ?? 0} jobs
-                              {u.canPostJobs ? (
-                                <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-                                  Ad Pass
-                                </span>
-                              ) : null}
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1.5">
-                              <FileText className="h-3.5 w-3.5 text-slate-400" />
-                              {u.applicationCount ?? 0} applied
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3.5 text-xs text-slate-500">
-                          {formatDate(u.createdAt)}
-                        </td>
-                        <td className="px-5 py-3.5 text-right">
-                          <div className="flex items-center justify-end gap-1">
-                            <button
-                              type="button"
-                              onClick={() => setDrawerUserId(u._id)}
-                              className="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-950"
-                            >
-                              Inspect
-                            </button>
-                            <ActionsDropdown user={u} isSelf={isSelf} onAction={handleAction} />
+                          </td>
+                          <td className="px-4 py-3.5 text-xs text-[#7D5E4C]">
+                            {formatDate(u.createdAt)}
+                          </td>
+                          <td
+                            className="px-5 py-3.5 text-right"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div className="flex items-center justify-end gap-1.5">
+                              {u.role === 'company' && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    isPlanOpen
+                                      ? setAdModalUser(null)
+                                      : handleAction('adAccess', u)
+                                  }
+                                  className={
+                                    isPlanOpen
+                                      ? 'clay-btn-primary px-2.5 py-1 text-xs font-bold'
+                                      : 'clay-btn-cream px-2.5 py-1 text-xs font-bold text-[#9E1B24]'
+                                  }
+                                >
+                                  {isPlanOpen ? 'Close Plan' : 'Plan / Quota'}
+                                </button>
+                              )}
+                            <ActionsDropdown
+                              user={u}
+                              isSelf={isSelf}
+                              onAction={handleAction}
+                            />
                           </div>
                         </td>
                       </tr>
+                      {isPlanOpen && (
+                        <tr className="bg-[#FAF5EC]">
+                          <td colSpan={6} className="px-6 py-5">
+                            <form
+                              onSubmit={handleAdAccessUpdate}
+                              className="clay-recessed space-y-5 rounded-2xl p-6 sm:p-7"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                  <h3 className="text-base font-extrabold text-[#3D1E10]">
+                                    Employer Plan & Permissions — {displayName}
+                                  </h3>
+                                  <p className="mt-0.5 text-xs text-[#7D5E4C]">
+                                    Set duration, active job limit, and district coverage inline
+                                  </p>
+                                </div>
+                                <label className="flex cursor-pointer items-center gap-2.5 rounded-xl bg-[#FFFDF9] px-4 py-2.5 text-sm font-bold text-[#3D1E10]">
+                                  <input
+                                    type="checkbox"
+                                    checked={adCanPost}
+                                    onChange={(e) => setAdCanPost(e.target.checked)}
+                                    className="h-4.5 w-4.5 rounded text-[#9E1B24]"
+                                  />
+                                  Allow Job Posting
+                                </label>
+                              </div>
+
+                              {adCanPost && (
+                                <>
+                                  <div>
+                                    <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[#523324]">
+                                      Quick Plan Presets
+                                    </p>
+                                    <div className="flex flex-wrap gap-2">
+                                      {PLAN_PRESETS.map((preset) => (
+                                        <button
+                                          key={preset.key}
+                                          type="button"
+                                          onClick={() => {
+                                            setAdPlanType(preset.planType);
+                                            setAdDays(preset.days);
+                                            setAdMaxJobs(preset.maxJobs);
+                                            setAdMaxDistricts(preset.maxDistricts);
+                                            setAdAllOverTN(preset.allOverTN);
+                                            if (preset.allOverTN) setAdAllowedDistricts([]);
+                                          }}
+                                          className="rounded-xl bg-[#FFFDF9] px-3.5 py-2 text-xs font-bold text-[#523324] hover:bg-[#F9EDED] hover:text-[#9E1B24]"
+                                        >
+                                          {preset.label}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
+
+                                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                                    <div>
+                                      <label className="block text-xs font-bold text-[#523324]">
+                                        Duration (Days)
+                                      </label>
+                                      <input
+                                        type="number"
+                                        min="1"
+                                        max="3650"
+                                        value={adDays}
+                                        onChange={(e) => setAdDays(e.target.value)}
+                                        className="mt-1.5 w-full rounded-xl bg-[#FFFDF9] px-3.5 py-2.5 text-sm font-semibold text-[#3D1E10] outline-none"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-xs font-bold text-[#523324]">
+                                        Max Active Jobs
+                                      </label>
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        max="500"
+                                        placeholder="Unlimited"
+                                        value={adMaxJobs}
+                                        onChange={(e) => {
+                                          setAdMaxJobs(e.target.value);
+                                          setAdPlanType('custom');
+                                        }}
+                                        className="mt-1.5 w-full rounded-xl bg-[#FFFDF9] px-3.5 py-2.5 text-sm font-semibold text-[#3D1E10] outline-none"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-xs font-bold text-[#523324]">
+                                        Max Districts
+                                      </label>
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        max="39"
+                                        disabled={adAllOverTN}
+                                        placeholder={adAllOverTN ? 'All 39' : 'Unlimited'}
+                                        value={adAllOverTN ? '39' : adMaxDistricts}
+                                        onChange={(e) => {
+                                          setAdMaxDistricts(e.target.value);
+                                          setAdPlanType('custom');
+                                        }}
+                                        className="mt-1.5 w-full rounded-xl bg-[#FFFDF9] px-3.5 py-2.5 text-sm font-semibold text-[#3D1E10] outline-none disabled:opacity-60"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-xs font-bold text-[#523324]">
+                                        Payment / Reference Note
+                                      </label>
+                                      <input
+                                        type="text"
+                                        value={adNote}
+                                        onChange={(e) => setAdNote(e.target.value)}
+                                        placeholder="UPI Ref #99214 • 30d"
+                                        className="mt-1.5 w-full rounded-xl bg-[#FFFDF9] px-3.5 py-2.5 text-sm text-[#3D1E10] outline-none"
+                                      />
+                                    </div>
+                                  </div>
+
+                                  <div className="flex flex-wrap items-center gap-3">
+                                    <label className="flex cursor-pointer items-center gap-2.5 rounded-xl bg-[#FFFDF9] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#3D1E10]">
+                                      <input
+                                        type="checkbox"
+                                        checked={adAllOverTN}
+                                        onChange={(e) => {
+                                          setAdAllOverTN(e.target.checked);
+                                          setAdPlanType(e.target.checked ? 'all-tn' : 'custom');
+                                        }}
+                                        className="h-4.5 w-4.5 rounded text-[#9E1B24]"
+                                      />
+                                      All Over Tamil Nadu (38 Districts + Puducherry)
+                                    </label>
+                                    <label className="flex cursor-pointer items-center gap-2.5 rounded-xl bg-[#FFFDF9] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#3D1E10]">
+                                      <input
+                                        type="checkbox"
+                                        checked={adCanUrgentJobs}
+                                        onChange={(e) => setAdCanUrgentJobs(e.target.checked)}
+                                        className="h-4.5 w-4.5 rounded text-[#9E1B24]"
+                                      />
+                                      Can mark Urgent
+                                    </label>
+                                    <label className="flex cursor-pointer items-center gap-2.5 rounded-xl bg-[#FFFDF9] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#3D1E10]">
+                                      <input
+                                        type="checkbox"
+                                        checked={adCanFeatureJobs}
+                                        onChange={(e) => setAdCanFeatureJobs(e.target.checked)}
+                                        className="h-4.5 w-4.5 rounded text-[#9E1B24]"
+                                      />
+                                      Can Feature jobs
+                                    </label>
+                                  </div>
+
+                                  {!adAllOverTN && (
+                                    <div>
+                                      <p className="mb-2 text-xs font-bold text-[#523324]">
+                                        Lock to Specific Districts (optional — leave empty for any {adMaxDistricts || 'unlimited'} district(s))
+                                      </p>
+                                      <div className="flex max-h-48 flex-wrap gap-2 overflow-y-auto rounded-xl bg-[#FFFDF9] p-3">
+                                        {TN_ALL_DISTRICTS.map((dist) => {
+                                          const selected = adAllowedDistricts.includes(dist);
+                                          return (
+                                            <button
+                                              key={dist}
+                                              type="button"
+                                              onClick={() =>
+                                                setAdAllowedDistricts((prev) =>
+                                                  selected
+                                                    ? prev.filter((d) => d !== dist)
+                                                    : [...prev, dist],
+                                                )
+                                              }
+                                              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                                                selected
+                                                  ? 'bg-[#9E1B24] text-[#FFFDF9]'
+                                                  : 'bg-[#EFE6D8] text-[#523324] hover:bg-[#E5DACA]'
+                                                  }`}
+                                              >
+                                                {dist}
+                                              </button>
+                                            );
+                                          })}
+                                        </div>
+                                      </div>
+                                    )}
+                                  </>
+                                )}
+
+                              <div className="flex justify-end gap-3 pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setAdModalUser(null)}
+                                  className="clay-btn-cream px-5 py-2.5 text-sm font-bold"
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="submit"
+                                  disabled={actionLoading}
+                                  className="clay-btn-primary px-6 py-2.5 text-sm font-bold disabled:opacity-50"
+                                >
+                                  Save Permissions
+                                </button>
+                              </div>
+                            </form>
+                          </td>
+                        </tr>
+                      )}
+                      </Fragment>
                     );
                   })}
                 </tbody>
@@ -902,13 +1304,14 @@ const ManageUsersPage = () => {
             </div>
 
             {/* Mobile stacked cards */}
-            <div className="divide-y divide-slate-100 md:hidden">
+            <div className="divide-y divide-[#EFE6D8] md:hidden">
               {users.map((u) => {
                 const isSelf = currentUser?._id === u._id;
                 const displayName =
                   u.role === 'company' && u.companyName
                     ? u.companyName
-                    : `${u.firstName || ''} ${u.lastName || ''}`.trim() || 'User';
+                    : `${u.firstName || ''} ${u.lastName || ''}`.trim() ||
+                    'User';
                 return (
                   <div key={u._id} className="space-y-2.5 p-4">
                     <div className="flex items-start justify-between gap-2">
@@ -917,28 +1320,116 @@ const ManageUsersPage = () => {
                         onClick={() => setDrawerUserId(u._id)}
                         className="flex min-w-0 items-center gap-3 text-left"
                       >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-700">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F4E3E4] text-xs font-bold text-[#9E1B24]">
                           {getInitials(u.firstName, u.lastName)}
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-slate-900">{displayName}</p>
-                          <p className="truncate text-xs text-slate-500">{u.email}</p>
+                          <p className="truncate text-sm font-bold text-[#3D1E10]">
+                            {displayName}
+                          </p>
+                          <p className="truncate text-xs text-[#7D5E4C]">
+                            {formatContact(u)}
+                          </p>
                         </div>
                       </button>
-                      <ActionsDropdown user={u} isSelf={isSelf} onAction={handleAction} />
+                      <div className="flex items-center gap-1.5">
+                        {u.role === 'company' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              adModalUser?._id === u._id
+                                ? setAdModalUser(null)
+                                : handleAction('adAccess', u)
+                            }
+                            className="clay-btn-cream px-2.5 py-1 text-xs font-bold text-[#9E1B24]"
+                          >
+                            {adModalUser?._id === u._id ? 'Close' : 'Plan'}
+                          </button>
+                        )}
+                        <ActionsDropdown
+                          user={u}
+                          isSelf={isSelf}
+                          onAction={handleAction}
+                        />
+                      </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span
-                        className={`rounded-lg px-2 py-0.5 font-semibold ring-1 ${
-                          ROLE_BADGE_CLASSES[u.role] || 'bg-slate-100 text-slate-700 ring-slate-200'
-                        }`}
+                        className={`font-bold ${ROLE_BADGE_CLASSES[u.role] || 'text-[#523324]'
+                          }`}
                       >
                         {ROLE_LABELS[u.role] || u.role}
                       </span>
-                      <span className="text-slate-500">
+                      <span className="text-[#7D5E4C]">
                         Joined {formatDate(u.createdAt)}
                       </span>
                     </div>
+                    {adModalUser?._id === u._id && (
+                      <form
+                        onSubmit={handleAdAccessUpdate}
+                        className="clay-recessed space-y-3 rounded-xl p-3.5"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-[#3D1E10]">
+                            Plan & Quota
+                          </span>
+                          <label className="flex items-center gap-1.5 text-xs font-semibold text-[#3D1E10]">
+                            <input
+                              type="checkbox"
+                              checked={adCanPost}
+                              onChange={(e) => setAdCanPost(e.target.checked)}
+                              className="h-4 w-4 rounded text-[#9E1B24]"
+                            />
+                            Allow Posting
+                          </label>
+                        </div>
+                        {adCanPost && (
+                          <div className="grid grid-cols-3 gap-2">
+                            <input
+                              type="number"
+                              min="1"
+                              placeholder="Days"
+                              value={adDays}
+                              onChange={(e) => setAdDays(e.target.value)}
+                              className="rounded-lg bg-[#FFFDF9] px-2.5 py-1.5 text-xs font-semibold text-[#3D1E10] outline-none"
+                            />
+                            <input
+                              type="number"
+                              min="0"
+                              placeholder="Jobs"
+                              value={adMaxJobs}
+                              onChange={(e) => setAdMaxJobs(e.target.value)}
+                              className="rounded-lg bg-[#FFFDF9] px-2.5 py-1.5 text-xs font-semibold text-[#3D1E10] outline-none"
+                            />
+                            <input
+                              type="number"
+                              min="0"
+                              disabled={adAllOverTN}
+                              placeholder="Districts"
+                              value={adAllOverTN ? '39' : adMaxDistricts}
+                              onChange={(e) => setAdMaxDistricts(e.target.value)}
+                              className="rounded-lg bg-[#FFFDF9] px-2.5 py-1.5 text-xs font-semibold text-[#3D1E10] outline-none disabled:opacity-60"
+                            />
+                          </div>
+                        )}
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setAdModalUser(null)}
+                            className="clay-btn-cream px-3 py-1.5 text-xs font-bold"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={actionLoading}
+                            className="clay-btn-primary px-3 py-1.5 text-xs font-bold"
+                          >
+                            Save
+                          </button>
+                        </div>
+                      </form>
+                    )}
                   </div>
                 );
               })}
@@ -967,10 +1458,12 @@ const ManageUsersPage = () => {
 
       {/* Change Role Modal */}
       {roleModalUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-2xs">
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-            <h3 className="text-base font-bold text-slate-950">Change User Role</h3>
-            <p className="mt-1 text-xs text-slate-500">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#EFE6D8] p-4">
+          <div className="w-full max-w-sm clay-card p-6">
+            <h3 className="text-base font-bold text-[#3D1E10]">
+              Change User Role
+            </h3>
+            <p className="mt-1 text-xs text-[#7D5E4C]">
               Assign a new role for {roleModalUser.email}
             </p>
             <form onSubmit={handleRoleUpdate} className="mt-4 space-y-4">
@@ -978,11 +1471,10 @@ const ManageUsersPage = () => {
                 {['candidate', 'company', 'admin'].map((r) => (
                   <label
                     key={r}
-                    className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 text-sm font-medium ${
-                      selectedRole === r
-                        ? 'border-blue-500 bg-blue-50/70 text-blue-800'
-                        : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-                    }`}
+                    className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 text-sm font-medium ${selectedRole === r
+                      ? 'border-[#9E1B24] bg-[#F4E3E4] text-[#7A131A]'
+                      : 'border-[#E5DACA] text-[#523324] hover:bg-[#FAF5EC]'
+                      }`}
                   >
                     <span>{ROLE_LABELS[r]}</span>
                     <input
@@ -991,7 +1483,7 @@ const ManageUsersPage = () => {
                       value={r}
                       checked={selectedRole === r}
                       onChange={(e) => setSelectedRole(e.target.value)}
-                      className="text-blue-600"
+                      className="text-[#9E1B24]"
                     />
                   </label>
                 ))}
@@ -1000,14 +1492,14 @@ const ManageUsersPage = () => {
                 <button
                   type="button"
                   onClick={() => setRoleModalUser(null)}
-                  className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  className="clay-btn-cream px-3.5 py-2 text-xs font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                  className="clay-btn-primary px-4 py-2 text-xs font-bold disabled:opacity-50"
                 >
                   Save Role
                 </button>
@@ -1017,89 +1509,19 @@ const ManageUsersPage = () => {
         </div>
       )}
 
-      {/* Manage Ad Access Modal */}
-      {adModalUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-2xs">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-            <h3 className="text-base font-bold text-slate-950">Manage Employer Ad Access</h3>
-            <p className="mt-1 text-xs text-slate-500">
-              {adModalUser.companyName || adModalUser.email}
-            </p>
-            <form onSubmit={handleAdAccessUpdate} className="mt-4 space-y-4">
-              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 p-3.5">
-                <div>
-                  <p className="text-sm font-semibold text-slate-900">Allow Job Posting</p>
-                  <p className="text-xs text-slate-500">Grant active subscription / ad clearance</p>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={adCanPost}
-                  onChange={(e) => setAdCanPost(e.target.checked)}
-                  className="h-4 w-4 rounded text-blue-600"
-                />
-              </label>
-
-              {adCanPost && (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700">
-                    Duration (Days)
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="3650"
-                    value={adDays}
-                    onChange={(e) => setAdDays(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700">
-                  Payment / Reference Note
-                </label>
-                <input
-                  type="text"
-                  value={adNote}
-                  onChange={(e) => setAdNote(e.target.value)}
-                  placeholder="e.g. UPI Ref #99214 • 30d plan"
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setAdModalUser(null)}
-                  className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={actionLoading}
-                  className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-                >
-                  Save Access
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
       {/* Delete Confirmation Modal */}
       {confirmModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-2xs">
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#EFE6D8] p-4">
+          <div className="w-full max-w-sm clay-card p-6">
             <div className="flex items-start gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
                 <AlertTriangle className="h-5 w-5" />
               </span>
               <div>
-                <h3 className="text-base font-bold text-slate-950">{confirmModal.title}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                <h3 className="text-base font-bold text-[#3D1E10]">
+                  {confirmModal.title}
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-[#664939]">
                   {confirmModal.message}
                 </p>
               </div>
@@ -1108,7 +1530,7 @@ const ManageUsersPage = () => {
               <button
                 type="button"
                 onClick={() => setConfirmModal(null)}
-                className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="clay-btn-cream px-3.5 py-2 text-xs font-bold"
               >
                 Cancel
               </button>
@@ -1116,7 +1538,7 @@ const ManageUsersPage = () => {
                 type="button"
                 onClick={executeDelete}
                 disabled={actionLoading}
-                className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                className="clay-btn-primary px-4 py-2 text-xs font-bold disabled:opacity-50"
               >
                 Delete User
               </button>

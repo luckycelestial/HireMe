@@ -26,6 +26,33 @@ export const updateAdAccessValidator = [
   body('durationDays')
     .optional({ nullable: true })
     .isInt({ min: 1, max: 3650 }).withMessage('durationDays must be between 1 and 3650'),
+  body('planType')
+    .optional({ nullable: true })
+    .isIn(['none', 'district', 'all-tn', 'custom']).withMessage('Invalid planType'),
+  body('maxJobs')
+    .optional({ nullable: true })
+    .isInt({ min: 0, max: 500 }).withMessage('maxJobs must be between 0 and 500'),
+  body('maxDistricts')
+    .optional({ nullable: true })
+    .isInt({ min: 0, max: 39 }).withMessage('maxDistricts must be between 0 and 39'),
+  body('allOverTN')
+    .optional()
+    .isBoolean().withMessage('allOverTN must be a boolean'),
+  body('allowedDistricts')
+    .optional()
+    .isArray({ max: 39 }).withMessage('allowedDistricts must be an array of at most 39 districts'),
+  body('allowedDistricts.*')
+    .optional()
+    .isString().trim().isLength({ min: 1, max: 80 }),
+  body('canFeatureJobs')
+    .optional()
+    .isBoolean().withMessage('canFeatureJobs must be a boolean'),
+  body('canUrgentJobs')
+    .optional()
+    .isBoolean().withMessage('canUrgentJobs must be a boolean'),
+  body('adPaymentNote')
+    .optional({ nullable: true })
+    .isString().trim().isLength({ max: 300 }).withMessage('Payment note cannot exceed 300 characters'),
 ];
 
 export const adminQueryValidator = [

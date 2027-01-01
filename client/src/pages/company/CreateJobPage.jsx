@@ -153,7 +153,35 @@ const CreateJobPage = () => {
           </div>
         </div>
       ) : (
-        <JobForm mode="create" onSubmit={handleCreate} isLoading={isLoading} />
+        <>
+          {user?.adPermissions && user.adPermissions.planType !== 'none' && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs text-emerald-900">
+              <div className="flex flex-wrap items-center gap-2 font-semibold">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                <span>
+                  Active Plan:{' '}
+                  {user.adPermissions.maxJobs != null
+                    ? `${user.adPermissions.maxJobs} active job(s)`
+                    : 'Unlimited jobs'}
+                  {' · '}
+                  {user.adPermissions.allOverTN
+                    ? 'All Over Tamil Nadu'
+                    : user.adPermissions.allowedDistricts?.length
+                      ? user.adPermissions.allowedDistricts.join(', ')
+                      : user.adPermissions.maxDistricts != null
+                        ? `${user.adPermissions.maxDistricts} district(s)`
+                        : 'Unlimited districts'}
+                </span>
+              </div>
+              {user.adAccessExpiresAt && (
+                <span className="font-medium text-emerald-700">
+                  Valid until {new Date(user.adAccessExpiresAt).toLocaleDateString('en-IN')}
+                </span>
+              )}
+            </div>
+          )}
+          <JobForm mode="create" onSubmit={handleCreate} isLoading={isLoading} />
+        </>
       )}
     </div>
   );

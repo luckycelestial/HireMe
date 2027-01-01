@@ -204,6 +204,64 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    adPaymentNote: {
+      type: String,
+      trim: true,
+      maxlength: [300, 'Payment note cannot exceed 300 characters'],
+    },
+    adPermissions: {
+      planType: {
+        type: String,
+        enum: ['none', 'district', 'all-tn', 'custom'],
+        default: 'none',
+      },
+      durationDays: {
+        type: Number,
+        min: 1,
+        max: 3650,
+        default: null,
+      },
+      maxJobs: {
+        type: Number,
+        min: 0,
+        max: 500,
+        default: null,
+      },
+      maxDistricts: {
+        type: Number,
+        min: 0,
+        max: 39,
+        default: null,
+      },
+      allOverTN: {
+        type: Boolean,
+        default: false,
+      },
+      allowedDistricts: [
+        {
+          type: String,
+          trim: true,
+          maxlength: 80,
+        },
+      ],
+      canFeatureJobs: {
+        type: Boolean,
+        default: false,
+      },
+      canUrgentJobs: {
+        type: Boolean,
+        default: true,
+      },
+      grantedAt: {
+        type: Date,
+        default: null,
+      },
+      grantedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        default: null,
+      },
+    },
     verificationStatus: {
       type: String,
       enum: ['unverified', 'pending', 'verified', 'rejected'],

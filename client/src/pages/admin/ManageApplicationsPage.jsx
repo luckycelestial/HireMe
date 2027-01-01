@@ -29,11 +29,11 @@ const STATUS_FILTERS = [
 ];
 
 const STATUS_STYLES = {
-  pending: 'bg-amber-50 text-amber-800 ring-amber-200/80',
-  reviewed: 'bg-teal-50 text-teal-800 ring-teal-200/80',
-  shortlisted: 'bg-blue-50 text-blue-800 ring-blue-200/80',
-  hired: 'bg-emerald-50 text-emerald-700 ring-emerald-200/80',
-  rejected: 'bg-rose-50 text-rose-700 ring-rose-200/80',
+  pending: 'text-[#8A5A19]',
+  reviewed: 'text-[#523324]',
+  shortlisted: 'text-[#9E1B24]',
+  hired: 'text-[#25643E]',
+  rejected: 'text-[#9E1B24]',
 };
 
 const ApplicationDetailDrawer = ({ application, onClose }) => {
@@ -61,15 +61,16 @@ const ApplicationDetailDrawer = ({ application, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/35 backdrop-blur-2xs">
-      <div className="flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <h3 className="text-base font-bold text-slate-950">Application Details</h3>
+    <div className="pointer-events-none fixed inset-0 z-50 flex justify-end">
+      <div className="pointer-events-auto flex-1" onClick={onClose} />
+      <div className="clay-card pointer-events-auto flex h-full w-full max-w-lg flex-col rounded-none rounded-l-3xl shadow-[-12px_0_32px_-8px_rgba(61,30,16,0.18)]">
+        <div className="flex items-center justify-between border-b border-[#EFE6D8] px-6 py-4">
+          <h3 className="text-base font-bold text-[#3D1E10]">Application Details</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-lg p-1.5 text-[#9A7B68] transition-colors hover:bg-[#EFE6D8] hover:text-[#523324]"
           >
             <X className="h-4.5 w-4.5" />
           </button>
@@ -78,90 +79,90 @@ const ApplicationDetailDrawer = ({ application, onClose }) => {
         <div className="flex-1 space-y-5 overflow-y-auto p-6">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal-50 text-sm font-bold text-teal-700 ring-1 ring-teal-200/70">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-sm font-bold text-teal-700 ring-1 ring-teal-200/70">
                 {getInitials(candidate.firstName, candidate.lastName)}
               </div>
               <div className="min-w-0">
-                <h4 className="truncate text-base font-bold text-slate-950">{candidateName}</h4>
-                <p className="truncate text-xs text-slate-500">{candidate.email || '—'}</p>
+                <h4 className="truncate text-base font-bold text-[#3D1E10]">{candidateName}</h4>
+                <p className="truncate text-xs text-[#7D5E4C]">{candidate.email || '—'}</p>
               </div>
             </div>
             <span
               className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold capitalize ring-1 ${
-                STATUS_STYLES[application.status] || 'bg-slate-100 text-slate-700 ring-slate-200'
+                STATUS_STYLES[application.status] || 'bg-[#EFE6D8] text-[#523324] ring-[#E5DACA]'
               }`}
             >
               {application.status}
             </span>
           </div>
 
-          <div className="divide-y divide-slate-100 rounded-xl border border-slate-200/80 bg-slate-50/50 text-xs text-slate-700">
+          <div className="divide-y divide-[#EFE6D8] rounded-xl border border-[#E5DACA] bg-[#FAF5EC]/50 text-xs text-[#523324]">
             <div className="flex items-center gap-2.5 px-4 py-3">
-              <Briefcase className="h-4 w-4 text-slate-400" />
+              <Briefcase className="h-4 w-4 text-[#9A7B68]" />
               <div className="min-w-0">
-                <p className="text-[11px] font-medium text-slate-400">Applied Position</p>
-                <p className="truncate font-semibold text-slate-900">
+                <p className="text-[11px] font-medium text-[#9A7B68]">Applied Position</p>
+                <p className="truncate font-semibold text-[#3D1E10]">
                   {application.job?.title || 'Job unavailable'}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-2.5 px-4 py-3">
-              <Building2 className="h-4 w-4 text-slate-400" />
+              <Building2 className="h-4 w-4 text-[#9A7B68]" />
               <div className="min-w-0">
-                <p className="text-[11px] font-medium text-slate-400">Employer</p>
-                <p className="truncate font-semibold text-slate-900">{companyName}</p>
+                <p className="text-[11px] font-medium text-[#9A7B68]">Employer</p>
+                <p className="truncate font-semibold text-[#3D1E10]">{companyName}</p>
               </div>
             </div>
             {candidate.phone && (
               <div className="flex items-center gap-2.5 px-4 py-3">
-                <Phone className="h-4 w-4 text-slate-400" />
+                <Phone className="h-4 w-4 text-[#9A7B68]" />
                 <span className="tabular-nums font-medium">{candidate.phone}</span>
               </div>
             )}
             {candidate.email && (
               <div className="flex items-center gap-2.5 px-4 py-3">
-                <Mail className="h-4 w-4 text-slate-400" />
+                <Mail className="h-4 w-4 text-[#9A7B68]" />
                 <span className="truncate">{candidate.email}</span>
               </div>
             )}
             <div className="flex items-center gap-2.5 px-4 py-3">
-              <Calendar className="h-4 w-4 text-slate-400" />
+              <Calendar className="h-4 w-4 text-[#9A7B68]" />
               <span>Applied {formatDate(application.createdAt)}</span>
             </div>
           </div>
 
           {application.employerNotes && (
             <div>
-              <h5 className="text-xs font-bold tracking-wider text-slate-400 uppercase">
+              <h5 className="text-xs font-bold tracking-wider text-[#9A7B68] uppercase">
                 Employer Note
               </h5>
-              <p className="mt-1.5 rounded-xl border border-blue-100 bg-blue-50/50 p-4 text-sm text-slate-700">
+              <p className="mt-1.5 rounded-xl border border-[#E8C5C7] bg-[#FAF5EC] p-4 text-sm text-[#523324]">
                 {application.employerNotes}
               </p>
             </div>
           )}
         </div>
 
-        <div className="flex flex-wrap gap-2 border-t border-slate-100 bg-slate-50/70 px-6 py-4">
+        <div className="flex flex-wrap gap-2 border-t border-[#EFE6D8] bg-[#FAF5EC] px-6 py-4">
           {resumeRef ? (
             <button
               type="button"
               onClick={handleOpenCv}
               disabled={openingCv}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 clay-btn-primary px-4 py-2.5 text-xs font-bold disabled:opacity-50"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               {openingCv ? 'Opening CV...' : 'View Attached Resume'}
             </button>
           ) : (
-            <span className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-center text-xs font-medium text-slate-400">
+            <span className="flex-1 rounded-xl border border-[#E5DACA] bg-[#FFFDF9] px-4 py-2.5 text-center text-xs font-medium text-[#9A7B68]">
               No resume attached (direct local apply)
             </span>
           )}
           {application.job?._id && (
             <Link
               to={`/admin/jobs?search=${encodeURIComponent(application.job.title || '')}`}
-              className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center justify-center rounded-xl border border-[#E5DACA] bg-[#FFFDF9] px-4 py-2.5 text-xs font-semibold text-[#523324] hover:bg-[#FAF5EC]"
             >
               View Job
             </Link>
@@ -241,10 +242,10 @@ const ManageApplicationsPage = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
+          <h1 className="text-xl font-bold tracking-tight text-[#3D1E10] sm:text-2xl">
             Applications Overview
           </h1>
-          <p className="mt-0.5 text-sm text-slate-500">
+          <p className="mt-0.5 text-sm text-[#7D5E4C]">
             Real-time visibility into candidate submissions across all Tamil Nadu employers.
           </p>
         </div>
@@ -252,17 +253,17 @@ const ManageApplicationsPage = () => {
         <button
           type="button"
           onClick={fetchApplications}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 clay-btn-cream px-3.5 py-2 text-xs font-bold"
         >
-          <RefreshCw className="h-3.5 w-3.5 text-slate-500" />
+          <RefreshCw className="h-3.5 w-3.5 text-[#7D5E4C]" />
           Refresh
         </button>
       </div>
 
       {/* Filters */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+      <div className="clay-card p-4 shadow-sm">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap gap-1.5 rounded-xl bg-slate-100/80 p-1">
+          <div className="flex flex-wrap gap-1.5 rounded-xl bg-[#EFE6D8]/80 p-1">
             {STATUS_FILTERS.map((f) => (
               <button
                 key={f.value || 'all'}
@@ -270,8 +271,8 @@ const ManageApplicationsPage = () => {
                 onClick={() => handleStatusChange(f.value)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                   statusFilter === f.value
-                    ? 'bg-white text-slate-950 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-950'
+                    ? 'bg-[#FFFDF9] text-[#3D1E10] shadow-2xs'
+                    : 'text-[#664939] hover:text-[#3D1E10]'
                 }`}
               >
                 {f.label}
@@ -280,34 +281,34 @@ const ManageApplicationsPage = () => {
           </div>
 
           <div className="relative min-w-60">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#9A7B68]" />
             <input
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search candidate, job, or company..."
               aria-label="Search applications"
-              className="w-full rounded-lg border border-slate-200 bg-slate-50/70 py-1.5 pr-3 pl-9 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none sm:text-sm"
+              className="w-full rounded-lg border border-[#E5DACA] bg-[#FAF5EC] py-1.5 pr-3 pl-9 text-xs text-[#3D1E10] placeholder:text-[#9A7B68] focus:border-[#9E1B24] focus:bg-[#FFFDF9] focus:outline-none sm:text-sm"
             />
           </div>
         </div>
       </div>
 
       {/* Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+      <div className="overflow-hidden clay-card shadow-sm">
         {loading ? (
           <div className="space-y-3 p-5">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-14 animate-pulse rounded-xl bg-slate-100" />
+              <div key={i} className="h-14 animate-pulse rounded-xl bg-[#EFE6D8]" />
             ))}
           </div>
         ) : applications.length === 0 ? (
           <div className="p-12 text-center">
             <FileText className="mx-auto h-10 w-10 text-slate-300" />
-            <h3 className="mt-3 text-sm font-bold text-slate-900">
+            <h3 className="mt-3 text-sm font-bold text-[#3D1E10]">
               No applications match these filters
             </h3>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-[#7D5E4C]">
               Try selecting &ldquo;All Stages&rdquo; or clearing your search input.
             </p>
           </div>
@@ -316,7 +317,7 @@ const ManageApplicationsPage = () => {
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                  <tr className="border-b border-[#EFE6D8] bg-[#FAF5EC] text-[11px] font-bold tracking-wider text-[#7D5E4C] uppercase">
                     <th className="px-5 py-3">Candidate</th>
                     <th className="px-4 py-3">Applied Job</th>
                     <th className="px-4 py-3">Company</th>
@@ -325,7 +326,7 @@ const ManageApplicationsPage = () => {
                     <th className="px-5 py-3 text-right">Quick View</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
+                <tbody className="divide-y divide-[#EFE6D8] text-sm">
                   {applications.map((app) => {
                     const candidate = app.candidate || {};
                     const name =
@@ -333,41 +334,40 @@ const ManageApplicationsPage = () => {
                       'Candidate';
 
                     return (
-                      <tr key={app._id} className="group transition-colors hover:bg-slate-50/90">
+                      <tr key={app._id} className="group transition-colors hover:bg-[#FAF5EC]/90">
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-50 text-xs font-bold text-teal-700 ring-1 ring-teal-100">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-xs font-bold text-teal-700 ring-1 ring-teal-100">
                               {getInitials(candidate.firstName, candidate.lastName)}
                             </div>
                             <div className="min-w-0">
-                              <p className="truncate font-semibold text-slate-900">{name}</p>
-                              <p className="truncate text-xs text-slate-500">
+                              <p className="truncate font-semibold text-[#3D1E10]">{name}</p>
+                              <p className="truncate text-xs text-[#7D5E4C]">
                                 {candidate.email || candidate.phone || '—'}
                               </p>
                             </div>
                           </div>
                         </td>
 
-                        <td className="px-4 py-3.5 font-medium text-slate-800">
+                        <td className="px-4 py-3.5 font-medium text-[#3D1E10]">
                           <span className="line-clamp-1">
                             {app.job?.title || 'Job unavailable'}
                           </span>
                         </td>
 
-                        <td className="px-4 py-3.5 text-xs font-medium text-slate-600">
+                        <td className="px-4 py-3.5 text-xs font-medium text-[#664939]">
                           {app.company?.companyName || app.job?.company?.companyName || 'Employer'}
                         </td>
 
-                        <td className="px-4 py-3.5 text-xs text-slate-500">
+                        <td className="px-4 py-3.5 text-xs text-[#7D5E4C]">
                           {formatDate(app.createdAt)}
                         </td>
 
-                        <td className="px-4 py-3.5">
+                        <td className="px-4 py-3.5 text-xs font-bold capitalize">
                           <span
-                            className={`inline-flex items-center rounded-lg px-2.5 py-0.5 text-xs font-semibold capitalize ring-1 ${
-                              STATUS_STYLES[app.status] ||
-                              'bg-slate-100 text-slate-700 ring-slate-200'
-                            }`}
+                            className={
+                              STATUS_STYLES[app.status] || 'text-[#523324]'
+                            }
                           >
                             {app.status}
                           </span>
@@ -377,7 +377,7 @@ const ManageApplicationsPage = () => {
                           <button
                             type="button"
                             onClick={() => setSelectedApp(app)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5DACA] bg-[#FFFDF9] px-2.5 py-1 text-xs font-semibold text-[#523324] hover:border-[#D9A7AA] hover:bg-[#F9EDED] hover:text-[#9E1B24]"
                           >
                             <Eye className="h-3.5 w-3.5" />
                             Inspect
@@ -391,7 +391,7 @@ const ManageApplicationsPage = () => {
             </div>
 
             {/* Mobile Cards */}
-            <div className="divide-y divide-slate-100 md:hidden">
+            <div className="divide-y divide-[#EFE6D8] md:hidden">
               {applications.map((app) => {
                 const candidate = app.candidate || {};
                 const name =
@@ -400,17 +400,17 @@ const ManageApplicationsPage = () => {
                   <div key={app._id} className="space-y-2.5 p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="text-sm font-bold text-slate-900">{name}</p>
-                        <p className="text-xs font-medium text-slate-700">
+                        <p className="text-sm font-bold text-[#3D1E10]">{name}</p>
+                        <p className="text-xs font-medium text-[#523324]">
                           {app.job?.title || 'Job unavailable'}
                         </p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-[#7D5E4C]">
                           {app.company?.companyName || app.job?.company?.companyName || 'Employer'} • {formatDate(app.createdAt)}
                         </p>
                       </div>
                       <span
-                        className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold capitalize ring-1 ${
-                          STATUS_STYLES[app.status] || 'bg-slate-100 text-slate-700 ring-slate-200'
+                        className={`text-xs font-bold capitalize ${
+                          STATUS_STYLES[app.status] || 'text-[#523324]'
                         }`}
                       >
                         {app.status}
@@ -419,7 +419,7 @@ const ManageApplicationsPage = () => {
                     <button
                       type="button"
                       onClick={() => setSelectedApp(app)}
-                      className="w-full rounded-lg border border-slate-200 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      className="w-full rounded-lg border border-[#E5DACA] py-1.5 text-xs font-semibold text-[#523324] hover:bg-[#FAF5EC]"
                     >
                       Inspect Application
                     </button>

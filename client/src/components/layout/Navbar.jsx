@@ -339,16 +339,6 @@ const Navbar = () => {
 
           {/* Right controls */}
           <div className="flex items-center gap-2">
-            {isAdmin && hasSidebar && (
-              <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/80 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 md:inline-flex">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-                </span>
-                All systems operational
-              </span>
-            )}
-
             {isCompany && hasSidebar && (
               <Link
                 to="/company/jobs/create"

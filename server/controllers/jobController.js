@@ -44,7 +44,7 @@ const COMPANY_POPULATE_FIELDS =
   'companyName companyLogo companyLocation companyIndustry verificationStatus firstName lastName';
 
 const COMPANY_POPULATE_FULL =
-  'companyName companyLogo companyWebsite companyLocation companySize companyAbout companyIndustry companyFounded verificationStatus firstName lastName avatar';
+  'companyName companyLogo companyWebsite companyLocation companySize companyAbout companyIndustry companyFounded verificationStatus firstName lastName avatar adAccessExpiresAt';
 
 /**
  * Picks only allowed fields from the request body.
@@ -79,6 +79,55 @@ export const createJob = async (req, res, next) => {
     }
 
     const data = pickFields(req.body, JOB_WRITABLE_FIELDS);
+    const perms = req.user.adPermissions || {};
+
+    if (perms.maxJobs !== null && perms.maxJobs !== undefined) {
+      const activeJobsCount = await Job.countDocuments({
+        company: req.user._id,
+        isActive: true,
+      });
+      if (activeJobsCount >= perms.maxJobs) {
+        return sendError(
+          res,
+          403,
+          `Job posting limit reached: your current plan allows up to ${perms.maxJobs} active job(s).`
+        );
+      }
+    }
+
+    if (data.district && !perms.allOverTN) {
+      const norm = (val) => (normalizeDistrictName(val) || String(val || '').trim().toLowerCase());
+      const targetDistrict = norm(data.district);
+
+      if (Array.isArray(perms.allowedDistricts) && perms.allowedDistricts.length > 0) {
+        const allowedSet = new Set(perms.allowedDistricts.map(norm));
+        if (!allowedSet.has(targetDistrict)) {
+          return sendError(
+            res,
+            403,
+            `Your plan only allows posting in: ${perms.allowedDistricts.join(', ')}.`
+          );
+        }
+      } else if (perms.maxDistricts !== null && perms.maxDistricts !== undefined) {
+        const existingDistricts = await Job.distinct('district', {
+          company: req.user._id,
+          isActive: true,
+        });
+        const usedSet = new Set(existingDistricts.filter(Boolean).map(norm));
+        if (!usedSet.has(targetDistrict) && usedSet.size >= perms.maxDistricts) {
+          return sendError(
+            res,
+            403,
+            `District limit reached: your plan allows posting in up to ${perms.maxDistricts} district(s).`
+          );
+        }
+      }
+    }
+
+    if (data.isUrgent && perms.canUrgentJobs === false) {
+      return sendError(res, 403, 'Your current plan does not include Urgent job tagging.');
+    }
+
     data.company = req.user._id;
     // Trust-first rule: verified employers go live immediately; unverified wait for Admin approval
     data.approvalStatus = req.user.verificationStatus === 'verified' ? 'approved' : 'pending';
@@ -101,6 +150,13 @@ export const createJob = async (req, res, next) => {
 
     if (data.deadline && new Date(data.deadline) <= new Date()) {
       return sendError(res, 400, 'Deadline must be a future date.');
+    }
+
+    if (req.user.adAccessExpiresAt) {
+      const planExpiry = new Date(req.user.adAccessExpiresAt);
+      if (!data.deadline || new Date(data.deadline) > planExpiry) {
+        data.deadline = planExpiry;
+      }
     }
 
     const job = await Job.create(data);
@@ -377,9 +433,26 @@ export const getAllJobs = async (req, res, next) => {
       filter.isFeatured = true;
     }
 
+    // Hide expired jobs & jobs from employers whose timed plan has expired
+    const now = new Date();
+    andClauses.push({
+      $or: [
+        { deadline: null },
+        { deadline: { $exists: false } },
+        { deadline: { $gte: now } },
+      ],
+    });
+    const expiredCompanies = await User.find(
+      { role: 'company', adAccessExpiresAt: { $ne: null, $lt: now } },
+      '_id'
+    );
+    if (expiredCompanies.length > 0) {
+      andClauses.push({ company: { $nin: expiredCompanies.map((u) => u._id) } });
+    }
+
     // Has deadline (future deadline) filter
     if (req.query.hasDeadline === 'true') {
-      filter.deadline = { $gte: new Date() };
+      filter.deadline = { $gte: now };
     }
 
     // Posted within filter (24h, 7d, 30d)
@@ -600,7 +673,11 @@ export const getJobBySlug = async (req, res, next) => {
     const isAdmin = req.user && req.user.role === 'admin';
 
     const isUnapproved = job.approvalStatus && job.approvalStatus !== 'approved';
-    if ((!job.isActive || isUnapproved) && !isOwner && !isAdmin) {
+    const isJobExpired = job.deadline && new Date(job.deadline) < new Date();
+    const isPlanExpired =
+      job.company?.adAccessExpiresAt &&
+      new Date(job.company.adAccessExpiresAt) < new Date();
+    if ((!job.isActive || isUnapproved || isJobExpired || isPlanExpired) && !isOwner && !isAdmin) {
       return sendError(res, 404, 'Job not found.');
     }
 

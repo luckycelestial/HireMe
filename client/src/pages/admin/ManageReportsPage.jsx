@@ -193,10 +193,10 @@ const ManageReportsPage = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
+          <h1 className="text-xl font-bold tracking-tight text-[#3D1E10] sm:text-2xl">
             Moderation Queue
           </h1>
-          <p className="mt-0.5 text-sm text-slate-500">
+          <p className="mt-0.5 text-sm text-[#7D5E4C]">
             Action-first review for reported postings, business verifications, and job approvals.
           </p>
         </div>
@@ -204,15 +204,15 @@ const ManageReportsPage = () => {
         <button
           type="button"
           onClick={loadAllQueues}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 clay-btn-cream px-3.5 py-2 text-xs font-bold"
         >
-          <RefreshCw className="h-3.5 w-3.5 text-slate-500" />
+          <RefreshCw className="h-3.5 w-3.5 text-[#7D5E4C]" />
           Refresh Queue
         </button>
       </div>
 
       {/* Tabs with Live Counts */}
-      <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-sm">
+      <div className="flex flex-wrap gap-2 clay-card p-2 shadow-sm">
         {QUEUE_TABS.map(({ key, label, icon: Icon }) => {
           const active = activeTab === key;
           const count = countFor[key] || 0;
@@ -223,19 +223,19 @@ const ManageReportsPage = () => {
               onClick={() => handleTabSwitch(key)}
               className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all sm:flex-initial ${
                 active
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
+                  ? 'bg-[#9E1B24] text-[#FFFDF9] shadow-xs'
+                  : 'text-[#664939] hover:bg-[#FAF5EC] hover:text-[#3D1E10]'
               }`}
             >
               <Icon className="h-4 w-4" />
               <span>{label}</span>
               <span
-                className={`tabular-nums rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                className={`tabular-nums rounded-lg px-2 py-0.5 text-[11px] font-bold ${
                   active
-                    ? 'bg-white/20 text-white'
+                    ? 'bg-[#F4E3E4] text-white'
                     : count > 0
                       ? 'bg-amber-100 text-amber-800'
-                      : 'bg-slate-100 text-slate-500'
+                      : 'bg-[#EFE6D8] text-[#7D5E4C]'
                 }`}
               >
                 {count}
@@ -249,15 +249,15 @@ const ManageReportsPage = () => {
       {loading ? (
         <div className="space-y-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-40 animate-pulse rounded-2xl border border-slate-200/70 bg-white" />
+            <div key={i} className="h-40 animate-pulse rounded-2xl border border-[#E5DACA] bg-[#FFFDF9]" />
           ))}
         </div>
       ) : activeTab === 'reports' ? (
         reports.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center shadow-sm">
+          <div className="clay-card p-12 text-center shadow-sm">
             <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
-            <h3 className="mt-3 text-sm font-bold text-slate-950">No open job reports</h3>
-            <p className="mt-1 text-xs text-slate-500">
+            <h3 className="mt-3 text-sm font-bold text-[#3D1E10]">No open job reports</h3>
+            <p className="mt-1 text-xs text-[#7D5E4C]">
               All community safety flags have been reviewed.
             </p>
           </div>
@@ -268,7 +268,7 @@ const ManageReportsPage = () => {
               return (
                 <div
                   key={report._id}
-                  className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm"
+                  className="overflow-hidden clay-card shadow-sm"
                 >
                   {/* Flag Reason Alert Strip */}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-100 bg-rose-50/80 px-5 py-2.5 text-xs">
@@ -284,20 +284,20 @@ const ManageReportsPage = () => {
                   {/* Side-by-side Context & Decisions */}
                   <div className="grid grid-cols-1 gap-5 p-5 lg:grid-cols-3">
                     <div className="space-y-2 lg:col-span-2">
-                      <h3 className="text-base font-bold text-slate-950">
+                      <h3 className="text-base font-bold text-[#3D1E10]">
                         {report.job?.title || 'Job posting unavailable'}
                       </h3>
-                      <p className="text-xs font-medium text-slate-600">
+                      <p className="text-xs font-medium text-[#664939]">
                         {report.job?.company?.companyName || 'Employer'} •{' '}
                         {report.job?.location || 'Tamil Nadu'}
                       </p>
                       {report.details && (
-                        <div className="mt-2 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs leading-relaxed text-slate-700">
-                          <span className="font-semibold text-slate-900">Reporter details: </span>
+                        <div className="mt-2 rounded-xl border border-[#E5DACA] bg-[#FAF5EC] p-3 text-xs leading-relaxed text-[#523324]">
+                          <span className="font-semibold text-[#3D1E10]">Reporter details: </span>
                           {report.details}
                         </div>
                       )}
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-[#9A7B68]">
                         Submitted by:{' '}
                         {report.reportedBy
                           ? `${report.reportedBy.firstName || ''} ${report.reportedBy.lastName || ''} (${report.reportedBy.email})`
@@ -305,12 +305,12 @@ const ManageReportsPage = () => {
                       </p>
                     </div>
 
-                    <div className="flex flex-col justify-center gap-2 border-t border-slate-100 pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
+                    <div className="flex flex-col justify-center gap-2 border-t border-[#EFE6D8] pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => handleReportDecision(report, 'approve')}
-                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                        className="inline-flex w-full items-center justify-center gap-1.5 clay-btn-green px-3.5 py-2 text-xs font-bold disabled:opacity-50"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         Approve Listing (Dismiss Flag)
@@ -345,10 +345,10 @@ const ManageReportsPage = () => {
         )
       ) : activeTab === 'verifications' ? (
         verifications.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center shadow-sm">
+          <div className="clay-card p-12 text-center shadow-sm">
             <ShieldCheck className="mx-auto h-10 w-10 text-emerald-500" />
-            <h3 className="mt-3 text-sm font-bold text-slate-950">No pending employer verifications</h3>
-            <p className="mt-1 text-xs text-slate-500">
+            <h3 className="mt-3 text-sm font-bold text-[#3D1E10]">No pending employer verifications</h3>
+            <p className="mt-1 text-xs text-[#7D5E4C]">
               All employer verification submissions are up to date.
             </p>
           </div>
@@ -359,7 +359,7 @@ const ManageReportsPage = () => {
               return (
                 <div
                   key={company._id}
-                  className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm"
+                  className="overflow-hidden clay-card shadow-sm"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 bg-amber-50/80 px-5 py-2.5 text-xs">
                     <div className="flex items-center gap-2 font-semibold text-amber-900">
@@ -373,40 +373,40 @@ const ManageReportsPage = () => {
 
                   <div className="grid grid-cols-1 gap-5 p-5 lg:grid-cols-3">
                     <div className="space-y-2.5 lg:col-span-2">
-                      <h3 className="text-base font-bold text-slate-950">
+                      <h3 className="text-base font-bold text-[#3D1E10]">
                         {company.companyName || `${company.firstName} ${company.lastName}`}
                       </h3>
-                      <div className="flex flex-wrap gap-4 text-xs text-slate-600">
+                      <div className="flex flex-wrap gap-4 text-xs text-[#664939]">
                         <span className="inline-flex items-center gap-1.5">
-                          <Mail className="h-3.5 w-3.5 text-slate-400" />
+                          <Mail className="h-3.5 w-3.5 text-[#9A7B68]" />
                           {company.email}
                         </span>
                         {company.phone && (
                           <span className="tabular-nums inline-flex items-center gap-1.5">
-                            <Phone className="h-3.5 w-3.5 text-slate-400" />
+                            <Phone className="h-3.5 w-3.5 text-[#9A7B68]" />
                             {company.phone}
                           </span>
                         )}
                         {(company.companyLocation || company.district) && (
                           <span className="inline-flex items-center gap-1.5">
-                            <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                            <MapPin className="h-3.5 w-3.5 text-[#9A7B68]" />
                             {company.companyLocation || company.district}
                           </span>
                         )}
                       </div>
                       {company.companyDescription && (
-                        <p className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs leading-relaxed text-slate-600">
+                        <p className="rounded-xl border border-[#E5DACA] bg-[#FAF5EC] p-3 text-xs leading-relaxed text-[#664939]">
                           {company.companyDescription}
                         </p>
                       )}
                     </div>
 
-                    <div className="flex flex-col justify-center gap-2 border-t border-slate-100 pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
+                    <div className="flex flex-col justify-center gap-2 border-t border-[#EFE6D8] pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => handleVerificationDecision(company, 'approve')}
-                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                        className="inline-flex w-full items-center justify-center gap-1.5 clay-btn-green px-3.5 py-2 text-xs font-bold disabled:opacity-50"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         Approve & Verify Employer
@@ -444,10 +444,10 @@ const ManageReportsPage = () => {
           </div>
         )
       ) : pendingJobs.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center shadow-sm">
+        <div className="clay-card p-12 text-center shadow-sm">
           <Briefcase className="mx-auto h-10 w-10 text-emerald-500" />
-          <h3 className="mt-3 text-sm font-bold text-slate-950">No jobs awaiting approval</h3>
-          <p className="mt-1 text-xs text-slate-500">
+          <h3 className="mt-3 text-sm font-bold text-[#3D1E10]">No jobs awaiting approval</h3>
+          <p className="mt-1 text-xs text-[#7D5E4C]">
             All new job listings have been processed.
           </p>
         </div>
@@ -458,7 +458,7 @@ const ManageReportsPage = () => {
             return (
               <div
                 key={job._id}
-                className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm"
+                className="overflow-hidden clay-card shadow-sm"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 bg-amber-50/80 px-5 py-2.5 text-xs">
                   <div className="flex items-center gap-2 font-semibold text-amber-900">
@@ -470,27 +470,27 @@ const ManageReportsPage = () => {
 
                 <div className="grid grid-cols-1 gap-5 p-5 lg:grid-cols-3">
                   <div className="space-y-2 lg:col-span-2">
-                    <h3 className="text-base font-bold text-slate-950">{job.title}</h3>
-                    <p className="text-xs font-medium text-slate-600">
+                    <h3 className="text-base font-bold text-[#3D1E10]">{job.title}</h3>
+                    <p className="text-xs font-medium text-[#664939]">
                       {job.company?.companyName || 'Employer'} •{' '}
                       {job.district || job.location || 'Tamil Nadu'} •{' '}
-                      <span className="tabular-nums font-semibold text-slate-800">
+                      <span className="tabular-nums font-semibold text-[#3D1E10]">
                         {formatSalary(job.salary)}
                       </span>
                     </p>
                     {job.description && (
-                      <p className="line-clamp-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs leading-relaxed text-slate-600">
+                      <p className="line-clamp-3 rounded-xl border border-[#E5DACA] bg-[#FAF5EC] p-3 text-xs leading-relaxed text-[#664939]">
                         {job.description}
                       </p>
                     )}
                   </div>
 
-                  <div className="flex flex-col justify-center gap-2 border-t border-slate-100 pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
+                  <div className="flex flex-col justify-center gap-2 border-t border-[#EFE6D8] pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => handleJobApprovalDecision(job, 'approve')}
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                      className="inline-flex w-full items-center justify-center gap-1.5 clay-btn-green px-3.5 py-2 text-xs font-bold disabled:opacity-50"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Approve Job
@@ -526,10 +526,10 @@ const ManageReportsPage = () => {
 
       {/* Request Info Modal */}
       {requestInfoModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-2xs">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-            <h3 className="text-base font-bold text-slate-950">Request Additional Information</h3>
-            <p className="mt-1 text-xs text-slate-500">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#EFE6D8] p-4">
+          <div className="w-full max-w-md clay-card p-6">
+            <h3 className="text-base font-bold text-[#3D1E10]">Request Additional Information</h3>
+            <p className="mt-1 text-xs text-[#7D5E4C]">
               Item: {requestInfoModal.title}
             </p>
             <form onSubmit={handleRequestInfoSubmit} className="mt-4 space-y-4">
@@ -538,14 +538,14 @@ const ManageReportsPage = () => {
                 value={infoNote}
                 onChange={(e) => setInfoNote(e.target.value)}
                 placeholder="Specify what details or documents are needed..."
-                className="w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-xl border border-[#E5DACA] p-3 text-sm text-[#3D1E10] focus:border-[#9E1B24] focus:outline-none"
                 required
               />
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setRequestInfoModal(null)}
-                  className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  className="clay-btn-cream px-3.5 py-2 text-xs font-bold"
                 >
                   Cancel
                 </button>

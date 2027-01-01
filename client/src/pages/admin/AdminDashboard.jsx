@@ -24,7 +24,7 @@ import { formatDate, getInitials } from '../../utils/helpers';
 
 const ROLE_BADGE_MAP = {
   admin: 'bg-rose-50 text-rose-700 ring-rose-200/70',
-  company: 'bg-blue-50 text-blue-700 ring-blue-200/70',
+  company: 'bg-[#F4E3E4] text-[#9E1B24] ring-[#E8C5C7]',
   candidate: 'bg-teal-50 text-teal-700 ring-teal-200/70',
 };
 
@@ -35,24 +35,28 @@ const ROLE_LABEL_MAP = {
 };
 
 const AVATAR_TONES = [
-  'bg-blue-100 text-blue-700',
-  'bg-teal-100 text-teal-700',
-  'bg-indigo-100 text-indigo-700',
-  'bg-amber-100 text-amber-800',
-  'bg-emerald-100 text-emerald-700',
+  'bg-[#EFE6D8] text-[#3D1E10]',
+  'bg-[#F4E3E4] text-[#9E1B24]',
+  'bg-[#E3F1E8] text-[#25643E]',
+  'bg-[#F8ECD9] text-[#8A5A19]',
 ];
 
 const PIPELINE_SEGMENTS = [
-  { key: 'pending', label: 'Pending', bar: 'bg-amber-500', dot: 'bg-amber-500', pill: 'bg-amber-50 text-amber-800 border-amber-200/80 hover:bg-amber-100/70' },
-  { key: 'reviewed', label: 'Reviewed', bar: 'bg-teal-500', dot: 'bg-teal-500', pill: 'bg-teal-50 text-teal-800 border-teal-200/80 hover:bg-teal-100/70' },
-  { key: 'shortlisted', label: 'Shortlisted', bar: 'bg-blue-600', dot: 'bg-blue-600', pill: 'bg-blue-50 text-blue-800 border-blue-200/80 hover:bg-blue-100/70' },
-  { key: 'hired', label: 'Hired', bar: 'bg-emerald-600', dot: 'bg-emerald-600', pill: 'bg-emerald-50 text-emerald-800 border-emerald-200/80 hover:bg-emerald-100/70' },
-  { key: 'rejected', label: 'Rejected', bar: 'bg-rose-500', dot: 'bg-rose-500', pill: 'bg-rose-50 text-rose-700 border-rose-200/80 hover:bg-rose-100/70' },
+  { key: 'pending', label: 'Pending', bar: 'bg-[#C48A3A]', dot: 'bg-[#C48A3A]', pill: 'clay-recessed text-[#523324] hover:bg-[#E5DACA]' },
+  { key: 'reviewed', label: 'Reviewed', bar: 'bg-[#7D5E4C]', dot: 'bg-[#7D5E4C]', pill: 'clay-recessed text-[#523324] hover:bg-[#E5DACA]' },
+  { key: 'shortlisted', label: 'Shortlisted', bar: 'bg-[#9E1B24]', dot: 'bg-[#9E1B24]', pill: 'clay-recessed text-[#9E1B24] hover:bg-[#E5DACA]' },
+  { key: 'hired', label: 'Hired', bar: 'bg-[#25643E]', dot: 'bg-[#25643E]', pill: 'clay-recessed text-[#25643E] hover:bg-[#E5DACA]' },
+  { key: 'rejected', label: 'Rejected', bar: 'bg-[#3D1E10]', dot: 'bg-[#3D1E10]', pill: 'clay-recessed text-[#3D1E10] hover:bg-[#E5DACA]' },
 ];
 
 const formatJobType = (type) => {
   if (!type) return 'General';
   return type.replace(/-/g, ' ');
+};
+
+const formatContact = (u) => {
+  if (u?.email && !u.email.endsWith('.local')) return u.email;
+  return u?.phone || u?.email || '';
 };
 
 const GrowthBadge = ({ value, suffix = 'vs last 30d' }) => {
@@ -62,18 +66,18 @@ const GrowthBadge = ({ value, suffix = 'vs last 30d' }) => {
 
   return (
     <span
-      className={`tabular-nums inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+      className={`tabular-nums inline-flex items-center gap-1 text-xs font-semibold ${
         positive
-          ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70'
+          ? 'text-[#25643E]'
           : negative
-            ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200/70'
-            : 'bg-slate-100 text-slate-600'
+            ? 'text-[#9E1B24]'
+            : 'text-[#7D5E4C]'
       }`}
     >
       {positive ? (
-        <TrendingUp className="h-3 w-3" />
+        <TrendingUp className="h-3.5 w-3.5" />
       ) : negative ? (
-        <TrendingDown className="h-3 w-3" />
+        <TrendingDown className="h-3.5 w-3.5" />
       ) : null}
       {positive ? `+${num}%` : `${num}%`} {suffix}
     </span>
@@ -85,41 +89,33 @@ const KpiCard = ({
   value,
   subtext,
   icon: Icon,
-  iconBg,
-  iconText,
-  accentClass,
   badge,
   ratioBar,
 }) => (
-  <div
-    className={`relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all hover:border-slate-300/80 hover:shadow-md`}
-  >
-    <div className={`absolute top-0 right-0 left-0 h-1 ${accentClass}`} />
+  <div className="clay-card p-5">
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+        <p className="text-xs font-bold tracking-wide text-[#7D5E4C] uppercase">
           {title}
         </p>
-        <p className="tabular-nums mt-2 text-3xl font-bold tracking-tight text-slate-950">
+        <p className="tabular-nums mt-2 text-3xl font-extrabold tracking-tight text-[#3D1E10]">
           {(value ?? 0).toLocaleString()}
         </p>
       </div>
-      <span
-        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconBg} ${iconText}`}
-      >
+      <span className="clay-recessed flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#3D1E10]">
         <Icon className="h-5 w-5" />
       </span>
     </div>
 
     <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-      <span className="text-xs font-medium text-slate-500">{subtext}</span>
+      <span className="text-xs font-medium text-[#7D5E4C]">{subtext}</span>
       {badge}
     </div>
 
     {typeof ratioBar === 'number' && (
-      <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+      <div className="clay-recessed mt-2.5 h-2 w-full overflow-hidden rounded-md">
         <div
-          className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+          className="h-full rounded-md bg-[#25643E] transition-all duration-500"
           style={{ width: `${Math.min(100, Math.max(0, ratioBar))}%` }}
         />
       </div>
@@ -155,15 +151,16 @@ const UserQuickDrawer = ({ userId, onClose }) => {
   if (!userId) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/35 backdrop-blur-2xs">
-      <div className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <h3 className="text-base font-bold text-slate-950">User Snapshot</h3>
+    <div className="pointer-events-none fixed inset-0 z-50 flex justify-end">
+      <div className="pointer-events-auto flex-1" onClick={onClose} />
+      <div className="clay-card pointer-events-auto flex h-full w-full max-w-md flex-col rounded-none rounded-l-3xl shadow-[-12px_0_32px_-8px_rgba(61,30,16,0.18)]">
+        <div className="flex items-center justify-between border-b border-[#EFE6D8] px-6 py-4">
+          <h3 className="text-base font-bold text-[#3D1E10]">User Snapshot</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-lg p-1.5 text-[#9A7B68] transition-colors hover:bg-[#EFE6D8] hover:text-[#523324]"
           >
             <X className="h-4.5 w-4.5" />
           </button>
@@ -173,41 +170,41 @@ const UserQuickDrawer = ({ userId, onClose }) => {
           {loading ? (
             <div className="space-y-4">
               <div className="flex items-center gap-3">
-                <div className="h-12 w-12 animate-pulse rounded-full bg-slate-200" />
+                <div className="h-12 w-12 animate-pulse rounded-lg bg-[#E5DACA]" />
                 <div className="space-y-2">
-                  <div className="h-4 w-36 animate-pulse rounded bg-slate-200" />
-                  <div className="h-3 w-48 animate-pulse rounded bg-slate-100" />
+                  <div className="h-4 w-36 animate-pulse rounded bg-[#E5DACA]" />
+                  <div className="h-3 w-48 animate-pulse rounded bg-[#EFE6D8]" />
                 </div>
               </div>
-              <div className="h-28 animate-pulse rounded-xl bg-slate-100" />
+              <div className="h-28 animate-pulse rounded-xl bg-[#EFE6D8]" />
             </div>
           ) : !user ? (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-500">
+            <div className="rounded-xl border border-[#E5DACA] bg-[#FAF5EC] p-6 text-center text-sm text-[#7D5E4C]">
               Unable to load user details.
             </div>
           ) : (
             <div className="space-y-5">
               <div className="flex items-center gap-3.5">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">
+                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#F4E3E4] text-sm font-bold text-[#9E1B24]">
                   {getInitials(user.firstName, user.lastName)}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-base font-bold text-slate-950">
+                  <p className="truncate text-base font-bold text-[#3D1E10]">
                     {user.role === 'company' && user.companyName
                       ? user.companyName
                       : `${user.firstName || ''} ${user.lastName || ''}`.trim()}
                   </p>
-                  <p className="truncate text-xs text-slate-500">{user.email}</p>
+                  <p className="truncate text-xs text-[#7D5E4C]">{user.email}</p>
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${
-                        ROLE_BADGE_MAP[user.role] || 'bg-slate-100 text-slate-700 ring-slate-200'
+                      className={`inline-flex items-center rounded-lg px-2 py-0.5 text-[11px] font-semibold ring-1 ${
+                        ROLE_BADGE_MAP[user.role] || 'bg-[#EFE6D8] text-[#523324] ring-[#E5DACA]'
                       }`}
                     >
                       {ROLE_LABEL_MAP[user.role] || user.role}
                     </span>
                     <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      className={`inline-flex items-center rounded-lg px-2 py-0.5 text-[11px] font-semibold ${
                         user.isActive !== false
                           ? 'bg-emerald-50 text-emerald-700'
                           : 'bg-rose-50 text-rose-700'
@@ -219,29 +216,29 @@ const UserQuickDrawer = ({ userId, onClose }) => {
                 </div>
               </div>
 
-              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200/80 bg-slate-50/50">
-                <div className="flex items-center gap-2.5 px-4 py-3 text-xs text-slate-600">
-                  <Mail className="h-4 w-4 text-slate-400" />
+              <div className="divide-y divide-[#EFE6D8] rounded-xl border border-[#E5DACA] bg-[#FAF5EC]/50">
+                <div className="flex items-center gap-2.5 px-4 py-3 text-xs text-[#664939]">
+                  <Mail className="h-4 w-4 text-[#9A7B68]" />
                   <span className="truncate">{user.email}</span>
                 </div>
                 {(user.district || user.city || user.companyLocation) && (
-                  <div className="flex items-center gap-2.5 px-4 py-3 text-xs text-slate-600">
-                    <MapPin className="h-4 w-4 text-slate-400" />
+                  <div className="flex items-center gap-2.5 px-4 py-3 text-xs text-[#664939]">
+                    <MapPin className="h-4 w-4 text-[#9A7B68]" />
                     <span>{user.companyLocation || [user.city, user.district].filter(Boolean).join(', ')}</span>
                   </div>
                 )}
-                <div className="flex items-center gap-2.5 px-4 py-3 text-xs text-slate-600">
-                  <Calendar className="h-4 w-4 text-slate-400" />
+                <div className="flex items-center gap-2.5 px-4 py-3 text-xs text-[#664939]">
+                  <Calendar className="h-4 w-4 text-[#9A7B68]" />
                   <span>Joined {formatDate(user.createdAt)}</span>
                 </div>
               </div>
 
               {user.role === 'company' && user.companyDescription && (
                 <div>
-                  <h4 className="text-xs font-bold tracking-wider text-slate-400 uppercase">
+                  <h4 className="text-xs font-bold tracking-wider text-[#9A7B68] uppercase">
                     About Company
                   </h4>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#664939]">
                     {user.companyDescription}
                   </p>
                 </div>
@@ -250,10 +247,10 @@ const UserQuickDrawer = ({ userId, onClose }) => {
           )}
         </div>
 
-        <div className="border-t border-slate-100 px-6 py-4">
+        <div className="border-t border-[#EFE6D8] px-6 py-4">
           <Link
             to="/admin/users"
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#9E1B24] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#8A161E]"
           >
             Manage in Users Console
             <ArrowRight className="h-4 w-4" />
@@ -295,15 +292,15 @@ const AdminDashboard = () => {
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="h-32 animate-pulse rounded-2xl border border-slate-200/70 bg-white p-5"
+              className="h-32 animate-pulse rounded-2xl border border-[#E5DACA] bg-[#FFFDF9] p-5"
             />
           ))}
         </div>
-        <div className="h-24 animate-pulse rounded-2xl border border-slate-200/70 bg-white" />
-        <div className="h-36 animate-pulse rounded-2xl border border-slate-200/70 bg-white" />
+        <div className="h-24 animate-pulse rounded-2xl border border-[#E5DACA] bg-[#FFFDF9]" />
+        <div className="h-36 animate-pulse rounded-2xl border border-[#E5DACA] bg-[#FFFDF9]" />
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <div className="h-80 animate-pulse rounded-2xl border border-slate-200/70 bg-white" />
-          <div className="h-80 animate-pulse rounded-2xl border border-slate-200/70 bg-white" />
+          <div className="h-80 animate-pulse rounded-2xl border border-[#E5DACA] bg-[#FFFDF9]" />
+          <div className="h-80 animate-pulse rounded-2xl border border-[#E5DACA] bg-[#FFFDF9]" />
         </div>
       </div>
     );
@@ -311,14 +308,14 @@ const AdminDashboard = () => {
 
   if (error || !data) {
     return (
-      <div className="rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-sm">
+      <div className="rounded-2xl border border-rose-200 bg-[#FFFDF9] p-8 text-center shadow-sm">
         <AlertCircle className="mx-auto h-10 w-10 text-rose-500" />
-        <h2 className="mt-3 text-base font-bold text-slate-950">Dashboard unavailable</h2>
-        <p className="mt-1 text-sm text-slate-500">{error || 'Unable to load dashboard data.'}</p>
+        <h2 className="mt-3 text-base font-bold text-[#3D1E10]">Dashboard unavailable</h2>
+        <p className="mt-1 text-sm text-[#7D5E4C]">{error || 'Unable to load dashboard data.'}</p>
         <button
           type="button"
           onClick={fetchDashboard}
-          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#9E1B24] px-4 py-2 text-sm font-semibold text-white hover:bg-[#8A161E]"
         >
           <RefreshCw className="h-4 w-4" />
           Retry
@@ -348,10 +345,10 @@ const AdminDashboard = () => {
       {/* Page Subheader */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
+          <h1 className="text-xl font-bold tracking-tight text-[#3D1E10] sm:text-2xl">
             Platform Operations Overview
           </h1>
-          <p className="mt-0.5 text-sm text-slate-500">
+          <p className="mt-0.5 text-sm text-[#7D5E4C]">
             Live metrics across Tamil Nadu employers, candidates, jobs, and moderation.
           </p>
         </div>
@@ -370,24 +367,21 @@ const AdminDashboard = () => {
           <button
             type="button"
             onClick={fetchDashboard}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5DACA] bg-[#FFFDF9] px-3.5 py-2 text-xs font-semibold text-[#523324] shadow-2xs transition-colors hover:bg-[#FAF5EC]"
           >
-            <RefreshCw className="h-3.5 w-3.5 text-slate-500" />
+            <RefreshCw className="h-3.5 w-3.5 text-[#7D5E4C]" />
             Refresh
           </button>
         </div>
       </div>
 
-      {/* Top KPI Grid — 6 Elevated Metric Cards */}
+      {/* Top KPI Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <KpiCard
           title="Total Users"
           value={data.totalUsers}
           subtext={`${data.activeUsers ?? 0} active • ${data.inactiveUsers ?? 0} suspended`}
           icon={Users}
-          iconBg="bg-blue-50"
-          iconText="text-blue-600"
-          accentClass="bg-gradient-to-r from-blue-600 to-blue-400"
           badge={<GrowthBadge value={data.growthRate?.users} />}
         />
 
@@ -396,13 +390,10 @@ const AdminDashboard = () => {
           value={data.totalCandidates}
           subtext={`${candidateSharePct}% of registered accounts`}
           icon={UserCheck}
-          iconBg="bg-teal-50"
-          iconText="text-teal-600"
-          accentClass="bg-gradient-to-r from-teal-600 to-cyan-400"
           badge={
             <Link
               to="/admin/users?role=candidate"
-              className="text-xs font-semibold text-blue-600 hover:underline"
+              className="text-xs font-bold text-[#9E1B24] hover:underline"
             >
               View candidates →
             </Link>
@@ -414,19 +405,16 @@ const AdminDashboard = () => {
           value={data.totalCompanies}
           subtext="Registered local employers"
           icon={Building2}
-          iconBg="bg-indigo-50"
-          iconText="text-indigo-600"
-          accentClass="bg-gradient-to-r from-indigo-600 to-blue-500"
           badge={
             (data.pendingVerifications || 0) > 0 ? (
               <Link
                 to="/admin/moderation?tab=verifications"
-                className="tabular-nums rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 ring-1 ring-amber-200/80 hover:bg-amber-100"
+                className="tabular-nums text-xs font-bold text-[#9E1B24] hover:underline"
               >
                 {data.pendingVerifications} pending verification
               </Link>
             ) : (
-              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+              <span className="text-xs font-semibold text-[#25643E]">
                 Queue clear
               </span>
             )
@@ -438,9 +426,6 @@ const AdminDashboard = () => {
           value={data.totalJobs}
           subtext={`${data.featuredJobs ?? 0} featured listings`}
           icon={Briefcase}
-          iconBg="bg-slate-100"
-          iconText="text-slate-700"
-          accentClass="bg-gradient-to-r from-slate-700 to-slate-500"
           badge={<GrowthBadge value={data.growthRate?.jobs} />}
         />
 
@@ -449,12 +434,9 @@ const AdminDashboard = () => {
           value={data.activeJobs}
           subtext={`${data.activeJobs ?? 0} / ${data.totalJobs ?? 0} live openings (${activeJobsPct}%)`}
           icon={CheckCircle2}
-          iconBg="bg-emerald-50"
-          iconText="text-emerald-600"
-          accentClass="bg-gradient-to-r from-emerald-600 to-emerald-400"
           ratioBar={activeJobsPct}
           badge={
-            <span className="tabular-nums rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+            <span className="tabular-nums text-xs font-semibold text-[#7D5E4C]">
               {data.inactiveJobs ?? 0} paused
             </span>
           }
@@ -465,32 +447,20 @@ const AdminDashboard = () => {
           value={data.totalApplications}
           subtext="Candidate submissions across roles"
           icon={FileText}
-          iconBg="bg-amber-50"
-          iconText="text-amber-600"
-          accentClass="bg-gradient-to-r from-amber-500 to-orange-400"
           badge={<GrowthBadge value={data.growthRate?.applications} />}
         />
       </div>
 
-      {/* Today — Real-time platform activity banner */}
-      <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-r from-slate-50 via-white to-blue-50/40 p-5 shadow-sm">
+      {/* Today — Platform Activity */}
+      <div className="clay-card p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold tracking-wide text-emerald-700 uppercase">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-              </span>
-              LIVE
-            </span>
-            <div>
-              <h2 className="text-sm font-bold text-slate-950">
-                Today — Real-time platform activity
-              </h2>
-              <p className="text-xs text-slate-500">
-                Activity recorded since midnight server time
-              </p>
-            </div>
+          <div>
+            <h2 className="text-sm font-bold text-[#3D1E10]">
+              Today — Platform activity
+            </h2>
+            <p className="text-xs text-[#7D5E4C]">
+              Activity recorded since midnight server time
+            </p>
           </div>
 
           <div className="grid grid-cols-3 gap-3 sm:gap-4">
@@ -504,16 +474,12 @@ const AdminDashboard = () => {
                 <Link
                   key={label}
                   to={to}
-                  className={`rounded-xl border px-4 py-2.5 transition-all ${
-                    isActive
-                      ? 'border-blue-200 bg-white shadow-2xs hover:border-blue-300'
-                      : 'border-slate-200/70 bg-white/70 hover:bg-white'
-                  }`}
+                  className="clay-recessed rounded-xl px-4 py-2.5 transition-colors hover:bg-[#E5DACA]"
                 >
-                  <p className="text-[11px] font-semibold text-slate-500">{label}</p>
+                  <p className="text-[11px] font-semibold text-[#7D5E4C]">{label}</p>
                   <p
                     className={`tabular-nums mt-0.5 text-xl font-bold ${
-                      isActive ? 'text-blue-700' : 'text-slate-400'
+                      isActive ? 'text-[#9E1B24]' : 'text-[#523324]'
                     }`}
                   >
                     {count}
@@ -526,17 +492,17 @@ const AdminDashboard = () => {
       </div>
 
       {/* Application Status Distribution */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+      <div className="clay-card p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-slate-950">
+            <h2 className="text-base font-bold text-[#3D1E10]">
               Application Status Distribution
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#7D5E4C]">
               Click any stage below to filter the global applications pipeline
             </p>
           </div>
-          <span className="tabular-nums text-xs font-semibold text-slate-500">
+          <span className="tabular-nums text-xs font-semibold text-[#7D5E4C]">
             {totalPipelineApps.toLocaleString()} total applications
           </span>
         </div>
@@ -544,11 +510,11 @@ const AdminDashboard = () => {
         {/* Segmented pill bar */}
         <div className="relative mt-4">
           {totalPipelineApps === 0 ? (
-            <div className="flex h-4 w-full items-center justify-center rounded-full bg-slate-100 text-[10px] font-medium text-slate-400">
+            <div className="flex h-4 w-full items-center justify-center rounded-lg bg-[#EFE6D8] text-[10px] font-medium text-[#9A7B68]">
               No application activity yet
             </div>
           ) : (
-            <div className="flex h-4 w-full gap-1 overflow-hidden rounded-full bg-slate-100 p-0.5">
+            <div className="flex h-4 w-full gap-1 overflow-hidden rounded-lg bg-[#EFE6D8] p-0.5">
               {PIPELINE_SEGMENTS.map((seg) => {
                 const count = statusMap[seg.key] || 0;
                 if (count === 0) return null;
@@ -560,7 +526,7 @@ const AdminDashboard = () => {
                     onMouseEnter={() => setHoveredStage({ ...seg, count, pct })}
                     onMouseLeave={() => setHoveredStage(null)}
                     style={{ width: `${Math.max(pct, 3)}%` }}
-                    className={`h-full rounded-full transition-opacity hover:opacity-85 ${seg.bar}`}
+                    className={`h-full rounded-lg transition-opacity hover:opacity-85 ${seg.bar}`}
                     aria-label={`${seg.label}: ${count} applications`}
                   />
                 );
@@ -569,8 +535,8 @@ const AdminDashboard = () => {
           )}
 
           {hoveredStage && (
-            <div className="mt-2 inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-900 px-2.5 py-1 text-xs font-medium text-white shadow-sm">
-              <span className={`h-2 w-2 rounded-full ${hoveredStage.dot}`} />
+            <div className="mt-2 inline-flex items-center gap-2 rounded-lg border border-[#E5DACA] bg-[#3D1E10] px-2.5 py-1 text-xs font-medium text-white shadow-sm">
+              <span className={`h-2 w-2 rounded-lg ${hoveredStage.dot}`} />
               <span>{hoveredStage.label}:</span>
               <span className="tabular-nums font-bold">
                 {hoveredStage.count} ({hoveredStage.pct.toFixed(1)}%)
@@ -590,7 +556,7 @@ const AdminDashboard = () => {
                 to={`/admin/applications?status=${seg.key}`}
                 className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${seg.pill}`}
               >
-                <span className={`h-2 w-2 rounded-full ${seg.dot}`} />
+                <span className={`h-2 w-2 rounded-lg ${seg.dot}`} />
                 <span>{seg.label}</span>
                 <span className="tabular-nums font-bold">{count}</span>
                 <span className="tabular-nums opacity-70">({pct}%)</span>
@@ -603,15 +569,15 @@ const AdminDashboard = () => {
       {/* Bottom Split Grid: Recent Users & Recent Jobs */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* Recent Users */}
-        <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+        <section className="overflow-hidden clay-card shadow-sm">
+          <div className="flex items-center justify-between border-b border-[#EFE6D8] px-5 py-4">
             <div>
-              <h2 className="text-base font-bold text-slate-950">Recent Users</h2>
-              <p className="text-xs text-slate-500">Latest registrations across Tamil Nadu</p>
+              <h2 className="text-base font-bold text-[#3D1E10]">Recent Users</h2>
+              <p className="text-xs text-[#7D5E4C]">Latest registrations across Tamil Nadu</p>
             </div>
             <Link
               to="/admin/users"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#9E1B24] hover:text-[#9E1B24]"
             >
               View all <ArrowRight className="h-3.5 w-3.5" />
             </Link>
@@ -620,10 +586,10 @@ const AdminDashboard = () => {
           {!data.recentUsers?.length ? (
             <div className="p-8 text-center">
               <Users className="mx-auto h-8 w-8 text-slate-300" />
-              <p className="mt-2 text-sm font-medium text-slate-500">No recent users found</p>
+              <p className="mt-2 text-sm font-medium text-[#7D5E4C]">No recent users found</p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[#EFE6D8]">
               {data.recentUsers.map((u, idx) => {
                 const displayName =
                   u.role === 'company' && u.companyName
@@ -632,39 +598,35 @@ const AdminDashboard = () => {
                 return (
                   <div
                     key={u._id}
-                    className="group flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-slate-50/90"
+                    className="group flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[#FAF5EC]/90"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <div
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
                           AVATAR_TONES[idx % AVATAR_TONES.length]
                         }`}
                       >
                         {getInitials(u.firstName, u.lastName)}
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-slate-900">
+                        <p className="truncate text-sm font-semibold text-[#3D1E10]">
                           {displayName}
                         </p>
-                        <p className="truncate text-xs text-slate-500">{u.email}</p>
+                        <p className="truncate text-xs text-[#7D5E4C]">{formatContact(u)}</p>
                       </div>
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2.5">
-                      <span
-                        className={`inline-flex items-center rounded-lg px-2 py-0.5 text-[11px] font-semibold ring-1 ${
-                          ROLE_BADGE_MAP[u.role] || 'bg-slate-100 text-slate-700 ring-slate-200'
-                        }`}
-                      >
+                      <span className="text-xs font-semibold text-[#523324]">
                         {ROLE_LABEL_MAP[u.role] || u.role}
                       </span>
-                      <span className="hidden text-[11px] text-slate-400 sm:inline">
+                      <span className="hidden text-[11px] text-[#9A7B68] sm:inline">
                         {formatDate(u.createdAt)}
                       </span>
                       <button
                         type="button"
                         onClick={() => setSelectedUserId(u._id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 opacity-90 transition-all hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 lg:opacity-0 lg:group-hover:opacity-100"
+                        className="clay-btn-cream inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold"
                       >
                         <Eye className="h-3 w-3" />
                         View
@@ -678,15 +640,15 @@ const AdminDashboard = () => {
         </section>
 
         {/* Recent Jobs */}
-        <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+        <section className="overflow-hidden clay-card shadow-sm">
+          <div className="flex items-center justify-between border-b border-[#EFE6D8] px-5 py-4">
             <div>
-              <h2 className="text-base font-bold text-slate-950">Recent Jobs</h2>
-              <p className="text-xs text-slate-500">Newest openings published on ThiranJobs</p>
+              <h2 className="text-base font-bold text-[#3D1E10]">Recent Jobs</h2>
+              <p className="text-xs text-[#7D5E4C]">Newest openings published on ThiranJobs</p>
             </div>
             <Link
               to="/admin/jobs"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#9E1B24] hover:text-[#9E1B24]"
             >
               View all <ArrowRight className="h-3.5 w-3.5" />
             </Link>
@@ -695,25 +657,25 @@ const AdminDashboard = () => {
           {!data.recentJobs?.length ? (
             <div className="p-8 text-center">
               <Briefcase className="mx-auto h-8 w-8 text-slate-300" />
-              <p className="mt-2 text-sm font-medium text-slate-500">No recent job postings</p>
+              <p className="mt-2 text-sm font-medium text-[#7D5E4C]">No recent job postings</p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[#EFE6D8]">
               {data.recentJobs.map((job) => (
                 <Link
                   key={job._id}
                   to={`/admin/jobs?search=${encodeURIComponent(job.title || '')}`}
-                  className="group flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-slate-50/90"
+                  className="group flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[#FAF5EC]/90"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100">
+                    <span className="clay-recessed flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#9E1B24]">
                       <Briefcase className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900 group-hover:text-blue-700">
+                      <p className="truncate text-sm font-semibold text-[#3D1E10] group-hover:text-[#9E1B24]">
                         {job.title}
                       </p>
-                      <p className="truncate text-xs text-slate-500">
+                      <p className="truncate text-xs text-[#7D5E4C]">
                         {job.company?.companyName || 'Employer'}
                         {job.district || job.location ? ` • ${job.district || job.location}` : ''}
                       </p>
@@ -721,16 +683,10 @@ const AdminDashboard = () => {
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2.5">
-                    <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-semibold capitalize text-slate-700">
+                    <span className="text-xs font-medium capitalize text-[#664939]">
                       {formatJobType(job.type)}
                     </span>
-                    <span
-                      title={job.isActive ? 'Active' : 'Paused'}
-                      className={`h-2 w-2 rounded-full ${
-                        job.isActive ? 'bg-emerald-500' : 'bg-slate-300'
-                      }`}
-                    />
-                    <span className="hidden text-[11px] text-slate-400 sm:inline">
+                    <span className="hidden text-[11px] text-[#9A7B68] sm:inline">
                       {formatDate(job.createdAt)}
                     </span>
                   </div>

@@ -340,7 +340,19 @@ export const updateUserRole = async (req, res, next) => {
  */
 export const updateCompanyAdAccess = async (req, res, next) => {
   try {
-    const { canPostJobs, durationDays } = req.body;
+    const {
+      canPostJobs,
+      durationDays,
+      adAccessExpiresAt,
+      planType,
+      maxJobs,
+      maxDistricts,
+      allOverTN,
+      allowedDistricts,
+      canFeatureJobs,
+      canUrgentJobs,
+      adPaymentNote,
+    } = req.body;
     if (typeof canPostJobs !== 'boolean') {
       return sendError(res, 400, 'canPostJobs must be a boolean.');
     }
@@ -354,23 +366,67 @@ export const updateCompanyAdAccess = async (req, res, next) => {
     }
 
     user.canPostJobs = canPostJobs;
-    if (canPostJobs && durationDays) {
-      user.adAccessExpiresAt = new Date(Date.now() + Number(durationDays) * 24 * 60 * 60 * 1000);
+    if (adPaymentNote !== undefined) {
+      user.adPaymentNote = String(adPaymentNote || '').trim();
+    }
+
+    if (canPostJobs) {
+      if (durationDays) {
+        user.adAccessExpiresAt = new Date(Date.now() + Number(durationDays) * 24 * 60 * 60 * 1000);
+      } else if (adAccessExpiresAt) {
+        user.adAccessExpiresAt = new Date(adAccessExpiresAt);
+      } else {
+        user.adAccessExpiresAt = null;
+      }
+
+      const isAllTN = Boolean(allOverTN) || planType === 'all-tn';
+      const cleanedDistricts = Array.isArray(allowedDistricts)
+        ? [...new Set(allowedDistricts.map((d) => String(d).trim()).filter(Boolean))]
+        : [];
+
+      user.adPermissions = {
+        planType: planType || (isAllTN ? 'all-tn' : 'custom'),
+        durationDays: durationDays ? Number(durationDays) : null,
+        maxJobs: maxJobs === null || maxJobs === '' || maxJobs === undefined ? null : Number(maxJobs),
+        maxDistricts: isAllTN
+          ? 39
+          : maxDistricts === null || maxDistricts === '' || maxDistricts === undefined
+            ? null
+            : Number(maxDistricts),
+        allOverTN: isAllTN,
+        allowedDistricts: isAllTN ? [] : cleanedDistricts,
+        canFeatureJobs: Boolean(canFeatureJobs),
+        canUrgentJobs: canUrgentJobs === undefined ? true : Boolean(canUrgentJobs),
+        grantedAt: new Date(),
+        grantedBy: req.user._id,
+      };
     } else {
       user.adAccessExpiresAt = null;
+      user.adPermissions = {
+        ...(user.adPermissions?.toObject?.() || user.adPermissions || {}),
+        planType: 'none',
+      };
     }
 
     await user.save();
+
+    const perms = user.adPermissions || {};
+    const jobLimitText = perms.maxJobs != null ? `${perms.maxJobs} job(s)` : 'unlimited jobs';
+    const districtLimitText = perms.allOverTN
+      ? 'All Over Tamil Nadu'
+      : perms.maxDistricts != null
+        ? `${perms.maxDistricts} district(s)`
+        : 'unlimited districts';
 
     await createNotification({
       recipient: user._id,
       sender: req.user._id,
       type: 'account_update',
-      title: canPostJobs ? 'Ad Posting Access Activated' : 'Ad Posting Access Paused',
+      title: canPostJobs ? 'Ad Posting Plan Activated' : 'Ad Posting Access Paused',
       message: canPostJobs
         ? user.adAccessExpiresAt
-          ? `Your employer ad posting access is active until ${user.adAccessExpiresAt.toLocaleDateString('en-IN')}.`
-          : 'Your employer ad posting access has been activated by Admin.'
+          ? `Plan active (${jobLimitText}, ${districtLimitText}) until ${user.adAccessExpiresAt.toLocaleDateString('en-IN')}.`
+          : `Plan active (${jobLimitText}, ${districtLimitText}).`
         : 'Your employer ad posting access has been paused by Admin.',
       link: '/company/jobs/create',
     }).catch(() => {});
@@ -379,7 +435,7 @@ export const updateCompanyAdAccess = async (req, res, next) => {
       res,
       200,
       { user },
-      canPostJobs ? 'Company ad posting access enabled' : 'Company ad posting access disabled'
+      canPostJobs ? 'Employer plan & permissions updated' : 'Company ad posting access disabled'
     );
   } catch (error) {
     next(error);
