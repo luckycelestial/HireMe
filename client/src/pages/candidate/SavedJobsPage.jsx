@@ -46,7 +46,7 @@ const SavedJobsPage = () => {
     try {
       const [savedRes, appsRes] = await Promise.allSettled([
         getMySavedJobs({ page: targetPage, limit: ITEMS_PER_PAGE }),
-        getMyApplications({ limit: 100 }),
+        getMyApplications({ limit: 50 }),
       ]);
 
       if (savedRes.status === 'fulfilled') {

@@ -15,7 +15,7 @@ const createLimiter = (options) =>
 
 export const globalLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
-  max: 200,
+  max: process.env.NODE_ENV === 'production' ? 500 : 5000,
   message: 'Too many requests, please try again later',
   keyGenerator: (req) => ipKeyGenerator(req.ip),
   skipSuccessfulRequests: false,

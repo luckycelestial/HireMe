@@ -117,7 +117,7 @@ const JobDetailPage = () => {
       try {
         const [savedRes, appsRes] = await Promise.allSettled([
           savedJobService.checkSavedStatus(jobId),
-          applicationService.getMyApplications({ limit: 100 }),
+          applicationService.getMyApplications({ limit: 50 }),
         ]);
 
         if (savedRes.status === 'fulfilled') {
