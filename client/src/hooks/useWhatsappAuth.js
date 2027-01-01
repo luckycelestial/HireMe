@@ -41,10 +41,7 @@ export function useWhatsappAuth(defaultRole = 'candidate') {
     stopWaPolling();
     sessionStorage.removeItem('hireme_wa_session');
     setWaSession(null);
-    const needsOnboarding =
-      data.isNewUser ||
-      ((data.user.firstName === 'ThiranJobs' || data.user.firstName === 'HireMe') &&
-        data.user.lastName === 'User');
+    const needsOnboarding = Boolean(data.isNewUser);
     if (needsOnboarding) {
       localStorage.setItem('jb_access_token', data.accessToken);
       localStorage.setItem('jb_refresh_token', data.refreshToken);
