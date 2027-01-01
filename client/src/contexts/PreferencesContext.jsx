@@ -1,22 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { PreferencesContext } from './preferencesContextInstance';
 
-const applyTheme = (theme) => {
-  const root = document.documentElement;
-  if (
-    theme === 'dark' ||
-    (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-  ) {
-    root.classList.add('dark');
-  } else {
-    root.classList.remove('dark');
-  }
+const applyTheme = () => {
+  document.documentElement.classList.remove('dark');
 };
 
 export const PreferencesProvider = ({ children }) => {
-  const [theme, setThemeState] = useState(() => {
-    return localStorage.getItem('jb_theme') || 'system';
-  });
+  const theme = 'light';
   const [language, setLanguageState] = useState(() => {
     return localStorage.getItem('jb_lang') || 'ta';
   });
@@ -24,10 +14,9 @@ export const PreferencesProvider = ({ children }) => {
     return localStorage.getItem('jb_sidebar_collapsed') === 'true';
   });
 
-  const setTheme = useCallback((newTheme) => {
-    setThemeState(newTheme);
-    localStorage.setItem('jb_theme', newTheme);
-    applyTheme(newTheme);
+  const setTheme = useCallback(() => {
+    localStorage.setItem('jb_theme', 'light');
+    applyTheme();
   }, []);
 
   const setLanguage = useCallback((newLang) => {
@@ -49,17 +38,10 @@ export const PreferencesProvider = ({ children }) => {
     });
   }, []);
 
-  // Apply theme on mount and listen for system changes
   useEffect(() => {
-    applyTheme(theme);
-
-    if (theme !== 'system') return;
-
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleChange = () => applyTheme('system');
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
-  }, [theme]);
+    localStorage.setItem('jb_theme', 'light');
+    applyTheme();
+  }, []);
 
   return (
     <PreferencesContext.Provider
