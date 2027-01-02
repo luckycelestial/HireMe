@@ -13,8 +13,10 @@ import {
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
 import * as userService from '../../api/userService';
+import * as workerRequestService from '../../api/workerRequestService';
 import { getInitials, hasValidAdAccess, resolveMediaUrl } from '../../utils/helpers';
 import { EXPERIENCE_LEVELS } from '../../utils/constants';
+import { TN_ALL_DISTRICTS } from '../../utils/locationAliases';
 
 const STATUS_STAGE = {
   pending: {
@@ -427,6 +429,20 @@ const CompanyDashboard = () => {
   const { user } = useAuth();
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [workerRequests, setWorkerRequests] = useState([]);
+  const [showWorkerForm, setShowWorkerForm] = useState(false);
+  const [submittingReq, setSubmittingReq] = useState(false);
+  const [reqForm, setReqForm] = useState({
+    jobTitle: '',
+    workerCount: 5,
+    district: user?.district || 'Chennai',
+    city: '',
+    salaryOffered: '',
+    accommodationProvided: true,
+    foodProvided: false,
+    contactPhone: user?.phone || '',
+    notes: '',
+  });
 
   const companyName =
     user?.companyName?.trim() ||
@@ -442,8 +458,12 @@ const CompanyDashboard = () => {
   useEffect(() => {
     const fetchDashboardStats = async () => {
       try {
-        const response = await userService.getCompanyDashboardStats();
-        setStats(response?.data || response);
+        const [statsRes, reqRes] = await Promise.all([
+          userService.getCompanyDashboardStats(),
+          workerRequestService.getMyWorkerRequests().catch(() => ({ data: { requests: [] } })),
+        ]);
+        setStats(statsRes?.data || statsRes);
+        setWorkerRequests(reqRes?.data?.requests || []);
       } catch (error) {
         toast.error(error.message || 'Failed to load dashboard data');
       } finally {
@@ -453,6 +473,32 @@ const CompanyDashboard = () => {
 
     fetchDashboardStats();
   }, []);
+
+  const handleWorkerRequestSubmit = async (e) => {
+    e.preventDefault();
+    setSubmittingReq(true);
+    try {
+      const res = await workerRequestService.createWorkerRequest(reqForm);
+      const created = res?.data?.request;
+      if (created) {
+        setWorkerRequests((prev) => [created, ...prev]);
+      }
+      toast.success('North Indian (Hindi) worker request sent to Admin!');
+      setShowWorkerForm(false);
+      setReqForm((prev) => ({
+        ...prev,
+        jobTitle: '',
+        workerCount: 5,
+        city: '',
+        salaryOffered: '',
+        notes: '',
+      }));
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not submit request');
+    } finally {
+      setSubmittingReq(false);
+    }
+  };
 
   if (loading) return <DashboardSkeleton />;
 
@@ -649,6 +695,210 @@ const CompanyDashboard = () => {
           <ArrowRight className="h-4.5 w-4.5 text-[#856B59] transition-transform group-hover:translate-x-0.5 group-hover:text-[#3D1E10]" />
         </Link>
       </div>
+
+      {/* Request North Indian (Hindi) Workers */}
+      <section className={`${CLAY_CARD} p-6 sm:p-7`}>
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="text-lg font-extrabold text-[#3D1E10]">
+              Request North Indian (Hindi) Workers
+            </h2>
+            <p className="mt-0.5 text-sm text-[#664939]">
+              Need Hindi-speaking staff (helpers, loaders, cooks, operators)? Submit a request directly to the ThiranJobs Admin team.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowWorkerForm((prev) => !prev)}
+            className="clay-btn-primary shrink-0 px-5 py-2.5 text-sm font-bold"
+          >
+            {showWorkerForm ? 'Close Form' : '+ Request Hindi Workers'}
+          </button>
+        </div>
+
+        {showWorkerForm && (
+          <form
+            onSubmit={handleWorkerRequestSubmit}
+            className="clay-recessed mt-5 space-y-4 rounded-2xl p-5"
+          >
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <label className="block text-xs font-bold text-[#523324]">
+                  Job Role Needed *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={reqForm.jobTitle}
+                  onChange={(e) => setReqForm((p) => ({ ...p, jobTitle: e.target.value }))}
+                  placeholder="e.g. Factory Helper / Loader / Cook"
+                  className="mt-1.5 w-full rounded-xl bg-[#FFFDF9] px-3.5 py-2.5 text-sm font-semibold text-[#3D1E10] outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#523324]">
+                  Number of Workers *
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="5000"
+                  required
+                  value={reqForm.workerCount}
+                  onChange={(e) => setReqForm((p) => ({ ...p, workerCount: e.target.value }))}
+                  className="mt-1.5 w-full rounded-xl bg-[#FFFDF9] px-3.5 py-2.5 text-sm font-semibold text-[#3D1E10] outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#523324]">
+                  District *
+                </label>
+                <select
+                  value={reqForm.district}
+                  onChange={(e) => setReqForm((p) => ({ ...p, district: e.target.value }))}
+                  className="mt-1.5 w-full rounded-xl bg-[#FFFDF9] px-3.5 py-2.5 text-sm font-semibold text-[#3D1E10] outline-none"
+                >
+                  {TN_ALL_DISTRICTS.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#523324]">
+                  City / Industrial Area
+                </label>
+                <input
+                  type="text"
+                  value={reqForm.city}
+                  onChange={(e) => setReqForm((p) => ({ ...p, city: e.target.value }))}
+                  placeholder="e.g. Ambattur, Peelamedu, Hosur"
+                  className="mt-1.5 w-full rounded-xl bg-[#FFFDF9] px-3.5 py-2.5 text-sm text-[#3D1E10] outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#523324]">
+                  Salary Offered
+                </label>
+                <input
+                  type="text"
+                  value={reqForm.salaryOffered}
+                  onChange={(e) => setReqForm((p) => ({ ...p, salaryOffered: e.target.value }))}
+                  placeholder="e.g. ₹15,000 - ₹18,000 / month"
+                  className="mt-1.5 w-full rounded-xl bg-[#FFFDF9] px-3.5 py-2.5 text-sm text-[#3D1E10] outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#523324]">
+                  Contact Phone
+                </label>
+                <input
+                  type="text"
+                  value={reqForm.contactPhone}
+                  onChange={(e) => setReqForm((p) => ({ ...p, contactPhone: e.target.value }))}
+                  placeholder="+91..."
+                  className="mt-1.5 w-full rounded-xl bg-[#FFFDF9] px-3.5 py-2.5 text-sm text-[#3D1E10] outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl bg-[#FFFDF9] px-4 py-2 text-xs font-bold text-[#3D1E10]">
+                <input
+                  type="checkbox"
+                  checked={reqForm.accommodationProvided}
+                  onChange={(e) =>
+                    setReqForm((p) => ({ ...p, accommodationProvided: e.target.checked }))
+                  }
+                  className="h-4 w-4 rounded text-[#9E1B24]"
+                />
+                Room / Accommodation Provided
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl bg-[#FFFDF9] px-4 py-2 text-xs font-bold text-[#3D1E10]">
+                <input
+                  type="checkbox"
+                  checked={reqForm.foodProvided}
+                  onChange={(e) => setReqForm((p) => ({ ...p, foodProvided: e.target.checked }))}
+                  className="h-4 w-4 rounded text-[#9E1B24]"
+                />
+                Food Provided
+              </label>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#523324]">
+                Additional Notes (shift, work details)
+              </label>
+              <textarea
+                rows={2}
+                value={reqForm.notes}
+                onChange={(e) => setReqForm((p) => ({ ...p, notes: e.target.value }))}
+                placeholder="Any shift timings, experience, or stay details..."
+                className="mt-1.5 w-full rounded-xl bg-[#FFFDF9] px-3.5 py-2 text-sm text-[#3D1E10] outline-none"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setShowWorkerForm(false)}
+                className="clay-btn-cream px-4 py-2 text-xs font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submittingReq}
+                className="clay-btn-primary px-5 py-2 text-xs font-bold disabled:opacity-60"
+              >
+                {submittingReq ? 'Sending...' : 'Send Request to Admin'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {workerRequests.length > 0 && (
+          <div className="mt-5 space-y-2.5">
+            <p className="text-xs font-bold tracking-wide text-[#7D5E4C] uppercase">
+              Your Submitted Requests
+            </p>
+            {workerRequests.map((wr) => (
+              <div
+                key={wr._id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F5EFE4] px-4 py-3 text-xs"
+              >
+                <div>
+                  <span className="font-bold text-[#3D1E10]">
+                    {wr.workerCount} × {wr.jobTitle}
+                  </span>
+                  <span className="text-[#664939]">
+                    {' '}
+                    · {wr.city ? `${wr.city}, ` : ''}
+                    {wr.district}
+                    {wr.salaryOffered ? ` · ${wr.salaryOffered}` : ''}
+                    {wr.accommodationProvided ? ' · Room Included' : ''}
+                    {wr.foodProvided ? ' · Food Included' : ''}
+                  </span>
+                </div>
+                <span
+                  className={`font-bold capitalize ${
+                    wr.status === 'fulfilled'
+                      ? 'text-[#25643E]'
+                      : wr.status === 'contacted'
+                        ? 'text-[#8A5A19]'
+                        : wr.status === 'closed'
+                          ? 'text-[#7D5E4C]'
+                          : 'text-[#9E1B24]'
+                  }`}
+                >
+                  {wr.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 };

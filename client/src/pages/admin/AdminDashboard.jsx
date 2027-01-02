@@ -708,6 +708,126 @@ const AdminDashboard = () => {
         </section>
       </div>
 
+      {/* North Indian (Hindi) Worker Requests */}
+      <section className="overflow-hidden clay-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE6D8] px-5 py-4">
+          <div>
+            <h2 className="text-base font-bold text-[#3D1E10]">
+              North Indian (Hindi) Worker Requests
+            </h2>
+            <p className="text-xs text-[#7D5E4C]">
+              Direct manpower requests submitted by companies
+            </p>
+          </div>
+          <span className="text-xs font-bold text-[#9E1B24]">
+            {data.pendingWorkerRequests ?? 0} pending
+          </span>
+        </div>
+
+        {!data.recentWorkerRequests?.length ? (
+          <div className="p-8 text-center">
+            <Users className="mx-auto h-8 w-8 text-[#9A7B68]" />
+            <p className="mt-2 text-sm font-medium text-[#7D5E4C]">
+              No North Indian worker requests yet
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-[#EFE6D8]">
+            {data.recentWorkerRequests.map((wr) => {
+              const compName =
+                wr.company?.companyName ||
+                `${wr.company?.firstName || ''} ${wr.company?.lastName || ''}`.trim() ||
+                'Company';
+              const updateReq = async (nextStatus) => {
+                try {
+                  await adminService.updateWorkerRequestStatus(wr._id, { status: nextStatus });
+                  toast.success(`Marked as ${nextStatus}`);
+                  fetchDashboard();
+                } catch {
+                  toast.error('Failed to update request');
+                }
+              };
+
+              return (
+                <div
+                  key={wr._id}
+                  className="flex flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-extrabold text-[#3D1E10]">
+                        {wr.workerCount} × {wr.jobTitle}
+                      </span>
+                      <span className="text-xs font-semibold text-[#664939]">
+                        by {compName}
+                      </span>
+                      <span
+                        className={`text-xs font-bold capitalize ${
+                          wr.status === 'fulfilled'
+                            ? 'text-[#25643E]'
+                            : wr.status === 'contacted'
+                              ? 'text-[#8A5A19]'
+                              : wr.status === 'closed'
+                                ? 'text-[#7D5E4C]'
+                                : 'text-[#9E1B24]'
+                        }`}
+                      >
+                        · {wr.status}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#664939]">
+                      {wr.city ? `${wr.city}, ` : ''}
+                      {wr.district}
+                      {wr.contactPhone || wr.company?.phone
+                        ? ` · ${wr.contactPhone || wr.company?.phone}`
+                        : ''}
+                      {wr.salaryOffered ? ` · ${wr.salaryOffered}` : ''}
+                      {wr.accommodationProvided ? ' · Room Provided' : ''}
+                      {wr.foodProvided ? ' · Food Provided' : ''}
+                      {' · '}
+                      {formatDate(wr.createdAt)}
+                    </p>
+                    {wr.notes && (
+                      <p className="text-xs italic text-[#7D5E4C]">"{wr.notes}"</p>
+                    )}
+                  </div>
+
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                    {wr.status !== 'contacted' && wr.status !== 'fulfilled' && (
+                      <button
+                        type="button"
+                        onClick={() => updateReq('contacted')}
+                        className="clay-btn-cream px-3 py-1.5 text-xs font-bold"
+                      >
+                        Mark Contacted
+                      </button>
+                    )}
+                    {wr.status !== 'fulfilled' && (
+                      <button
+                        type="button"
+                        onClick={() => updateReq('fulfilled')}
+                        className="clay-btn-green px-3 py-1.5 text-xs font-bold"
+                      >
+                        Fulfilled
+                      </button>
+                    )}
+                    {wr.status !== 'closed' && (
+                      <button
+                        type="button"
+                        onClick={() => updateReq('closed')}
+                        className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#7D5E4C] hover:bg-[#EFE6D8]"
+                      >
+                        Close
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
       {/* User Snapshot Drawer */}
       <UserQuickDrawer userId={selectedUserId} onClose={() => setSelectedUserId(null)} />
     </div>

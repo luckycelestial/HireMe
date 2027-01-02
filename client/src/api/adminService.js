@@ -56,3 +56,6 @@ export const resolveJobReport = (id, data) =>
 
 export const exportAllDataExcel = () =>
   axiosInstance.get('/admin/export', { responseType: 'blob' }).then((res) => res.data);
+
+export const updateWorkerRequestStatus = (id, data) =>
+  axiosInstance.patch(`/admin/worker-requests/${id}`, data).then((res) => res.data);

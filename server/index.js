@@ -22,6 +22,7 @@ import savedJobRoutes from './routes/savedJobRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import metaRoutes from './routes/metaRoutes.js';
+import workerRequestRoutes from './routes/workerRequestRoutes.js';
 import { verifyConnection } from './config/email.js';
 
 const require = createRequire(import.meta.url);
@@ -358,6 +359,7 @@ const apiRouters = [
   ['/notifications', notificationRoutes],
   ['/admin', adminRoutes],
   ['/meta', metaRoutes],
+  ['/worker-requests', workerRequestRoutes],
 ];
 
 for (const [subPath, router] of apiRouters) {

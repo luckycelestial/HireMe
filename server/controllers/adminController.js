@@ -5,6 +5,7 @@ import Application from '../models/Application.js';
 import SavedJob from '../models/SavedJob.js';
 import Notification from '../models/Notification.js';
 import JobReport from '../models/JobReport.js';
+import WorkerRequest from '../models/WorkerRequest.js';
 import { sendSuccess, sendError, sendPaginated } from '../utils/apiResponse.js';
 import escapeRegex from '../utils/escapeRegex.js';
 import createNotification from '../utils/createNotification.js';
@@ -54,6 +55,8 @@ export const getAdminDashboard = async (req, res, next) => {
       openReports,
       pendingVerifications,
       pendingJobApprovals,
+      pendingWorkerRequests,
+      recentWorkerRequests,
     ] = await Promise.all([
       User.countDocuments(),
       User.countDocuments({ role: 'candidate' }),
@@ -89,6 +92,12 @@ export const getAdminDashboard = async (req, res, next) => {
       JobReport.countDocuments({ status: 'open' }),
       User.countDocuments({ role: 'company', verificationStatus: 'pending' }),
       Job.countDocuments({ approvalStatus: 'pending' }),
+      WorkerRequest.countDocuments({ status: 'pending' }),
+      WorkerRequest.find()
+        .sort({ createdAt: -1 })
+        .limit(15)
+        .populate('company', 'companyName firstName lastName phone district')
+        .lean(),
     ]);
 
     const calcGrowth = (current, previous) => {
@@ -118,6 +127,8 @@ export const getAdminDashboard = async (req, res, next) => {
       openReports,
       pendingVerifications,
       pendingJobApprovals,
+      pendingWorkerRequests,
+      recentWorkerRequests,
       moderationPending: openReports + pendingVerifications + pendingJobApprovals,
       todayStats: {
         users: todayUsers,
@@ -1462,8 +1473,87 @@ export const exportAllAdminDataExcel = async (req, res, next) => {
       }))
     );
 
+    const workerRequests = await WorkerRequest.find()
+      .populate('company', 'companyName firstName lastName phone')
+      .sort({ createdAt: -1 })
+      .lean();
+    addStyledSheet(
+      wb,
+      'Hindi Worker Requests',
+      [
+        { header: 'Company', key: 'company', width: 24 },
+        { header: 'Contact Phone', key: 'contactPhone', width: 16 },
+        { header: 'Job Role', key: 'jobTitle', width: 24 },
+        { header: 'Workers Needed', key: 'workerCount', width: 14 },
+        { header: 'District', key: 'district', width: 18 },
+        { header: 'City / Area', key: 'city', width: 16 },
+        { header: 'Salary Offered', key: 'salaryOffered', width: 20 },
+        { header: 'Accommodation', key: 'accommodation', width: 14 },
+        { header: 'Food', key: 'food', width: 10 },
+        { header: 'Status', key: 'status', width: 14 },
+        { header: 'Notes', key: 'notes', width: 28 },
+        { header: 'Requested On', key: 'createdAt', width: 14 },
+      ],
+      workerRequests.map((wr) => ({
+        company: wr.company?.companyName || `${wr.company?.firstName || ''} ${wr.company?.lastName || ''}`.trim(),
+        contactPhone: wr.contactPhone || wr.company?.phone || '',
+        jobTitle: wr.jobTitle || '',
+        workerCount: wr.workerCount || 1,
+        district: wr.district || '',
+        city: wr.city || '',
+        salaryOffered: wr.salaryOffered || '',
+        accommodation: wr.accommodationProvided ? 'Yes' : 'No',
+        food: wr.foodProvided ? 'Yes' : 'No',
+        status: wr.status || 'pending',
+        notes: wr.notes || '',
+        createdAt: formatExcelDate(wr.createdAt),
+      }))
+    );
+
     const dateTag = new Date().toISOString().slice(0, 10);
     await sendWorkbookResponse(res, wb, `ThiranJobs-All-Data-${dateTag}.xlsx`);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Update status of a North Indian (Hindi) worker request
+ * @route   PATCH /api/admin/worker-requests/:id
+ * @access  Admin only
+ */
+export const updateWorkerRequestStatus = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { status, adminNote } = req.body;
+    const allowed = ['pending', 'contacted', 'fulfilled', 'closed'];
+    if (!allowed.includes(status)) {
+      return sendError(res, 400, `Status must be one of: ${allowed.join(', ')}`);
+    }
+
+    const request = await WorkerRequest.findById(id);
+    if (!request) {
+      return sendError(res, 404, 'Worker request not found.');
+    }
+
+    request.status = status;
+    if (typeof adminNote === 'string') {
+      request.adminNote = adminNote.trim().slice(0, 500);
+    }
+    request.handledBy = req.user._id;
+    request.handledAt = new Date();
+    await request.save();
+
+    await createNotification({
+      recipient: request.company,
+      sender: req.user._id,
+      type: 'system',
+      title: `Hindi Worker Request: ${status.charAt(0).toUpperCase() + status.slice(1)}`,
+      message: `Your request for ${request.workerCount} worker(s) (${request.jobTitle}) is now marked "${status}".`,
+      link: '/company/dashboard',
+    }).catch(() => {});
+
+    sendSuccess(res, 200, { request }, 'Worker request updated');
   } catch (error) {
     next(error);
   }
